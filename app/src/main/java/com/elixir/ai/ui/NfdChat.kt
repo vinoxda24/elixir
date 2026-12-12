@@ -590,7 +590,7 @@ fun NfdGroupChat(
     onOpenAccount: (MuseAccount) -> Unit = {},
 ) {
     val p = NfdColors
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val buzzCtx = androidx.compose.ui.platform.LocalContext.current
     val lab = LocalGlassLab.current
     // v0.1.8: chat grup ikut punya SUMBER Haze — sebelumnya tidak
     // ada Modifier.haze di layar ini sama sekali, jadi semua
@@ -1410,9 +1410,7 @@ fun NfdGroupChat(
                                     .coerceIn(0f, 88.dp.toPx())
                                 if (swipeX > 56.dp.toPx() && !swipeBuzzed) {
                                     swipeBuzzed = true
-                                    haptic.performHapticFeedback(
-                                        androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
-                                    )
+                                    buzzLongPress(buzzCtx)
                                 } else if (swipeX <= 56.dp.toPx()) {
                                     swipeBuzzed = false
                                 }
@@ -1464,7 +1462,7 @@ fun NfdGroupChat(
                                     onClick = { if (selectionMode && msg.senderId != "system") toggleSelect(msg) },
                                     onLongClick = {
                                         if (msg.senderId == "system") return@combinedClickable
-                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                        buzzLongPress(buzzCtx)
                                         if (selectionMode) toggleSelect(msg) else msgMenu = msg
                                     },
                                 ))
@@ -1533,7 +1531,7 @@ fun NfdGroupChat(
                                 .then(if (textSelectMsgId == msg.id) Modifier else Modifier.combinedClickable(
                                     onClick = { if (selectionMode) toggleSelect(msg) },
                                     onLongClick = {
-                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                        buzzLongPress(buzzCtx)
                                         if (selectionMode) toggleSelect(msg) else msgMenu = msg
                                     },
                                 )),
@@ -1854,7 +1852,7 @@ fun NfdGroupChat(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.fillMaxWidth().combinedClickable(
                                         onClick = {},
-                                        onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); taskMenuFor = message },
+                                        onLongClick = { buzzLongPress(buzzCtx); taskMenuFor = message },
                                     ),
                                 ) {
                                     Box(

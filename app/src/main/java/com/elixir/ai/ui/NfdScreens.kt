@@ -439,7 +439,7 @@ private fun ElixirDrawer(
     groupsCount: Int,
     onSelect: (NfdTab) -> Unit,
 ) {
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val buzzCtx = androidx.compose.ui.platform.LocalContext.current
     val p = NfdColors
     val lab = LocalGlassLab.current
     val hazeState = LocalHazeState.current
@@ -654,7 +654,7 @@ private fun ElixirDrawer(
                                 .pointerInput(tab) {
                                     detectDragGesturesAfterLongPress(
                                         onDragStart = {
-                                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                            buzzLongPress(buzzCtx)
                                             draggingTab = tab
                                             dragOffsetPx = 0f
                                         },
@@ -1783,12 +1783,12 @@ private fun AgentCard(
     gridCols: Int = 2,
     modifier: Modifier = Modifier,
 ) {
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val buzzCtx = androidx.compose.ui.platform.LocalContext.current
     val p = NfdColors
     val color = hexColor(agent.colorHex)
     GlassCard(
         modifier = modifier
-            .combinedClickable(onClick = {}, onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onLongPress() }),
+            .combinedClickable(onClick = {}, onLongClick = { buzzLongPress(buzzCtx); onLongPress() }),
         shape = RoundedCornerShape(22.dp),
     ) {
         if (gridCols == 1) {
@@ -1989,7 +1989,7 @@ private fun AkunPage(
     onOpenGlassLab: () -> Unit = {},
     searchQuery: String = "",
 ) {
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val buzzCtx = androidx.compose.ui.platform.LocalContext.current
     val p = NfdColors
     val context = LocalContext.current
     var filter by remember { mutableStateOf(NfdAccountFilter.SEMUA) }
@@ -2105,7 +2105,7 @@ private fun AkunPage(
                     GlassCard(
                         modifier = Modifier.weight(1f).combinedClickable(
                             onClick = { onOpenAccount(account) },
-                            onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); menuAccount = account },
+                            onLongClick = { buzzLongPress(buzzCtx); menuAccount = account },
                         ),
                         shape = RoundedCornerShape(22.dp),
                     ) {
@@ -2609,7 +2609,7 @@ private fun GroupCard(
     onOpenMenu: () -> Unit = {},
     gridCols: Int = 1,
 ) {
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val buzzCtx = androidx.compose.ui.platform.LocalContext.current
     // v0.1.6: KARTU GRUP DIRAPIHKAN ala Muse Multi (screenshot
     // 19472_87_jkda.jpg + GroupsPage.kt GroupCard) — kartu ringkas:
     // avatar (foto grup / tumpukan avatar anggota) | nama + pin,
@@ -2640,7 +2640,7 @@ private fun GroupCard(
         // Ketuk kartu = buka chat di posisi pesan terakhir.
         modifier = modifier.combinedClickable(
             onClick = { onOpenGroupChat(group, lastMessage?.id) },
-            onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onLongPress() },
+            onLongClick = { buzzLongPress(buzzCtx); onLongPress() },
         ),
         shape = RoundedCornerShape(20.dp),
     ) {
