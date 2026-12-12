@@ -1,5 +1,6 @@
 package com.elixir.ai.ui
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -905,6 +906,34 @@ fun NfdGroupChat(
                 latestTask.text.contains("jadi:", ignoreCase = true) -> Color(0xFF22C55E)
                 else -> Color(0xFFF6B531)
             }
+            // v0.3.22 (Bos): indikator berkedip saat tugas
+            // berjalan, warna ikut status (kuning). Alpha dibaca
+            // di graphicsLayer supaya tidak recompose header.
+            val taskRunning = relayRunning ||
+                (latestTask != null &&
+                    latestTask.text.contains("progres:", ignoreCase = true) &&
+                    !latestTask.text.contains("jadi:", ignoreCase = true) &&
+                    !latestTask.text.contains("stuck:", ignoreCase = true) &&
+                    !latestTask.text.contains("gagal:", ignoreCase = true))
+            val dotPulse = if (taskRunning) {
+                val transition = androidx.compose.animation.core.rememberInfiniteTransition(
+                    label = "taskDotPulse",
+                )
+                transition.animateFloat(
+                    initialValue = 0.25f,
+                    targetValue = 1f,
+                    animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                        animation = androidx.compose.animation.core.tween(
+                            durationMillis = 650,
+                            easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                        ),
+                        repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+                    ),
+                    label = "taskDotAlpha",
+                )
+            } else {
+                null
+            }
             // v0.1.8: ikon PENCARIAN di header chat grup (ala video
             // M-muse Velix) — ketuk untuk membuka kolom pencarian
             // di bawah header; ketuk lagi untuk menutup.
@@ -960,7 +989,12 @@ fun NfdGroupChat(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(14.dp)
+                            // v0.3.22 (Bos): titik visual dikecilin
+                            // 14 -> 9dp; area sentuh 36x18 tetap.
+                            .size(9.dp)
+                            .graphicsLayer {
+                                alpha = dotPulse?.value ?: 1f
+                            }
                             .clip(CircleShape)
                             .background(dotColor),
                     )
