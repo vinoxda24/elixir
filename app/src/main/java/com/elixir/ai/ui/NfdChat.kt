@@ -2305,6 +2305,7 @@ fun GroupMenuDialog(
     onDismiss: () -> Unit,
     onOpen: () -> Unit = {},
     onEdit: () -> Unit,
+    onChangePhoto: () -> Unit = {},
     onDelete: () -> Unit,
     onAdd: () -> Unit,
     onTogglePin: () -> Unit = {},
@@ -2324,6 +2325,7 @@ fun GroupMenuDialog(
                 listOf(
                     "Buka" to onOpen,
                     "Edit" to onEdit,
+                    "Ganti profil grup" to onChangePhoto,
                     "Hapus" to onDelete,
                     "Tambah" to onAdd,
                     (if (group.pinned) "Lepas sematan" else "Sematkan grup") to onTogglePin,

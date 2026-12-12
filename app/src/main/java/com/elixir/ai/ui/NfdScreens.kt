@@ -2348,7 +2348,6 @@ private fun GrupPage(
                 autoRunning = autoRunningGroupId == group.id,
                 onOpenGroupChat = onOpenGroupChat,
                 onLongPress = { menuGroup = group },
-                onChangeGroupPhoto = onChangeGroupPhoto,
                 onOpenMenu = { menuGroup = group },
                 gridCols = gridCols,
             )
@@ -2380,6 +2379,7 @@ private fun GrupPage(
                 onOpenGroupChat(group, lastId); menuGroup = null
             },
             onEdit = { renameTarget = group; menuGroup = null },
+            onChangePhoto = { onChangeGroupPhoto(group); menuGroup = null },
             onDelete = { deleteTarget = group; menuGroup = null },
             onAdd = { showCreate = true; menuGroup = null },
             onTogglePin = { onToggleGroupPin(group); menuGroup = null },
@@ -2454,7 +2454,6 @@ private fun GroupCard(
     autoRunning: Boolean = false,
     onOpenGroupChat: (LocalGroup, String?) -> Unit,
     onLongPress: () -> Unit = {},
-    onChangeGroupPhoto: (LocalGroup) -> Unit = {},
     onOpenMenu: () -> Unit = {},
     gridCols: Int = 1,
 ) {
@@ -2504,13 +2503,12 @@ private fun GroupCard(
             if (groupPhotoUri != null) {
                 AccountAvatar(account = null, label = group.name, size = if (gridCols >= 3) 42.dp else 48.dp,
                     ringColor = p.gold2, photoKey = "grup-${group.id}",
-                    onClick = { onChangeGroupPhoto(group) }, showRing = false)
+                    showRing = false)
             } else {
                 val first = members.firstOrNull()
                 AccountAvatar(account = first, label = first?.label ?: group.name,
                     size = if (gridCols >= 3) 42.dp else 48.dp,
-                    ringColor = p.gold2,
-                    onClick = { onChangeGroupPhoto(group) }, showRing = false)
+                    ringColor = p.gold2, showRing = false)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 if (group.pinned) Icon(Icons.Rounded.PushPin, contentDescription = "Disematkan", tint = p.gold,
@@ -2559,8 +2557,9 @@ private fun GroupCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Foto grup (ketuk = ganti foto grup, seperti Muse Multi);
-            // belum ada foto = tumpukan avatar anggota.
+            // Foto grup; belum ada foto = tumpukan avatar anggota.
+            // v0.3.20 (Bos): ganti profil lewat menu tekan lama,
+            // ketuk ikon = buka chat seperti ketuk kartu.
             if (groupPhotoUri != null) {
                 AccountAvatar(
                     account = null,
@@ -2568,13 +2567,10 @@ private fun GroupCard(
                     size = 44.dp,
                     ringColor = p.gold2,
                     photoKey = "grup-${group.id}",
-                    onClick = { onChangeGroupPhoto(group) },
                     showRing = false,
                 )
             } else {
-                Box(modifier = Modifier.clickable { onChangeGroupPhoto(group) }) {
-                    MemberAvatarStack(members = members, compact = true)
-                }
+                MemberAvatarStack(members = members, compact = true)
             }
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
