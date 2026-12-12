@@ -846,41 +846,25 @@ fun NfdGroupChat(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
+        // v0.3.26 (Bos): nama + rincian grup tepat tengah layar
+        // persis — overlay full-width di tengah header, bukan
+        // kolom Row yang digeser isi kiri/kanan (spacer
+        // penyeimbang v0.3.22 tidak cukup). Ikon kiri/kanan
+        // tetap di Row di bawah overlay dan tetap bisa
+        // diketuk: overlay judul tidak punya clickable.
+        Box(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Spek drawer: logo api 34 (ketuk = balik ke daftar
-            // Grup), spacer penyeimbang 34, nama->rincian teks
-            // tengah, tanpa foto grup tengah, tanpa tombol kembali.
+            // Grup), nama->rincian teks tengah, tanpa foto grup
+            // tengah, tanpa tombol kembali.
             GlassCircleButton(onClick = onBack) {
                 FlameGlyph(open = false)
             }
-            // v0.3.22 (Bos): nama + rincian grup ditengahkan
-            // persis — spacer kiri 56dp menyeimbangi sisi kanan
-            // (cari 42 + jarak + gerigi 42) terhadap api 42 di
-            // kiri, jadi kolom judul tepat di tengah header.
-            Spacer(modifier = Modifier.width(56.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = group.name,
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                    fontSize = 15.68.sp, color = p.ink,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-                Text(
-                    text = "${group.memberIds.size} anggota · ${if (group.qaMode) "Tanya Jawab aktif" else "Tanya Jawab mati"}",
-                    fontFamily = NeueEinstellung, fontSize = 10.88.sp, color = p.inkSoft,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.weight(1f))
             // v0.1.8: warna ikon cari + gerigi NGIKUT DYNAMIC — sama
             // seperti ikon dock: aktif = p.gold (aksen dinamis saat
             // Tema Warna Dinamis nyala, emas Kaca Elegan saat mati);
@@ -1000,6 +984,32 @@ fun NfdGroupChat(
                     )
                 }
             }
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                // Ruang ikon kiri (api) + kanan (cari + gerigi)
+                // supaya judul panjang tidak menimpa ikon;
+                // padding simetris, titik tengah tetap tengah
+                // layar.
+                .padding(horizontal = 104.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = group.name,
+                fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                fontSize = 15.68.sp, color = p.ink,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Text(
+                text = "${group.memberIds.size} anggota · ${if (group.qaMode) "Tanya Jawab aktif" else "Tanya Jawab mati"}",
+                fontFamily = NeueEinstellung, fontSize = 10.88.sp, color = p.inkSoft,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
         }
         }
         // v0.1.8: BARIS CHIP ANGGOTA di bawah header (ala screenshot
