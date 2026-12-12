@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.GridView
@@ -91,7 +92,10 @@ import kotlinx.coroutines.launch
 // ======================================================================
 
 enum class NfdTab(val label: String, val icon: ImageVector) {
-    AKUN("Chat", Icons.Rounded.ChatBubbleOutline),
+    // v0.3.1 (Bos): menu Chat = daftar chat (Chat pribadi/Grup/
+    // Semua), daftar akun jadi menu Akun tersendiri.
+    CHAT("Chat", Icons.Rounded.ChatBubbleOutline),
+    AKUN("Akun", Icons.Rounded.AccountCircle),
     GRUP("Grup", Icons.Rounded.Group),
     AGEN("Agen", Icons.Rounded.Person),
     AKTIVITAS("Aktivitas & Tools", Icons.Rounded.BarChart),
@@ -310,6 +314,33 @@ fun NfdHome(
                             onOpenGlassLab = { showGlassLab = true },
                             searchQuery = chatQuery,
                         )
+                        NfdTab.CHAT -> GrupPage(
+                            groups = groups,
+                            groupMessages = groupMessages,
+                            agents = agents,
+                            accounts = accounts,
+                            relayRunningGroupId = relayRunningGroupId,
+                            autoRunningGroupId = autoRunningGroupId,
+                            relayStatusText = relayStatusText,
+                            onSendGroupMessage = actions.onSendGroupMessage,
+                            onRunQa = actions.onRunQa,
+                            onSetQaMode = actions.onSetQaMode,
+                            onCreateGroup = actions.onCreateGroup,
+                            onUpdateGroup = actions.onUpdateGroup,
+                            onDeleteGroup = actions.onDeleteGroup,
+                            onToggleGroupPin = actions.onToggleGroupPin,
+                            onSetRelayRounds = actions.onSetRelayRounds,
+                            onSetTransportMode = actions.onSetTransportMode,
+                            onStartAutoMode = actions.onStartAutoMode,
+                            onStopAutoMode = actions.onStopAutoMode,
+                            onOpenGroupChat = actions.onOpenGroupChat,
+                            onChangeGroupPhoto = actions.onChangeGroupPhoto,
+                            onStopRelay = actions.onStopRelay,
+                            onOpenGlassLab = { showGlassLab = true },
+                            searchQuery = chatQuery,
+                            pageTitle = "Chat",
+                            initialFilter = "pribadi",
+                        )
                         NfdTab.GRUP -> GrupPage(
                             groups = groups,
                             groupMessages = groupMessages,
@@ -495,9 +526,10 @@ private fun ElixirDrawer(
         data class DrawerItem(val tab: NfdTab, val label: String, val badge: String?, val color: Color)
         val groups = listOf(
             listOf(
-                DrawerItem(NfdTab.AKUN, "Chat", accountsCount.takeIf { it > 0 }?.toString(), ElixirSpec.Teal),
+                DrawerItem(NfdTab.CHAT, "Chat", null, ElixirSpec.Teal),
                 DrawerItem(NfdTab.GRUP, "Grup", "SKY", Color(0xFFA78BFA)),
                 DrawerItem(NfdTab.AGEN, "Agen", null, ElixirSpec.Amber),
+                DrawerItem(NfdTab.AKUN, "Akun", accountsCount.takeIf { it > 0 }?.toString(), Color(0xFF34D399)),
             ),
             listOf(
                 DrawerItem(NfdTab.AKTIVITAS, "Aktivitas & Tools", null, Color(0xFF38BDF8)),
@@ -599,7 +631,7 @@ private fun ElixirTopBar(
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
-    val isChat = selectedTab == NfdTab.AKUN
+    val isChat = selectedTab == NfdTab.CHAT || selectedTab == NfdTab.AKUN
     // v0.2.3 (kotak merah Bos): latar bilah judul dulu hanya
     // menutup baris ELIXIR AI di BAWAH status bar, gradasi
     // Progresif alpha 0,65 — status bar + bar kelihatan strip
@@ -1653,7 +1685,7 @@ private fun AkunPage(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PageHead(title = "Chat", sub = "${accounts.size} akun")
+        PageHead(title = "Akun", sub = "${accounts.size} akun")
         // Toolbar filter. v0.2.1: kolom "Cari akun…" yang langsung
         // terbuka DIBUANG (spek: ikon pencarian top bar dulu, klik
         // baru kolom mengembang) — pencarian lewat ikon itu saja.
@@ -1949,6 +1981,8 @@ private fun GrupPage(
     onStopRelay: () -> Unit,
     onOpenGlassLab: () -> Unit = {},
     searchQuery: String = "",
+    pageTitle: String = "Grup",
+    initialFilter: String = "grup",
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
@@ -1963,7 +1997,7 @@ private fun GrupPage(
     // TIDAK ada tombol "+" (perintah Bos: jangan tiru tombol
     // "+ Bertiga"/"+ Buat Grup"/FAB — buat grup tetap lewat
     // long-press kartu -> Tambah).
-    var filter by remember { mutableStateOf("grup") } // pribadi | grup | semua
+    var filter by remember(pageTitle) { mutableStateOf(initialFilter) } // pribadi | grup | semua
     val pribadiCount = groups.count { it.privateAccountId != null }
     val grupCount = groups.count { it.privateAccountId == null }
     val visibleGroups = groups.filter {
@@ -1982,7 +2016,7 @@ private fun GrupPage(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        PageHead(title = "Grup", sub = "${groups.count { it.privateAccountId == null }} grup · SKY")
+        PageHead(title = pageTitle, sub = if (pageTitle == "Chat") "${groups.size} chat" else "${groups.count { it.privateAccountId == null }} grup · SKY")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GroupFilterPill(label = "Chat pribadi", count = pribadiCount, on = filter == "pribadi", onClick = { filter = "pribadi" })
             GroupFilterPill(label = "Grup", count = grupCount, on = filter == "grup", onClick = { filter = "grup" })

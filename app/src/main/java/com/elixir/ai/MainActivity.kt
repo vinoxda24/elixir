@@ -194,7 +194,7 @@ class MainActivity : ComponentActivity() {
     private var accounts by mutableStateOf<List<MuseAccount>>(emptyList())
     private var groups by mutableStateOf<List<LocalGroup>>(emptyList())
     private var groupMessages by mutableStateOf<List<LocalGroupMessage>>(emptyList())
-    private var selectedTab by mutableStateOf(NfdTab.AKUN)
+    private var selectedTab by mutableStateOf(NfdTab.CHAT)
     private var activeAccountId by mutableStateOf<String?>(null)
     private var agents by mutableStateOf<List<NfdAgent>>(emptyList())
     private var openGroup by mutableStateOf<LocalGroup?>(null)
