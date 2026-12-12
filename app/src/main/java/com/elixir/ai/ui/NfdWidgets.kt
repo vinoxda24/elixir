@@ -461,7 +461,15 @@ fun MessageBubble(
                 // hard-code #04241F nyaris hitam = tidak terbaca.
                 if (highlighted) Modifier.background(
                     p.gold2.copy(alpha = if (me) 0.80f else 0.45f), shape)
-                else if (me) Modifier.nfdGlass(shape, Color(45, 212, 191), minTintAlpha = 0.85f)
+                else if (me) Modifier.background(
+                    // v0.3.1 (Bos: "Warna text gw"): background teal
+                    // simulasi WAJIB ter-render pekat. Lewat nfdGlass/
+                    // Haze, blur latar gelap menelan tint teal —
+                    // bubble tampil gelap transparan dan teks gelap
+                    // #04241F tidak kelihatan. Jadi background polos
+                    // teal alpha 0,85, tidak ditembuskan Material/
+                    // slider/blur sama sekali.
+                    Color(45, 212, 191).copy(alpha = 0.85f), shape)
                 else Modifier.nfdGlass(shape, p.bubbleThem)
             )
             .then(
