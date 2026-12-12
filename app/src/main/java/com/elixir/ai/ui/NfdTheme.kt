@@ -5,7 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -480,25 +483,20 @@ fun NfdBackground(modifier: Modifier = Modifier) {
     val wallpaperBlur = (lab.glowAlpha * 37.5f).dp
     val wallpaper = WallpaperBitmap.bitmap
     Box(modifier = modifier.fillMaxSize()) {
-        // v0.1.11 (perintah Bos, bukti video): LAPIS DASAR GELAP
-        // OPAK — warna dasar gelap Salt, dekat-hitam. Sebelumnya
-        // lapis paling bawah TIDAK ADA: bila wallpaper belum
-        // termuat (atau ada area transparan) dan scrim diturunkan
-        // ke ~3%, di balik wallpaper hanya ada jendela translusen
-        // + selubung putih di atas — latar tampil putih/terang.
-        // Dasar gelap opak ini menjamin background tetap redup di
-        // semua nilai scrim (0–100%): wallpaper + scrim + selubung
-        // kaca selalu duduk di atas hitam, tidak pernah putih.
-        // Bukan warna palet (bgEnd terang = krem di mode terang),
-        // melainkan hitam pekat tetap.
+        // Elixir v0.2.1 (verdict Bos: blur tidak berfungsi di semua
+        // tab kecuali panel Lab Kaca): latar lama nyaris rata gelap
+        // — wallpaper ter-pre-blur 28dp + scrim menelan pola, cahaya
+        // radial spek simulasi tidak dipasang — jadi blur Haze di
+        // kartu tidak punya tekstur/kontras untuk kelihatan. Kini
+        // latar persis spek simulasi: linear #16222C->#0A1117,
+        // wallpaper HP, radial amber 78%/8%, teal 8%/30%, biru
+        // 88%/88%, scrim, gema wallpaper lebih kuat. Tekstur ini
+        // yang di-blur kaca di semua tab.
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(p.bgEnd),
+                .background(Brush.linearGradient(listOf(p.bgStart, p.bgMid, p.bgEnd))),
         )
-        // Lapis dasar: wallpaper HP asli — tekstur nyata untuk Haze.
-        // Tanpa ini, di balik kartu kaca cuma warna datar dan blur
-        // tidak pernah kelihatan (akar masalah v0.1.7).
         if (wallpaper != null) {
             Image(
                 bitmap = wallpaper.asImageBitmap(),
@@ -509,26 +507,50 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                     .blur(wallpaperBlur),
             )
         }
+        // Radial spek simulasi (amber/teal/biru) — kontras nyata
+        // di belakang kaca, bukan pelangi: tiga warna spek saja.
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val w = maxWidth
+            val h = maxHeight
+            Box(
+                modifier = Modifier
+                    .offset(x = w * 0.78f - 170.dp, y = h * 0.08f - 150.dp)
+                    .size(340.dp, 300.dp)
+                    .background(Brush.radialGradient(listOf(p.glow1, Color.Transparent))),
+            )
+            Box(
+                modifier = Modifier
+                    .offset(x = w * 0.08f - 190.dp, y = h * 0.30f - 170.dp)
+                    .size(380.dp, 340.dp)
+                    .background(Brush.radialGradient(listOf(p.glow2, Color.Transparent))),
+            )
+            Box(
+                modifier = Modifier
+                    .offset(x = w * 0.88f - 210.dp, y = h * 0.88f - 190.dp)
+                    .size(420.dp, 380.dp)
+                    .background(Brush.radialGradient(listOf(p.glow3, Color.Transparent))),
+            )
+        }
         // Scrim gelap — keterbacaan nomor satu.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(p.bgEnd.copy(alpha = lab.scrimAlpha)),
         )
-        // v0.1.8: gema wallpaper (alpha 0.20, ikut blur yang sama)
-        // di ATAS scrim — supaya tekstur tetap ada untuk di-blur
-        // walau scrim 100%: tanpa ini scrim opak menutup wallpaper
-        // total dan blur jadi tidak kelihatan lagi. Ini wallpaper
-        // Bos sendiri, bukan cahaya/glow tambahan.
+        // Gema wallpaper di ATAS scrim, lebih kuat (0.35 -> 0.55)
+        // dan blur-nya separuh: pola wallpaper Bos tetap hidup di
+        // belakang kartu walau scrim 42% (nilai tersimpan di HP
+        // Bos), jadi blur kaca kelihatan bekerja. Slider "Blur
+        // latar" tetap mengubahnya nyata.
         if (wallpaper != null) {
             Image(
                 bitmap = wallpaper.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = 0.35f,
+                alpha = 0.55f,
                 modifier = Modifier
                     .fillMaxSize()
-                    .blur(wallpaperBlur),
+                    .blur(wallpaperBlur * 0.5f),
             )
         }
         // v0.1.7 (koreksi): SELUBUNG KACA DIPERKUAT supaya background
@@ -595,6 +617,9 @@ fun GlassCard(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(22.dp),
     onClick: (() -> Unit)? = null,
+    // v0.2.1: radius blur khusus (panel bawah layar memakai
+    // slider "Blur latar bawah"); null = slider "Besar blur".
+    blurDpOverride: Float? = null,
     content: @Composable () -> Unit,
 ) {
     val p = NfdColors
@@ -604,7 +629,7 @@ fun GlassCard(
         Modifier
             .clip(shape)
             .hazeChild(state = hazeState) {
-                blurRadius = lab.blurDpEfektif.dp
+                blurRadius = (blurDpOverride ?: lab.blurDpEfektif).dp
                 backgroundColor = lab.scaledGlassAlpha(p.glass)
                 noiseFactor = 0f
             }

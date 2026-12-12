@@ -189,6 +189,22 @@ fun NfdHome(
         label = "drawerProgress",
     )
     Box(modifier = Modifier.fillMaxSize()) {
+        // Elixir v0.2.1 — AKAR blur modar (verdict Bos: blur hanya
+        // di panel Lab Kaca): sumber Haze dulu membungkus SELURUH
+        // kotak konten, termasuk kartu kaca di dalamnya. Haze
+        // hanya blur untuk hazeChild DI LUAR sumbernya — panel Lab
+        // Kaca duduk di luar kotak konten, makanya cuma dia yang
+        // blur; semua kartu/top bar di dalam sumber tidak pernah
+        // dapat blur. Kini sumber Haze HANYA lapisan latar layar
+        // penuh; drawer, konten, dan panel semua hazeChild di
+        // luar sumber.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier),
+        ) {
+            NfdBackground()
+        }
         // Drawer di belakang, konten digeser ke kanan (Push).
         ElixirDrawer(
             widthDp = drawerWidthDp,
@@ -207,7 +223,10 @@ fun NfdHome(
                 .fillMaxSize()
                 .offset(x = (drawerWidthDp * progress).dp)
                 .clip(RoundedCornerShape((28f * progress).dp))
-                .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier)
+                // Lembar konten: tint gelap tipis di atas latar
+                // bertekstur — kartu kaca mem-blur latar asli yang
+                // lebih terang, jadi blur-nya kelihatan kontras.
+                .background(p.bgEnd.copy(alpha = 0.30f + 0.30f * progress))
                 // Seret dari tepi kiri (≤30dp) membuka, seret balik menutup.
                 .pointerInput(drawerOpen) {
                     detectHorizontalDragGestures(
@@ -223,7 +242,6 @@ fun NfdHome(
                     )
                 },
         ) {
-            NfdBackground()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -362,11 +380,18 @@ private fun ElixirDrawer(
             .width(widthDp.dp)
             .fillMaxSize()
             .clip(RoundedCornerShape(topEnd = ElixirSpec.DrawerRadius, bottomEnd = ElixirSpec.DrawerRadius))
-            // Drawer duduk DI BELAKANG konten (Push): sumber Haze ada
-            // di kotak konten yang bergeser, jadi hazeChild di sini
-            // tidak punya piksel untuk di-blur — tint spek
-            // rgba(16,25,33,.72) saja, tanpa klaim blur palsu.
-            .background(Color(0xFF101921).copy(alpha = 0.72f))
+            // v0.2.1: drawer ikut blur beneran — sumber Haze kini
+            // latar layar penuh di belakang drawer. Tint spek
+            // rgba(16,25,33,.72), blur ikut slider Besar blur.
+            .then(
+                if (hazeState != null) {
+                    Modifier.hazeChild(state = hazeState) {
+                        blurRadius = lab.blurDpEfektif.dp
+                        backgroundColor = Color(0xFF101921).copy(alpha = 0.72f)
+                        noiseFactor = 0f
+                    }
+                } else Modifier.background(Color(0xFF101921).copy(alpha = 0.72f))
+            )
             .border(
                 1.dp, Color.White.copy(alpha = 0.14f),
                 RoundedCornerShape(topEnd = ElixirSpec.DrawerRadius, bottomEnd = ElixirSpec.DrawerRadius),
@@ -1330,7 +1355,6 @@ private fun AkunPage(
 ) {
     val p = NfdColors
     val context = LocalContext.current
-    var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(NfdAccountFilter.SEMUA) }
     var showAdd by remember { mutableStateOf(false) }
     var showProxy by remember { mutableStateOf(false) }
@@ -1339,8 +1363,8 @@ private fun AkunPage(
 
     val shown = accounts.filter { a ->
         (filter == NfdAccountFilter.SEMUA || accountStatusOf(a) == filter.name.lowercase()) &&
-            (query.isBlank() || a.label.contains(query, ignoreCase = true)) &&
-            // v0.1.8: pencarian top bar — filter akun by label.
+            // Pencarian hanya dari ikon top bar (spek drawer):
+            // klik ikon, kolom mengembang, filter akun by label.
             (searchQuery.isBlank() || a.label.contains(searchQuery, ignoreCase = true))
     }
 
@@ -1351,24 +1375,11 @@ private fun AkunPage(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         PageHead(title = "Chat", sub = "${accounts.size} akun")
-        // Toolbar (file: .toolbar).
+        // Toolbar filter. v0.2.1: kolom "Cari akun…" yang langsung
+        // terbuka DIBUANG (spek: ikon pencarian top bar dulu, klik
+        // baru kolom mengembang) — pencarian lewat ikon itu saja.
         GlassCard(shape = RoundedCornerShape(26.dp)) {
             Column(modifier = Modifier.padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    NfdField(
-                        value = query,
-                        onValueChange = { query = it },
-                        placeholder = "Cari akun…",
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(modifier = Modifier.width(9.dp))
-                    NfdButton(
-                        text = if (syncing) "Menyinkron…" else "Sinkron sekarang",
-                        onClick = onSyncQuotas,
-                        enabled = !syncing,
-                    )
-                }
-                Spacer(modifier = Modifier.height(7.dp))
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
@@ -1378,6 +1389,11 @@ private fun AkunPage(
                     }
                     Spacer(modifier = Modifier.width(9.dp))
                     NfdChip(text = "+ Tambah akun", on = false, onClick = { showAdd = true })
+                    NfdChip(
+                        text = if (syncing) "Menyinkron…" else "Sinkron sekarang",
+                        on = false,
+                        onClick = { if (!syncing) onSyncQuotas() },
+                    )
                 }
                 Spacer(modifier = Modifier.height(7.dp))
                 // Backup & restore (format sama dengan Muse Multi) + proxy global.

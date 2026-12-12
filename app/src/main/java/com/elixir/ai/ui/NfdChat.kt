@@ -735,12 +735,17 @@ fun NfdGroupChat(
             listState.scrollToItem(shownMessages.lastIndex)
         }
     }
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier),
-    ) {
-        NfdBackground()
+    Box(modifier = Modifier.fillMaxSize()) {
+        // v0.2.1: sumber Haze hanya lapisan latar — dulu membungkus
+        // seluruh layar chat termasuk bubble/composer kaca, jadi
+        // blur tidak pernah bekerja di sini (akar sama NfdHome).
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier),
+        ) {
+            NfdBackground()
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -1412,8 +1417,10 @@ fun NfdGroupChat(
                     .size(40.dp)
                     .clip(CircleShape)
                     .then(
+                        // Composer di bawah layar: slider "Blur
+                        // latar bawah" yang mengatur (v0.2.1).
                         if (hazeState != null) Modifier.hazeChild(state = hazeState) {
-                            blurRadius = lab.blurDpEfektif.dp
+                            blurRadius = lab.bottomBlurDpEfektif.dp
                             backgroundColor = lab.scaledGlassAlpha(p.glass)
                             noiseFactor = 0f
                         } else Modifier.background(lab.scaledGlassAlpha(p.glass), CircleShape)
@@ -2205,6 +2212,10 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
         )
         GlassCard(
             shape = RoundedCornerShape(28.dp),
+            // Panel di bawah layar: blur-nya slider "Blur latar
+            // bawah" (dock sudah dibuang di UI drawer, slider itu
+            // kini mengatur panel bawah + composer — nyata berubah).
+            blurDpOverride = lab.bottomBlurDpEfektif,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
