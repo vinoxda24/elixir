@@ -625,10 +625,10 @@ private fun ElixirDrawer(
                                 }
                                 .clip(RoundedCornerShape(14.dp))
                                 // v0.3.23 (Bos): background/pil aktif
-                                // item drawer dikecilin — pil lebih
-                                // ramping (inset 6dp tiap sisi),
-                                // teks+ikon tetap, area ketuk/seret
-                                // tetap sebesar baris.
+                                // item drawer tingginya dikecilin —
+                                // lebar tetap penuh, inset vertikal
+                                // 7dp, teks+ikon tetap, area
+                                // ketuk/seret tetap sebesar baris.
                                 .drawBehind {
                                     val pillColor = when {
                                         dragging -> p.gold.copy(alpha = 0.28f)
@@ -636,13 +636,13 @@ private fun ElixirDrawer(
                                         else -> null
                                     }
                                     if (pillColor != null) {
-                                        val inset = 6.dp.toPx()
+                                        val insetY = 7.dp.toPx()
                                         drawRoundRect(
                                             color = pillColor,
-                                            topLeft = Offset(inset, inset),
+                                            topLeft = Offset(0f, insetY),
                                             size = Size(
-                                                size.width - inset * 2,
-                                                size.height - inset * 2,
+                                                this.size.width,
+                                                this.size.height - insetY * 2,
                                             ),
                                             cornerRadius = CornerRadius(12.dp.toPx()),
                                         )
