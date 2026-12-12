@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -2462,9 +2463,11 @@ fun GlassDialog(
     content: @Composable () -> Unit = {},
 ) {
     val p = NfdColors
+    val drawerShift = LocalDrawerShiftDp.current
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .offset(x = (-drawerShift).dp)
             .expandedScrim()
             .background(Color.Black.copy(alpha = 0.45f))
             .clickable(onClick = onDismiss),
@@ -2568,12 +2571,14 @@ fun GroupMenuDialog(
     onTogglePin: () -> Unit = {},
 ) {
     val p = NfdColors
+    val drawerShift = LocalDrawerShiftDp.current
     // v0.3.21 (Bos): menu tekan lama kartu grup jadi KACA —
     // panel inline GlassCard (pola panel tugas/Lab Kaca),
     // bukan AlertDialog solid. Item + fungsi tidak berubah.
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .offset(x = (-drawerShift).dp)
             .expandedScrim()
             .background(Color.Black.copy(alpha = 0.45f))
             .clickable(onClick = onDismiss),

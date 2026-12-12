@@ -289,6 +289,7 @@ fun NfdHome(
                     )
                 },
         ) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalDrawerShiftDp provides drawerWidthDp * progress) {
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
@@ -418,6 +419,7 @@ fun NfdHome(
                         )
                     }
                 }
+            }
             }
             // v0.3.8 (Bos video): penangkap ketuk transparan
             // di atas konten DIBUANG — dia memblokir scroll

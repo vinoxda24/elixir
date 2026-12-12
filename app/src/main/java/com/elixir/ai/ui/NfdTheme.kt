@@ -200,6 +200,7 @@ object NfdThemes {
 
 val LocalNfdPalette = compositionLocalOf<NfdPalette> { NfdThemes.kacaElegan.light }
 val LocalHazeState = compositionLocalOf<HazeState?> { null }
+val LocalDrawerShiftDp = compositionLocalOf { 0f }
 
 /** Lab Kaca (seperti Velix): pengaturan efek kaca + background. */
 data class GlassLab(
