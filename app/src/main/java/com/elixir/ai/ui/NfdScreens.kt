@@ -507,11 +507,6 @@ private fun ElixirDrawer(
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                     fontSize = 16.sp, color = Color(0xFFEEF4F6), maxLines = 1,
                 )
-                Text(
-                    text = "com.elixir.ai",
-                    fontFamily = NeueEinstellung,
-                    fontSize = 10.88.sp, color = Color(0xFF9DB0BA), maxLines = 1,
-                )
             }
         }
         // v0.2.6: garis pemisah di bawah kepala drawer DIBUANG
