@@ -379,12 +379,29 @@ fun NfdTheme(content: @Composable () -> Unit) {
         // tidak ada kuning/emas di mana pun.
         val accent = if (isPinkish(dyn.primary)) purpleFallback(dyn.primary) else dyn.primary
         val accentInk = dyn.onPrimary
+        // Bos: Dynamic berlaku di SEMUA permukaan aksen + teks
+        // kecil — pil/tombol/ikon/badge/bar kuota/bubble sendiri
+        // (btn/gold/gold2/sage/ok/bubbleMe), teks utama &
+        // sekunder (ink/inkSoft dari onSurface/onSurfaceVariant
+        // Material You), garis (edge), dan glow latar. Tidak ada
+        // teal tetap tertinggal saat Dynamic menyala; warn/bad
+        // tetap semantik (peringatan/bahaya).
         basePalette.copy(
+            ink = dyn.onSurface,
+            inkSoft = dyn.onSurfaceVariant,
+            edge = dyn.outlineVariant.copy(alpha = 0.35f),
+            edgeSoft = dyn.outlineVariant.copy(alpha = 0.22f),
             btn = accent,
             btnInk = accentInk,
             gold = accent,
             gold2 = accent,
+            sage = accent,
+            ok = accent,
+            bubbleMe = accent.copy(alpha = 0.85f),
+            glow1 = accent.copy(alpha = 0.30f),
             glow2 = accent.copy(alpha = 0.26f),
+            glow3 = dyn.secondary.copy(alpha = 0.26f),
+            glow4 = accent.copy(alpha = 0.18f),
         )
     } else basePalette
     val hazeState = remember { HazeState() }

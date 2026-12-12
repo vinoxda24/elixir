@@ -406,7 +406,7 @@ fun AktivitasPage(
                             Icon(
                                 imageVector = icon,
                                 contentDescription = label,
-                                tint = ElixirSpec.TealLight,
+                                tint = p.gold2,
                                 modifier = Modifier.size(24.dp),
                             )
                             Spacer(modifier = Modifier.height(9.dp))
@@ -832,9 +832,9 @@ fun NfdGroupChat(
             // dot kuning M-muse Velix): SKY/realtime = emas, Bridge =
             // hijau, WebView = abu; relay berjalan = hijau.
             val dotColor = when {
-                relayRunning -> Color(0xFF58B368)
+                relayRunning -> p.ok
                 group.transportMode == "realtime" -> p.gold
-                group.transportMode == "bridge" -> Color(0xFF58B368)
+                group.transportMode == "bridge" -> p.ok
                 else -> p.inkSoft
             }
             Box(
@@ -1544,7 +1544,7 @@ fun NfdGroupChat(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(ElixirSpec.TealLight.copy(alpha = 0.92f))
+                    .background(p.btn.copy(alpha = 0.92f))
                     .clickable {
                         if (input.isNotBlank() || pendingAttachments.isNotEmpty()) {
                             onSend(input, replyTarget)
@@ -1557,7 +1557,7 @@ fun NfdGroupChat(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.Send,
                     contentDescription = "Kirim",
-                    tint = Color(0xFF04241F),
+                    tint = p.btnInk,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -1592,7 +1592,7 @@ fun NfdGroupChat(
                             account = account,
                             label = label,
                             size = 72.dp,
-                            ringColor = ElixirSpec.Teal,
+                            ringColor = p.btn,
                             showRing = false,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
@@ -1637,7 +1637,7 @@ fun NfdGroupChat(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(999.dp))
-                                        .background(ElixirSpec.TealLight.copy(alpha = 0.92f))
+                                        .background(p.btn.copy(alpha = 0.92f))
                                         .clickable {
                                             profileLabel = null
                                             onOpenAccount(account)
@@ -1648,7 +1648,7 @@ fun NfdGroupChat(
                                     Text(
                                         text = "Buka akun",
                                         fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp, color = Color(0xFF04241F),
+                                        fontSize = 13.sp, color = p.btnInk,
                                     )
                                 }
                             }
@@ -2538,7 +2538,7 @@ private fun ProfileQuotaRow(label: String, percent: Int?) {
                         .clip(RoundedCornerShape(99.dp))
                         .background(
                             Brush.horizontalGradient(
-                                listOf(ElixirSpec.Teal, ElixirSpec.TealLight)
+                                listOf(p.gold, p.gold2)
                             )
                         ),
                 )

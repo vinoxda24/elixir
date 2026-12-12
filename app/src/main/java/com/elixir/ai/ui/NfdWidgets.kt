@@ -412,7 +412,7 @@ fun MessageBubble(
     // Bubble tidak diubah sama sekali.
     // v0.3.0 (keputusan Bos): bubble sendiri persis simulasi
     // drawer — teal pekat rgba(45,212,191,.85), teks #04241F.
-    val meText = Color(0xFF04241F)
+    val meText = p.btnInk
     if (sys) {
         Text(
             text = text,
@@ -469,7 +469,7 @@ fun MessageBubble(
                     // #04241F tidak kelihatan. Jadi background polos
                     // teal alpha 0,85, tidak ditembuskan Material/
                     // slider/blur sama sekali.
-                    Color(45, 212, 191).copy(alpha = 0.85f), shape)
+                    p.bubbleMe, shape)
                 else Modifier.nfdGlass(shape, p.bubbleThem)
             )
             .then(

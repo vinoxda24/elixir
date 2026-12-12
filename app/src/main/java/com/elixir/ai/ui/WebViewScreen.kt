@@ -250,7 +250,7 @@ fun WebViewWorkspaceScreen(
                                 text = "$pct%",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = WebHeaderBlue,
+                                color = p.gold2,
                                 maxLines = 1
                             )
                         }
@@ -275,7 +275,7 @@ fun WebViewWorkspaceScreen(
                             text = {
                                 Text(
                                     text = if (isCurrent) "${account.label} (Aktif)" else account.label,
-                                    color = if (isCurrent) WebHeaderYellow else WebHeaderText
+                                    color = if (isCurrent) p.gold2 else WebHeaderText
                                 )
                             },
                             leadingIcon = {
@@ -304,7 +304,7 @@ fun WebViewWorkspaceScreen(
                 Icon(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = "Cari di muse.ai",
-                    tint = WebHeaderBlue,
+                    tint = p.gold2,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -345,7 +345,7 @@ fun WebViewWorkspaceScreen(
                     DropdownMenuItem(
                         text = { Text("Sinkronkan kuota", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(Icons.Rounded.QueryStats, contentDescription = null, tint = WebHeaderMint)
+                            Icon(Icons.Rounded.QueryStats, contentDescription = null, tint = p.gold2)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -355,7 +355,7 @@ fun WebViewWorkspaceScreen(
                     DropdownMenuItem(
                         text = { Text("Pindah akun cepat", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = WebHeaderYellow)
+                            Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = p.gold2)
                         },
                         onClick = {
                             overflowMenuExpanded = false

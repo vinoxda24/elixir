@@ -523,16 +523,16 @@ private fun ElixirDrawer(
         data class DrawerItem(val tab: NfdTab, val label: String, val badge: String?, val color: Color)
         val groups = listOf(
             listOf(
-                DrawerItem(NfdTab.CHAT, "Chat", null, ElixirSpec.Teal),
-                DrawerItem(NfdTab.GRUP, "Grup", "SKY", Color(0xFFA78BFA)),
-                DrawerItem(NfdTab.AGEN, "Agen", null, ElixirSpec.Amber),
-                DrawerItem(NfdTab.AKUN, "Akun", accountsCount.takeIf { it > 0 }?.toString(), Color(0xFF34D399)),
+                DrawerItem(NfdTab.CHAT, "Chat", null, p.btn),
+                DrawerItem(NfdTab.GRUP, "Grup", "SKY", p.btn),
+                DrawerItem(NfdTab.AGEN, "Agen", null, p.btn),
+                DrawerItem(NfdTab.AKUN, "Akun", accountsCount.takeIf { it > 0 }?.toString(), p.btn),
             ),
             listOf(
-                DrawerItem(NfdTab.AKTIVITAS, "Aktivitas & Tools", null, Color(0xFF38BDF8)),
+                DrawerItem(NfdTab.AKTIVITAS, "Aktivitas & Tools", null, p.btn),
             ),
             listOf(
-                DrawerItem(NfdTab.PENGATURAN, "Pengaturan", null, Color(0xFF94A3B8)),
+                DrawerItem(NfdTab.PENGATURAN, "Pengaturan", null, p.btn),
             ),
         )
         groups.forEachIndexed { groupIndex, group ->
@@ -597,13 +597,13 @@ private fun ElixirDrawer(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(99.dp))
-                                    .background(ElixirSpec.Amber.copy(alpha = 0.22f))
+                                    .background(p.btn.copy(alpha = 0.22f))
                                     .padding(horizontal = 7.dp, vertical = 2.dp),
                             ) {
                                 Text(
                                     text = item.badge,
                                     fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                                    fontSize = 11.2.sp, color = ElixirSpec.AmberLight, maxLines = 1,
+                                    fontSize = 11.2.sp, color = p.gold2, maxLines = 1,
                                 )
                             }
                         }
@@ -752,7 +752,7 @@ private fun ElixirTopBar(
                             fontFamily = NeueEinstellung,
                             fontSize = 13.12.sp, color = p.ink,
                         ),
-                        cursorBrush = androidx.compose.ui.graphics.SolidColor(ElixirSpec.Teal),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(p.btn),
                         modifier = Modifier.weight(1f),
                         decorationBox = { inner ->
                             if (searchQuery.isEmpty()) {
@@ -787,7 +787,7 @@ private fun ElixirTopBar(
                 Icon(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = "Cari",
-                    tint = if (searchOpen) ElixirSpec.AccentText else ElixirSpec.TopIconTint,
+                    tint = if (searchOpen) p.gold2 else p.ink,
                     modifier = Modifier.size(ElixirSpec.TopIcon),
                 )
             }
@@ -797,7 +797,7 @@ private fun ElixirTopBar(
                 Icon(
                     imageVector = Icons.Rounded.Sync,
                     contentDescription = if (syncing) "Menyinkron…" else "Sinkron kuota",
-                    tint = if (syncing) ElixirSpec.AccentText else ElixirSpec.TopIconTint,
+                    tint = if (syncing) p.gold2 else p.ink,
                     modifier = Modifier.size(ElixirSpec.TopIcon),
                 )
             }
@@ -985,7 +985,7 @@ private fun PengaturanPage(
                                 .sizeIn(minHeight = 40.dp)
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(
-                                    if (on) ElixirSpec.TealLight.copy(alpha = 0.92f)
+                                    if (on) p.btn.copy(alpha = 0.92f)
                                     else Color.White.copy(alpha = 0.07f)
                                 )
                                 .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
@@ -996,7 +996,7 @@ private fun PengaturanPage(
                                 text = type,
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                                 fontSize = 11.52.sp,
-                                color = if (on) Color(0xFF04241F) else p.ink,
+                                color = if (on) p.btnInk else p.ink,
                                 maxLines = 1,
                             )
                         }
@@ -1097,7 +1097,7 @@ private fun SettingRadioRow(label: String, selected: Boolean, onClick: () -> Uni
             modifier = Modifier
                 .size(20.dp)
                 .clip(CircleShape)
-                .border(2.dp, if (selected) ElixirSpec.Teal else p.edge, CircleShape),
+                .border(2.dp, if (selected) p.btn else p.edge, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (selected) {
@@ -1105,7 +1105,7 @@ private fun SettingRadioRow(label: String, selected: Boolean, onClick: () -> Uni
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(ElixirSpec.Teal),
+                        .background(p.btn),
                 )
             }
         }
@@ -1168,7 +1168,7 @@ private fun WideButton(text: String, primary: Boolean, onClick: () -> Unit) {
             text = text,
             fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
             fontSize = 14.88.sp,
-            color = if (primary) Color(0xFF04241F) else p.ink,
+            color = if (primary) p.btnInk else p.ink,
             maxLines = 1,
         )
     }
@@ -1212,7 +1212,7 @@ private fun ServerField(
                 textStyle = androidx.compose.ui.text.TextStyle(
                     fontFamily = NeueEinstellung, fontSize = 14.4.sp, color = p.ink,
                 ),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(ElixirSpec.Teal),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(p.btn),
                 modifier = Modifier.weight(1f),
             )
             trailing?.invoke()
@@ -1330,7 +1330,7 @@ private fun AgenPage(
                             .size(width = 36.dp, height = 32.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .then(
-                                if (on) Modifier.background(ElixirSpec.TealLight.copy(alpha = 0.92f))
+                                if (on) Modifier.background(p.btn.copy(alpha = 0.92f))
                                 else Modifier
                             )
                             .clickable { gridCols = cols },
@@ -1338,7 +1338,7 @@ private fun AgenPage(
                     ) {
                         GridGlyph(
                             cols = cols,
-                            tint = if (on) Color(0xFF04241F) else p.inkSoft,
+                            tint = if (on) p.btnInk else p.inkSoft,
                         )
                     }
                 }
@@ -1748,7 +1748,7 @@ private fun AkunPage(
                             .size(width = 36.dp, height = 32.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .then(
-                                if (on) Modifier.background(ElixirSpec.TealLight.copy(alpha = 0.92f))
+                                if (on) Modifier.background(p.btn.copy(alpha = 0.92f))
                                 else Modifier
                             )
                             .clickable { gridCols = cols },
@@ -1756,7 +1756,7 @@ private fun AkunPage(
                     ) {
                         GridGlyph(
                             cols = cols,
-                            tint = if (on) Color(0xFF04241F) else p.inkSoft,
+                            tint = if (on) p.btnInk else p.inkSoft,
                         )
                     }
                 }
@@ -1799,7 +1799,7 @@ private fun AkunPage(
                                             .clip(CircleShape)
                                             .background(
                                                 when (status) {
-                                                    "aktif" -> Color(0xFF34D399)
+                                                    "aktif" -> p.ok
                                                     "batas" -> p.warn
                                                     else -> p.inkSoft.copy(alpha = 0.5f)
                                                 }
@@ -1847,7 +1847,7 @@ private fun AkunPage(
                                     .fillMaxWidth()
                                     .height(if (gridCols >= 3) 30.dp else 34.dp)
                                     .clip(RoundedCornerShape(999.dp))
-                                    .background(ElixirSpec.TealLight.copy(alpha = 0.9f))
+                                    .background(p.btn.copy(alpha = 0.9f))
                                     .clickable { onOpenAccount(account) },
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -1855,7 +1855,7 @@ private fun AkunPage(
                                     text = "Buka",
                                     fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                                     fontSize = if (gridCols >= 3) 11.84.sp else 12.8.sp,
-                                    color = Color(0xFF04241F),
+                                    color = p.btnInk,
                                 )
                             }
                         }
@@ -2296,14 +2296,14 @@ private fun GroupCard(
                         modifier = Modifier
                             .sizeIn(minWidth = 20.dp, minHeight = 20.dp)
                             .clip(RoundedCornerShape(999.dp))
-                            .background(ElixirSpec.Teal)
+                            .background(p.btn)
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = if (unread > 99) "99+" else "$unread",
                             fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                            fontSize = 11.2.sp, color = Color(0xFF04241F),
+                            fontSize = 11.2.sp, color = p.btnInk,
                             maxLines = 1,
                         )
                     }
