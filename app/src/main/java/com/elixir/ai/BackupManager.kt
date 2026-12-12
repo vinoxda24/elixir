@@ -11,7 +11,9 @@ object BackupManager {
         "muse_multi_groups",
         "muse_multi_settings",
         "muse_floating_bar_prefs",
-        "muse_multi_team"
+        "muse_multi_team",
+        "nfd_agents",
+        "nfd_prefs"
     )
 
     fun exportTo(context: Context, uri: Uri): Boolean = runCatching {

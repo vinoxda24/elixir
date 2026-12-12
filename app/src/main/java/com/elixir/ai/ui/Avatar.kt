@@ -11,13 +11,12 @@ import java.nio.ByteBuffer
 import android.os.Build
 import android.widget.ImageView
 import android.net.Uri
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Shape
@@ -30,13 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.elixir.ai.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -165,6 +164,9 @@ fun AccountAvatar(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     uriOverride: String? = null,
+    // Kunci foto di ProfilePhotoStore (mis. "grup-<id>" untuk foto grup).
+    // Bila diisi, foto diambil dari kunci ini dulu sebelum label/avatarUri.
+    photoKey: String? = null,
     // v1.9.175: avatar di chat tanpa border ring (permintaan Bos);
     // daftar/kartu/popup profil tetap memakai ring.
     showRing: Boolean = true,
@@ -177,8 +179,9 @@ fun AccountAvatar(
     // langsung di sini (uriOverride dari parent bisa basi karena
     // parent tidak recompose saat foto berubah di latar belakang).
     val photoRevision = com.elixir.ai.ProfilePhotoStore.revision
-    val storedUri = remember(photoRevision, label, account?.detectedName) {
-        com.elixir.ai.ProfilePhotoStore.get(context, label)
+    val storedUri = remember(photoRevision, label, account?.detectedName, photoKey) {
+        photoKey?.let { com.elixir.ai.ProfilePhotoStore.get(context, it) }
+            ?: com.elixir.ai.ProfilePhotoStore.get(context, label)
             ?: account?.detectedName?.let {
                 com.elixir.ai.ProfilePhotoStore.get(context, it)
             }
@@ -233,12 +236,19 @@ fun AccountAvatar(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            Image(
-                painter = painterResource(R.drawable.ic_muse_logo),
-                contentDescription = label,
-                modifier = Modifier.fillMaxSize().padding(2.dp),
-                contentScale = ContentScale.Fit
-            )
+            // Tanpa foto: inisial nama di atas warna ring (gaya Baru 6).
+            Box(
+                modifier = Modifier.fillMaxSize().background(ringColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label.trim().take(2).uppercase(),
+                    color = Color.White,
+                    fontFamily = NeueEinstellung,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = (size.value * 0.38f).sp
+                )
+            }
         }
     }
 }

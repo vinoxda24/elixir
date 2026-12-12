@@ -11,6 +11,7 @@ import android.view.inputmethod.InputMethodManager
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.database.Cursor
 import android.net.Uri
 import android.os.Build
@@ -34,6 +35,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,27 +74,27 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.elixir.ai.ui.MuseColors
-import androidx.core.view.WindowCompat
-import androidx.lifecycle.lifecycleScope
-import com.elixir.ai.ui.AccountFilter
 import com.elixir.ai.ui.AccountStatus
-import com.elixir.ai.ui.AccountSwitcherScreen
-import com.elixir.ai.ui.AddAccountSheet
+import com.elixir.ai.ui.AccentPreset
+import com.elixir.ai.ui.AgentStore
 import com.elixir.ai.ui.DailyActivityPoint
+import com.elixir.ai.ui.FeedItem
+import com.elixir.ai.ui.GlassLabState
 import com.elixir.ai.ui.GroupAttachment
-import com.elixir.ai.ui.MessageAttachment
-import com.elixir.ai.ui.HomeTab
+import com.elixir.ai.ui.GroupAttachAction
+import com.elixir.ai.ui.HomeTelemetry
 import com.elixir.ai.ui.LocalGroup
 import com.elixir.ai.ui.LocalGroupMessage
-import com.elixir.ai.ui.HomeTelemetry
+import com.elixir.ai.ui.MessageAttachment
 import com.elixir.ai.ui.MuseAccount
 import com.elixir.ai.ui.MuseUsageQuota
-import com.elixir.ai.ui.MuseVaultTheme
+import com.elixir.ai.ui.NfdActions
+import com.elixir.ai.ui.NfdAgent
+import com.elixir.ai.ui.NfdGroupChat
+import com.elixir.ai.ui.NfdHome
+import com.elixir.ai.ui.NfdTab
+import com.elixir.ai.ui.NfdTheme
 import com.elixir.ai.ui.PermissionsOnboardingDialog
-import com.elixir.ai.ui.CardStyleState
-import com.elixir.ai.ui.PillState
-import com.elixir.ai.ui.ThemeState
 import com.elixir.ai.ui.WebViewWorkspaceScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -191,10 +194,15 @@ class MainActivity : ComponentActivity() {
     private var accounts by mutableStateOf<List<MuseAccount>>(emptyList())
     private var groups by mutableStateOf<List<LocalGroup>>(emptyList())
     private var groupMessages by mutableStateOf<List<LocalGroupMessage>>(emptyList())
-    private var selectedHomeTab by mutableStateOf(HomeTab.ACCOUNTS)
-    private var selectedFilter by mutableStateOf(AccountFilter.ALL)
+    private var selectedTab by mutableStateOf(NfdTab.AKUN)
     private var activeAccountId by mutableStateOf<String?>(null)
-    private var showAddSheet by mutableStateOf(false)
+    private var agents by mutableStateOf<List<NfdAgent>>(emptyList())
+    private var openGroup by mutableStateOf<LocalGroup?>(null)
+    /** v0.1.1 "buka pesan di peringkatnya": id pesan tujuan lompat
+     *  saat chat grup dibuka (notifikasi mention / ketukan kartu /
+     *  pratinjau). Null = buka di pesan terakhir. */
+    private var openGroupMessageId by mutableStateOf<String?>(null)
+    private var syncingQuotas by mutableStateOf(false)
     private var telemetry by mutableStateOf(HomeTelemetry())
     private var dailyActivity by mutableStateOf<List<DailyActivityPoint>>(emptyList())
     private var cookieAccountIds by mutableStateOf<Set<String>>(emptySet())
@@ -426,9 +434,6 @@ class MainActivity : ComponentActivity() {
 
         // v1.9.52: terapkan tema tersimpan sebelum UI pertama digambar.
         // v1.9.169: startup defensif — data lama rusak tidak boleh FC.
-        runCatching { ThemeState.loadAndApply(this) }
-        runCatching { PillState.loadAndApply(this) }
-        runCatching { CardStyleState.loadAndApply(this) }
         runCatching { ProxyManager.applySaved(this) }
 
         enableHighRefreshRate()
@@ -460,8 +465,9 @@ class MainActivity : ComponentActivity() {
         // grup pin perilaku lama (tab Akun). Ketukan notifikasi di
         // handleNotificationIntent tetap menimpa pilihan ini.
         if (groups.any { it.pinned && it.privateAccountId == null }) {
-            selectedHomeTab = HomeTab.GROUPS
+            selectedTab = NfdTab.GRUP
         }
+        agents = runCatching { AgentStore.load(this) }.getOrDefault(emptyList())
         // v1.9.206 (P3): cold start — hanya daftar grup yang dibaca
         // sinkron (kecil, dan pilihan tab awal grup-pin v1.9.184 harus
         // diketahui sebelum frame pertama supaya tidak berkedip pindah
@@ -550,164 +556,152 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            MuseVaultTheme {
+            NfdTheme {
                 val activeAccount = accounts.firstOrNull { it.id == activeAccountId }
-
-                // v1.9.77: warna bar sistem ikut tema — CanvasBg
-                // berubah tiap ganti tema, jadi terapkan ulang.
-                LaunchedEffect(MuseColors.CanvasBg) {
-                    configureSystemBars(isHome = activeAccountId == null)
+                val pendingGroupId = GroupChatNavigation.pendingOpenGroupId
+                LaunchedEffect(pendingGroupId, GroupChatNavigation.openRequestTick) {
+                    if (pendingGroupId != null) {
+                        groups.firstOrNull { it.id == pendingGroupId }?.let {
+                            openGroup = it
+                            selectedTab = NfdTab.GRUP
+                        }
+                        GroupChatNavigation.pendingOpenGroupId = null
+                        // v0.1.1: bawa id pesan mention notifikasi —
+                        // chat melompat ke peringkat pesan itu.
+                        openGroupMessageId = GroupChatNavigation.pendingMentionMessageId
+                        GroupChatNavigation.pendingMentionMessageId = null
+                    }
                 }
-
-                LaunchedEffect(activeAccountId, selectedHomeTab) {
+                LaunchedEffect(activeAccountId) {
                     configureSystemBars(isHome = activeAccountId == null)
                     if (activeAccountId == null) {
-                        // v1.9.181: terapkan reload pesan yang ditunda
-                        // selama WebView akun terbuka.
                         if (pendingReloadGroupMessages) {
                             pendingReloadGroupMessages = false
                             scheduleReloadGroupMessages()
                         }
-                        val isTelemetryTab = selectedHomeTab != HomeTab.ACCOUNTS
-                        refreshTelemetry(probeNetwork = telemetry.museOnline == null, checkCookies = true)
-                        if (isTelemetryTab) {
-                            while (activeAccountId == null && selectedHomeTab != HomeTab.ACCOUNTS) {
-                                delay(5000L)
-                                refreshTelemetry(probeNetwork = false, checkCookies = false)
-                            }
-                        }
+                        refreshTelemetry(probeNetwork = false, checkCookies = true)
                     }
                 }
 
                 if (activeAccount == null) {
-                    AccountSwitcherScreen(
-                        accounts = accounts,
-                        groups = groups,
-                        groupMessages = groupMessages,
-                        selectedHomeTab = selectedHomeTab,
-                        selectedFilter = selectedFilter,
-                        telemetry = telemetry,
-                        dailyActivity = dailyActivity,
-                        warmAccountIds = warmAccountIds,
-                        cookieAccountIds = cookieAccountIds,
-                        onHomeTabSelected = { selectedHomeTab = it },
-                        onFilterSelected = { selectedFilter = it },
-                        onRefreshTelemetry = { refreshTelemetry(probeNetwork = true, checkCookies = true) },
-                        onOpenAccount = { target -> openAccount(target) },
-                        onOpenPrivateChat = { target -> openPrivateChat(target) },
-                        onOpenPrivateGroup = { target ->
-                            GroupChatNavigation.pendingOpenGroupId = target.id
-                            selectedHomeTab = HomeTab.GROUPS
-                        },
-                        onOpenPrivateSender = { senderName, account ->
-                            openPrivateSender(senderName, account)
-                        },
-                        onChangeAccountPhoto = { target, uriString ->
-                            setAccountPhoto(target, uriString)
-                        },
-                        onChangeSenderPhoto = { senderName, uriString ->
-                            setSenderPhoto(senderName, uriString)
-                        },
-                        onAddAccountClick = { showAddSheet = true },
-                        onRenameAccount = { target, newLabel -> renameAccount(target, newLabel) },
-                        onSetAccountTitle = { target, title -> setAccountTitle(target, title) },
-                        onResetSession = { target -> resetAccountSession(target) },
-                        onDeleteAccount = { target -> deleteAccount(target) },
-                        onDeleteAccounts = { targets -> targets.forEach { deleteAccount(it) } },
-                        onBroadcastPrivate = { keys, text -> broadcastPrivate(keys, text) },
-                        onOpenGroup = { target ->
-                            GroupChatNavigation.pendingOpenGroupId = target.id
-                            selectedHomeTab = HomeTab.GROUPS
-                        },
-                        onReorderAccounts = { ordered -> reorderAccounts(ordered) },
-                        onCloseWarmTab = { target -> closeWarmTab(target) },
-                        onCloseAllWarmTabs = { closeAllWarmTabs() },
-                        onCreateGroup = { name, memberIds -> createGroup(name, memberIds) },
-                        onCreateBertigaGroup = { createBertigaGroup() },
-                        onDeleteGroup = { target -> deleteGroup(target) },
-                        onToggleGroupPin = { target -> toggleGroupPin(target) },
-                        onUpdateGroup = { target, name, memberIds ->
-                            updateGroup(target, name, memberIds)
-                        },
-                        onSendGroupMessage = { target, text, attachment, replyTo ->
-                            sendGroupMessage(target, text, attachment, replyTo)
-                        },
-                        onEditGroupMessage = { target, message, text ->
-                            editGroupMessage(target, message, text)
-                        },
-                        pendingGroupAttachments = pendingGroupAttachments,
-                        onPickPhoto = {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                        onPickVideo = {
-                            videoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
-                            )
-                        },
-                        onPickFile = { filePickerLauncher.launch("*/*") },
-                        onPickAudio = { audioPickerLauncher.launch("audio/*") },
-                        onTakePhoto = {
-                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                        },
-                        onRemovePendingAttachment = { att -> pendingGroupAttachments = pendingGroupAttachments - att },
-                        onOpenAttachment = { uriString -> openAttachment(uriString) },
-                        relayRunningGroupId = relayRunningGroupId,
-                        relayStatusText = relayStatusText,
-                        relayStageAccountId = relayStageAccountId,
-                        onToggleGroupRelay = { target, enabled, rounds ->
-                            setGroupRelay(target, enabled, rounds)
-                        },
-                        onSetQaMode = { target, enabled ->
-                            setGroupQaMode(target, enabled)
-                        },
-                        onStopRelay = { stopRelay() },
-                        autoRunningGroupId = autoRunningGroupId,
-                        onSetAutoSettings = { target, maxTurns, delaySec ->
-                            setAutoSettings(target, maxTurns, delaySec)
-                        },
-                        onSetTransportMode = { target, mode ->
-                            setTransportMode(target, mode)
-                        },
-                        onStartAutoMode = { target -> startAutoMode(target) },
-                        onStopAutoMode = { stopAutoMode() },
-                        onWakeAllMembers = { target -> wakeAllMembers(target) },
-                        onDownloadGroupTranscript = { target -> downloadGroupTranscript(target) },
-                        onShareGroupTranscript = { target ->
-                            shareText("Log percakapan grup ${target.name}", buildTranscript(target))
-                        },
-                        onDownloadTechLog = { downloadTechLog() },
-                        onShareTechLog = {
-                            shareText("Log lag WebView", WebViewLagLog.fullText())
-                        }
-                    )
-
-                    if (showAddSheet) {
-                        AddAccountSheet(
-                            suggestedLabel = accountRepository.nextSuggestedLabel(accounts),
-                            groups = groups,
+                    val currentOpenGroup = openGroup?.let { og ->
+                        groups.firstOrNull { it.id == og.id }
+                    }
+                    if (currentOpenGroup != null) {
+                        // v0.1.1: urut kronologis (epochMs) — pesan
+                        // tampil sesuai peringkat waktunya, bukan acak.
+                        val groupMsgs = groupMessages.filter { it.groupId == currentOpenGroup.id }
+                            .sortedBy { it.epochMs }
+                        NfdGroupChat(
+                            group = currentOpenGroup,
+                            messages = groupMsgs,
                             accounts = accounts,
-                            onDismiss = { showAddSheet = false },
-                            onCreateAndOpen = { label, accentId ->
-                                showAddSheet = false
-                                createAndOpenAccount(label, accentId)
+                            agents = agents,
+                            relayRunning = relayRunningGroupId == currentOpenGroup.id,
+                            relayStatusText = relayStatusText,
+                            onBack = { openGroup = null; openGroupMessageId = null },
+                            onOpenAccount = { target -> openAccount(target) },
+                            onSend = { text, reply -> sendGroupMessage(currentOpenGroup, text, attachments = pendingGroupAttachments, replyTo = reply) },
+                            onSendMarkerText = { text -> sendTeamMarker(currentOpenGroup, text) },
+                            pendingAttachments = pendingGroupAttachments,
+                            onRemoveAttachment = { att -> pendingGroupAttachments = pendingGroupAttachments - att },
+                            onAttachAction = { action ->
+                                when (action) {
+                                    GroupAttachAction.CAMERA -> {
+                                        if (isCameraGranted()) launchCamera()
+                                        else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                    }
+                                    GroupAttachAction.PHOTO -> photoPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                    GroupAttachAction.VIDEO -> videoPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
+                                    )
+                                    GroupAttachAction.AUDIO -> audioPickerLauncher.launch("audio/*")
+                                    GroupAttachAction.FILE -> filePickerLauncher.launch("*/*")
+                                    GroupAttachAction.POLL -> { /* dialog polling di UI */ }
+                                }
                             },
-                            onCreateGroup = { name ->
-                                showAddSheet = false
-                                createGroup(name, accounts.map { it.id })
-                                selectedHomeTab = HomeTab.GROUPS
-                                GroupChatNavigation.pendingOpenGroupId = groups.lastOrNull()?.id
+                            onCreatePoll = { question, options ->
+                                val marker = TeamStore.addPoll(this, currentOpenGroup.id, currentOpenGroup.name, question, options)
+                                if (marker != null) {
+                                    sendTeamMarker(currentOpenGroup, marker)
+                                    Toast.makeText(this, "Polling dibuat", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(this, "Polling butuh pertanyaan + minimal 2 pilihan.", Toast.LENGTH_SHORT).show()
+                                }
                             },
-                            onOpenGroup = { group ->
-                                showAddSheet = false
-                                selectedHomeTab = HomeTab.GROUPS
-                                GroupChatNavigation.pendingOpenGroupId = group.id
+                            onVotePoll = { pollId, idx ->
+                                val marker = TeamStore.votePoll(this, pollId, idx, currentOpenGroup.name)
+                                if (marker != null) sendTeamMarker(currentOpenGroup, marker)
                             },
-                            onToggleGroupPin = { group -> toggleGroupPin(group) },
-                            onUpdateGroup = { group, name, memberIds ->
-                                updateGroup(group, name, memberIds)
-                            }
+                            onToggleQa = { enabled -> setGroupQaMode(currentOpenGroup, enabled) },
+                            onSetTransportMode = { mode -> setTransportMode(currentOpenGroup, mode) },
+                            onSetRelayRounds = { rounds -> setGroupRelay(currentOpenGroup, currentOpenGroup.relayEnabled, rounds) },
+                            onStartAutoMode = { startAutoMode(currentOpenGroup) },
+                            onStopAutoMode = { stopAutoMode() },
+                            onRunQa = { topic -> runQa(currentOpenGroup, topic) },
+                            autoRunning = autoRunningGroupId == currentOpenGroup.id,
+                            onChangeGroupPhoto = { target -> pickProfilePhoto(PhotoTarget.Group(target.id)) },
+                            onChangeSenderPhoto = { name -> pickProfilePhoto(PhotoTarget.Sender(name)) },
+                            onEditMessage = { message, text -> editGroupMessage(currentOpenGroup, message, text) },
+                            onStopRelay = { stopRelay() },
+                            scrollToMessageId = openGroupMessageId,
+                            onScrollToMessageConsumed = { openGroupMessageId = null },
+                        )
+                    } else {
+                        val feedItems = remember(groupMessages) { parseFeedItems(groupMessages) }
+                        NfdHome(
+                            accounts = accounts,
+                            agents = agents,
+                            groups = groups,
+                            groupMessages = groupMessages,
+                            dailyActivity = dailyActivity,
+                            feedItems = feedItems,
+                            selectedTab = selectedTab,
+                            onTabSelected = { selectedTab = it },
+                            syncing = syncingQuotas,
+                            relayRunningGroupId = relayRunningGroupId,
+                            autoRunningGroupId = autoRunningGroupId,
+                            relayStatusText = relayStatusText,
+                            telemetry = telemetry,
+                            actions = NfdActions(
+                                onSyncQuotas = { syncAllQuotas() },
+                                onOpenAccount = { target -> openAccount(target) },
+                                onAddAccount = { label, accentId -> createAndOpenAccount(label, accentId) },
+                                onRenameAccount = { target, newLabel -> renameAccount(target, newLabel) },
+                                onDeleteAccount = { target -> deleteAccount(target) },
+                                onResetAccount = { target -> resetAccountSession(target) },
+                                onAgentsChanged = { updated ->
+                                    agents = updated
+                                    AgentStore.save(this@MainActivity, updated)
+                                },
+                                onSendGroupMessage = { target, text -> sendGroupMessage(target, text) },
+                                onRunQa = { target, topic -> runQa(target, topic) },
+                                onSetQaMode = { target, enabled -> setGroupQaMode(target, enabled) },
+                                onCreateGroup = { name, memberIds -> createGroup(name, memberIds) },
+                                onUpdateGroup = { target, name, memberIds -> updateGroup(target, name, memberIds) },
+                                onDeleteGroup = { target -> deleteGroup(target) },
+                                onToggleGroupPin = { target -> toggleGroupPin(target) },
+                                onSetRelayRounds = { target, rounds -> setGroupRelay(target, target.relayEnabled, rounds) },
+                                onSetTransportMode = { target, mode -> setTransportMode(target, mode) },
+                                onStartAutoMode = { target -> startAutoMode(target) },
+                                onStopAutoMode = { stopAutoMode() },
+                                onEditGroupMessage = { target, message, text -> editGroupMessage(target, message, text) },
+                                onExportBackup = { backupLauncher.launch("elixir-backup.json") },
+                                onImportBackup = { restoreLauncher.launch(arrayOf("application/json")) },
+                                onOpenGroupChat = { target, messageId ->
+                                    openGroup = target
+                                    openGroupMessageId = messageId
+                                },
+                                onChangeAccountPhoto = { target -> pickProfilePhoto(PhotoTarget.Account(target.id)) },
+                                onChangeGroupPhoto = { target -> pickProfilePhoto(PhotoTarget.Group(target.id)) },
+                                onChangeSenderPhoto = { name -> pickProfilePhoto(PhotoTarget.Sender(name)) },
+                                onSendAgentMessage = { agent, text -> sendAgentMessage(agent, text) },
+                                onRunDiscussion = { topic -> runDiscussion(topic) },
+                                onClearAgentLog = { agent -> clearAgentLog(agent) },
+                                onStopRelay = { stopRelay() },
+                            ),
                         )
                     }
                 } else {
@@ -892,6 +886,17 @@ class MainActivity : ComponentActivity() {
 
     @Suppress("DEPRECATION")
     private fun configureSystemBars(isHome: Boolean) {
+        // Window translusen: latar window transparan supaya wallpaper HP
+        // tembus samar di balik background Salt + scrim (Compose).
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+        // v0.1.4: blur wallpaper di belakang jendela (API 31+) —
+        // background NFD jadi blur dari wallpaper, tanpa glow warna.
+        // v0.1.12: nilai awal +50% (80 -> 120 px), sejalan dengan
+        // blur jendela di NfdTheme (300 px di 100%); nilai ini hanya
+        // sementara sebelum komposisi pertama mengambil alih.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.attributes = window.attributes.apply { blurBehindRadius = 120 }
+        }
         if (isHome) {
             // v1.9.81: bar sistem transparan + edge-to-edge — background
             // (canvas + motif) mengalir sampai tepi layar, jadi bar atas/
@@ -901,9 +906,11 @@ class MainActivity : ComponentActivity() {
             WindowCompat.setDecorFitsSystemWindows(window, false)
             window.statusBarColor = android.graphics.Color.TRANSPARENT
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
             WindowCompat.getInsetsController(window, window.decorView).apply {
-                isAppearanceLightStatusBars = false
-                isAppearanceLightNavigationBars = true
+                isAppearanceLightStatusBars = !night
+                isAppearanceLightNavigationBars = !night
             }
         } else {
             // v1.9.141: layar akun juga edge-to-edge seperti home.
@@ -913,7 +920,7 @@ class MainActivity : ComponentActivity() {
             // muse.ai terdorong turun dengan celah hitam besar di
             // atasnya. Sekarang inset ditangani sekali di Compose.
             WindowCompat.setDecorFitsSystemWindows(window, false)
-            val obsidian = 0xFF060A07.toInt()
+            val obsidian = 0xFF100E16.toInt()
             window.statusBarColor = obsidian
             window.navigationBarColor = obsidian
             WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -961,7 +968,7 @@ class MainActivity : ComponentActivity() {
     private fun openPrivateChat(account: MuseAccount) {
         val group = ensurePrivateChatGroup(account)
         GroupChatNavigation.pendingOpenGroupId = group.id
-        selectedHomeTab = HomeTab.GROUPS
+        selectedTab = NfdTab.GRUP
     }
 
     /** v1.9.179: pesan masal ke chat pribadi terpilih — jalur kirim
@@ -1002,7 +1009,7 @@ class MainActivity : ComponentActivity() {
             groups = loadedGroups + localOnlyGroups
         }
         GroupChatNavigation.pendingOpenGroupId = group.id
-        selectedHomeTab = HomeTab.GROUPS
+        selectedTab = NfdTab.GRUP
     }
 
     /** v1.9.173: ganti foto profil akun gaya Telegram — salin foto
@@ -1038,6 +1045,107 @@ class MainActivity : ComponentActivity() {
         ProfilePhotoStore.set(this, senderName, savedUri)
         // Paksa recompose daftar/bubble supaya foto baru tampil.
         groupMessages = groupMessages.toList()
+    }
+
+    /** v1.9.186: ganti foto grup gaya Telegram — simpan di
+     *  ProfilePhotoStore kunci "grup-<id>" (avatar baca dari sana). */
+    private fun setGroupPhoto(group: LocalGroup, uriString: String) {
+        val savedUri = runCatching {
+            val dir = java.io.File(filesDir, "avatars").apply { mkdirs() }
+            val out = java.io.File(dir, "group_${group.id}_${System.currentTimeMillis()}.img")
+            contentResolver.openInputStream(android.net.Uri.parse(uriString))?.use { input ->
+                out.outputStream().use { input.copyTo(it) }
+            } ?: return
+            android.net.Uri.fromFile(out).toString()
+        }.getOrNull() ?: return
+        ProfilePhotoStore.set(this, "grup-${group.id}", savedUri)
+        Toast.makeText(this, "Foto grup diganti", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Target pemilih foto profil (ketuk avatar): akun / grup / anggota. */
+    private sealed interface PhotoTarget {
+        data class Account(val accountId: String) : PhotoTarget
+        data class Group(val groupId: String) : PhotoTarget
+        data class Sender(val name: String) : PhotoTarget
+    }
+
+    private var pendingPhotoTarget by mutableStateOf<PhotoTarget?>(null)
+
+    // Pemilih foto profil (galeri + foto cloud/internet via photo picker).
+    private val profilePhotoLauncher = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        val target = pendingPhotoTarget
+        pendingPhotoTarget = null
+        if (uri == null || target == null) return@registerForActivityResult
+        when (target) {
+            is PhotoTarget.Account -> accounts.firstOrNull { it.id == target.accountId }
+                ?.let { setAccountPhoto(it, uri.toString()) }
+            is PhotoTarget.Group -> groups.firstOrNull { it.id == target.groupId }
+                ?.let { setGroupPhoto(it, uri.toString()) }
+            is PhotoTarget.Sender -> setSenderPhoto(target.name, uri.toString())
+        }
+    }
+
+    private fun pickProfilePhoto(target: PhotoTarget) {
+        pendingPhotoTarget = target
+        profilePhotoLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
+    }
+
+    // Backup & restore (PRIORITAS v0.1.0 — format sama dengan Muse Multi:
+    // JSON {"app":"muse-multi","backupVersion":1,"prefs":{...}}, jadi
+    // backup Muse Multi bisa dipulihkan di NFD dan sebaliknya).
+    private val backupLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            val ok = BackupManager.exportTo(this, uri)
+            Toast.makeText(
+                this,
+                if (ok) "Backup tersimpan" else "Backup gagal",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private val restoreLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val ok = BackupManager.importFrom(this, uri)
+            Toast.makeText(
+                this,
+                if (ok) "Restore selesai — memuat ulang data…" else "Restore gagal",
+                Toast.LENGTH_LONG
+            ).show()
+            if (ok) reloadAllAfterRestore()
+        }
+    }
+
+    /** Muat ulang semua state dari SharedPreferences setelah restore,
+     *  supaya akun/grup/pesan/agen/Lab Kaca langsung tampil tanpa
+     *  restart app (pola lama Muse Multi memakai recreate()). */
+    private fun reloadAllAfterRestore() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val loadedAccounts = runCatching { accountRepository.loadAccounts() }.getOrDefault(emptyList())
+            val loadedGroups = runCatching { groupRepository.loadGroups() }.getOrDefault(emptyList())
+            val loadedMessages = runCatching { groupRepository.loadMessages() }.getOrDefault(emptyList())
+            val loadedDaily = runCatching { accountRepository.loadRecentDailyActivity() }.getOrDefault(emptyList())
+            val loadedAgents = runCatching { AgentStore.load(this@MainActivity) }.getOrDefault(emptyList())
+            withContext(Dispatchers.Main) {
+                accounts = loadedAccounts
+                groups = loadedGroups
+                groupMessages = loadedMessages
+                dailyActivity = loadedDaily
+                agents = loadedAgents
+                GlassLabState.load(this@MainActivity)
+                ProxyManager.applySaved(this@MainActivity)
+                BridgePollingService.startIfNeeded(this@MainActivity)
+                refreshTelemetry(probeNetwork = false, checkCookies = true)
+            }
+        }
     }
 
     private fun createGroup(name: String, memberIds: List<String>) {
@@ -1086,7 +1194,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         GroupChatNavigation.pendingOpenGroupId = group.id
-        selectedHomeTab = HomeTab.GROUPS
+        selectedTab = NfdTab.GRUP
         BridgePollingService.startIfNeeded(this)
     }
 
@@ -1136,8 +1244,14 @@ class MainActivity : ComponentActivity() {
         pendingGroupAttachments = emptyList()
         // v1.9.173: ruang pribadi anggota Bridge (tanpa akun lokal) —
         // balasan Bos dikirim lewat Bridge dengan marker pribadi.
+        // v0.1.8: kutipan (Balas) JANGAN dibuang di jalur ini — dulu
+        // encode dikirim tanpa replyTo, jadi balasan ke pesan anggota
+        // di ruang pribadi kehilangan kutipannya.
         if (group.privateAccountId?.startsWith("bridge:") == true) {
-            sendBridgeMessage(group, PrivateBridge.encode(group.name, clean), attachments)
+            val privateText = replyTo?.let {
+                BridgeQuote.encode(it.senderLabel, BridgeQuote.displayText(it.text), clean)
+            } ?: clean
+            sendBridgeMessage(group, PrivateBridge.encode(group.name, privateText), attachments)
             return
         }
         if (group.transportMode == "bridge") {
@@ -1206,6 +1320,22 @@ class MainActivity : ComponentActivity() {
         if (cleanMode == "bridge") {
             val fresh = updated.firstOrNull { it.id == group.id } ?: return
             lifecycleScope.launch { syncBridgeGroup(fresh, null, reportError = true) }
+        }
+    }
+
+    /**
+     * v0.1.8: kirim marker fitur tim (pin/polling/vote) ke semua jalur
+     * yang dipakai grup — Bridge (bila diatur, via TeamStore) + realtime
+     * bila mode SKY (marker realtime DIIMPOR service sebagai marker,
+     * bukan chat). Sebelumnya pin hanya lewat Bridge, jadi grup SKY
+     * tidak pernah menerima pin Bos.
+     */
+    private fun sendTeamMarker(group: LocalGroup, markerText: String?) {
+        if (markerText.isNullOrBlank()) return
+        TeamStore.sendMarker(this, markerText)
+        val fresh = groups.firstOrNull { it.id == group.id } ?: group
+        if (fresh.transportMode == "realtime" && BridgeSettingsStore.load(this).isConfigured) {
+            sendRealtimeMessage(fresh, markerText)
         }
     }
 
@@ -2000,11 +2130,11 @@ class MainActivity : ComponentActivity() {
         }
 
     private fun isPermissionsOnboarded(): Boolean =
-        getSharedPreferences(ThemeState.PREFS_NAME, Context.MODE_PRIVATE)
+        getSharedPreferences("nfd_prefs", Context.MODE_PRIVATE)
             .getBoolean("permissions_onboarded", false)
 
     private fun markPermissionsOnboarded() {
-        getSharedPreferences(ThemeState.PREFS_NAME, Context.MODE_PRIVATE)
+        getSharedPreferences("nfd_prefs", Context.MODE_PRIVATE)
             .edit().putBoolean("permissions_onboarded", true).apply()
     }
 
@@ -2435,6 +2565,93 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Sinkron kuota semua akun yang sudah login: panaskan WebView-nya
+     *  lewat panggung rotasi lalu pindai kuota (mesin yang sama dengan
+     *  sinkron di layar akun). Maks 5 akun per sinkron. */
+    private fun syncAllQuotas() {
+        if (syncingQuotas) return
+        syncingQuotas = true
+        lifecycleScope.launch {
+            try {
+                val withCookies = webViewManager.accountsWithCookies(accounts.map { it.id })
+                val targets = accounts.filter { it.id in withCookies }.take(5)
+                if (targets.isEmpty()) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Belum ada akun yang login — buka akun dulu untuk sinkron kuota.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@launch
+                }
+                for (account in targets) {
+                    val webView = runCatching { obtainRelayWebView(account) }.getOrNull() ?: continue
+                    if (webView.url.isNullOrBlank() || webView.url == "about:blank") {
+                        webView.loadUrl(account.targetUrl)
+                    }
+                    delay(6_000L)
+                    runCatching { webViewManager.scanUsageNow(webView) }
+                    delay(1_000L)
+                }
+                refreshTelemetry(probeNetwork = false, checkCookies = true)
+                Toast.makeText(this@MainActivity, "Sinkron kuota selesai", Toast.LENGTH_SHORT).show()
+            } finally {
+                syncingQuotas = false
+            }
+        }
+    }
+
+    /** Kirim pesan ke agen lewat chat pribadinya (relay satu anggota). */
+    private fun sendAgentMessage(agent: NfdAgent, text: String) {
+        val account = accounts.firstOrNull { it.label == agent.accountLabel }
+        if (account == null) {
+            Toast.makeText(this, "Agen ${agent.name} belum dipetakan ke akun yang ada.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!agent.on) {
+            Toast.makeText(this, "${agent.name} sedang mati.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val group = ensurePrivateChatGroup(account)
+        sendGroupMessage(group, text)
+    }
+
+    /** Jalankan Mode Tanya Jawab di grup dengan topik tertentu. */
+    private fun runQa(group: LocalGroup, topic: String) {
+        val clean = topic.trim().ifBlank { "topik grup" }
+        setGroupQaMode(group, true)
+        startRelay(group, clean)
+    }
+
+    /** Diskusi antar agen: Tanya Jawab di grup pertama yang anggotanya >= 2. */
+    private fun runDiscussion(topic: String) {
+        val target = groups.firstOrNull { it.privateAccountId == null && it.memberIds.size >= 2 }
+        if (target == null) {
+            Toast.makeText(this, "Butuh grup dengan minimal 2 anggota untuk diskusi.", Toast.LENGTH_LONG).show()
+            return
+        }
+        setGroupQaMode(target, true)
+        startRelay(target, topic)
+        Toast.makeText(this, "Diskusi dimulai di grup ${target.name}.", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Bersihkan log chat pribadi agen (pesan lokal dihapus). */
+    private fun clearAgentLog(agent: NfdAgent) {
+        val account = accounts.firstOrNull { it.label == agent.accountLabel } ?: return
+        val group = groups.firstOrNull { it.privateAccountId == account.id } ?: return
+        groupMessages = groupMessages.filterNot { it.groupId == group.id }
+        groupRepository.saveMessages(groupMessages)
+        saveTranscriptFile(group)
+    }
+
+    /** Umpan Aktivitas dari baris log relay terbaru (nyata, bukan contoh). */
+    private fun parseFeedItems(messages: List<LocalGroupMessage>): List<FeedItem> {
+        val pattern = Regex("""^\d{2}-\d{2} (\d{2}:\d{2}):\d{2}\.\d{3} \[([^\]]+)\] (.*)$""")
+        return RelayLog.fullText().lines().takeLast(30).mapNotNull { line ->
+            val m = pattern.find(line) ?: return@mapNotNull null
+            FeedItem(time = m.groupValues[1], who = m.groupValues[2], text = m.groupValues[3])
+        }.takeLast(20).reversed()
+    }
+
     private fun deleteAccount(account: MuseAccount) {
         if (activeAccountId == account.id) {
             sessionStartElapsedMs = 0L
@@ -2524,9 +2741,8 @@ class MainActivity : ComponentActivity() {
             // terbuka — keluar dari layar akun WebView, tutup panel/dialog
             // yang menutupi, lalu buka tab Grup + grup tujuan.
             if (activeAccountId != null) returnToHome()
-            showAddSheet = false
-            showPermissionsOnboarding = false
-            selectedHomeTab = HomeTab.GROUPS
+                showPermissionsOnboarding = false
+            selectedTab = NfdTab.GRUP
             GroupChatNavigation.pendingOpenGroupId = targetGroupId
             GroupChatNavigation.pendingMentionMessageId =
                 intent.getStringExtra(MuseNotificationHelper.EXTRA_MESSAGE_ID)

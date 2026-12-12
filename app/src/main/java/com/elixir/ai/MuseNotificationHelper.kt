@@ -21,7 +21,6 @@ import androidx.core.app.Person
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
-import com.elixir.ai.ui.MuseColors
 
 object MuseNotificationHelper {
     const val EXTRA_ACCOUNT_ID = "extra_account_id"
@@ -62,7 +61,7 @@ object MuseNotificationHelper {
         sender: String,
         ringByLabel: Map<String, Int> = emptyMap()
     ): Person {
-        val ringArgb = ringByLabel[sender.lowercase()] ?: MuseColors.Teal.toArgb()
+        val ringArgb = ringByLabel[sender.lowercase()] ?: android.graphics.Color.parseColor("#2DD4BF")
         return Person.Builder()
             .setName(sender)
             .setIcon(IconCompat.createWithBitmap(avatarBitmap(context, ringArgb)))
@@ -75,7 +74,7 @@ object MuseNotificationHelper {
             .getOrNull() ?: return emptyMap()
         return buildMap {
             accounts.forEach { account ->
-                val argb = account.accentColor?.toArgb() ?: MuseColors.Teal.toArgb()
+                val argb = account.accentColor?.toArgb() ?: android.graphics.Color.parseColor("#2DD4BF")
                 put(account.label.lowercase(), argb)
                 account.detectedName?.takeIf { it.isNotBlank() }?.let { name ->
                     put(name.lowercase(), argb)
@@ -323,7 +322,7 @@ object MuseNotificationHelper {
                     setLargeIcon(
                         avatarBitmap(
                             context,
-                            ringByLabel[lastSender.lowercase()] ?: MuseColors.Teal.toArgb()
+                            ringByLabel[lastSender.lowercase()] ?: android.graphics.Color.parseColor("#2DD4BF")
                         )
                     )
                 }

@@ -1,0 +1,1965 @@
+package com.elixir.ai.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import android.os.Build
+import android.widget.Toast
+import com.elixir.ai.BridgeQuote
+import com.elixir.ai.ProfilePhotoStore
+import com.elixir.ai.ProxyManager
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeChild
+
+// ======================================================================
+// LAYAR UTAMA NFD — tata letak persis file desain Baru 6:
+// topbar pil kaca, hero, 4 kartu statistik, 5 halaman, dock kaca bawah.
+// ======================================================================
+
+enum class NfdTab(val label: String, val icon: ImageVector) {
+    AKUN("Chat", Icons.Rounded.ChatBubbleOutline),
+    GRUP("Grup", Icons.Rounded.Group),
+    AGEN("Agen", Icons.Rounded.Person),
+    AKTIVITAS("Aktivitas & Tools", Icons.Rounded.BarChart),
+    PENGATURAN("Pengaturan", Icons.Rounded.Settings),
+    OBROLAN("Obrolan", Icons.Rounded.ChatBubbleOutline),
+}
+
+enum class NfdAccountFilter(val label: String) {
+    SEMUA("Semua"), AKTIF("Aktif"), BATAS("Dekat batas"), ISTIRAHAT("Istirahat"),
+}
+
+data class FeedItem(val time: String, val who: String, val text: String)
+
+/** Status akun untuk filter (file desain: aktif / batas / istirahat). */
+fun accountStatusOf(a: MuseAccount): String = when {
+    a.sessionExpired || a.status == AccountStatus.NEW -> "istirahat"
+    (a.usageQuota?.weeklyUsedPercent ?: 0) >= 85 -> "batas"
+    else -> "aktif"
+}
+
+fun hexColor(hex: String): Color = runCatching {
+    Color(android.graphics.Color.parseColor(hex))
+}.getOrDefault(Color(0xFFA87C2A))
+
+/** Semua aksi layar → mesin (MainActivity). */
+class NfdActions(
+    val onSyncQuotas: () -> Unit,
+    val onOpenAccount: (MuseAccount) -> Unit,
+    val onAddAccount: (String, String) -> Unit,
+    val onRenameAccount: (MuseAccount, String) -> Unit,
+    val onDeleteAccount: (MuseAccount) -> Unit,
+    val onResetAccount: (MuseAccount) -> Unit,
+    val onAgentsChanged: (List<NfdAgent>) -> Unit,
+    val onSendGroupMessage: (LocalGroup, String) -> Unit,
+    val onRunQa: (LocalGroup, String) -> Unit,
+    val onSetQaMode: (LocalGroup, Boolean) -> Unit,
+    val onCreateGroup: (String, List<String>) -> Unit,
+    val onUpdateGroup: (LocalGroup, String, List<String>) -> Unit = { _, _, _ -> },
+    val onDeleteGroup: (LocalGroup) -> Unit = {},
+    val onToggleGroupPin: (LocalGroup) -> Unit = {},
+    val onSetRelayRounds: (LocalGroup, Int) -> Unit = { _, _ -> },
+    val onSetTransportMode: (LocalGroup, String) -> Unit = { _, _ -> },
+    val onStartAutoMode: (LocalGroup) -> Unit = {},
+    val onStopAutoMode: () -> Unit = {},
+    val onEditGroupMessage: (LocalGroup, LocalGroupMessage, String) -> Unit = { _, _, _ -> },
+    val onExportBackup: () -> Unit = {},
+    val onImportBackup: () -> Unit = {},
+    val onOpenGroupChat: (LocalGroup, String?) -> Unit,
+    val onChangeAccountPhoto: (MuseAccount) -> Unit = {},
+    val onChangeGroupPhoto: (LocalGroup) -> Unit = {},
+    val onChangeSenderPhoto: (String) -> Unit = {},
+    val onSendAgentMessage: (NfdAgent, String) -> Unit,
+    val onRunDiscussion: (String) -> Unit,
+    val onClearAgentLog: (NfdAgent) -> Unit,
+    val onStopRelay: () -> Unit,
+)
+
+// ======================================================================
+// ELIXIR v0.2.0 — SHELL DRAWER (spek simulasi drawer Bos):
+// drawer Push dari kiri (isi ikut bergeser persis selebar drawer,
+// tanpa overlay), lebar 44% maks 168dp, tanpa dock bawah.
+// Menu: Chat, Grup, Agen, Aktivitas & Tools, Pengaturan.
+// Klik item langsung membuka halamannya selagi drawer menutup.
+// Top bar: lingkaran kaca 34dp semua sama — logo api (glyph kecil,
+// background tetap), judul ELIXIR AI, sinkron kuota ikon saja;
+// di layar Chat sinkron diganti ikon pencarian yang mengembang
+// dan judul ELIXIR AI dibuang (hanya di chat).
+// ======================================================================
+
+@Composable
+fun NfdHome(
+    accounts: List<MuseAccount>,
+    agents: List<NfdAgent>,
+    groups: List<LocalGroup>,
+    groupMessages: List<LocalGroupMessage>,
+    dailyActivity: List<DailyActivityPoint>,
+    feedItems: List<FeedItem>,
+    selectedTab: NfdTab,
+    onTabSelected: (NfdTab) -> Unit,
+    syncing: Boolean,
+    relayRunningGroupId: String?,
+    autoRunningGroupId: String? = null,
+    relayStatusText: String,
+    telemetry: HomeTelemetry = HomeTelemetry(),
+    actions: NfdActions,
+) {
+    val p = NfdColors
+    val hazeState = LocalHazeState.current
+    var showGlassLab by remember { mutableStateOf(false) }
+    var drawerOpen by remember { mutableStateOf(false) }
+    var chatSearchOpen by remember { mutableStateOf(false) }
+    var chatQuery by remember { mutableStateOf("") }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val drawerWidthDp = minOf(screenWidthDp * ElixirSpec.DrawerWidthFraction, 168f)
+    val progress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (drawerOpen) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(
+            durationMillis = 420,
+            easing = androidx.compose.animation.core.CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f),
+        ),
+        label = "drawerProgress",
+    )
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Drawer di belakang, konten digeser ke kanan (Push).
+        ElixirDrawer(
+            widthDp = drawerWidthDp,
+            selectedTab = selectedTab,
+            accountsCount = accounts.size,
+            groupsCount = groups.count { it.privateAccountId == null },
+            onSelect = { tab ->
+                onTabSelected(tab)
+                drawerOpen = false
+            },
+        )
+        // Konten utama: geser persis selebar drawer × progress,
+        // radius konten maks 28 saat terbuka, scrim tipis.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .offset(x = (drawerWidthDp * progress).dp)
+                .clip(RoundedCornerShape((28f * progress).dp))
+                .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier)
+                // Seret dari tepi kiri (≤30dp) membuka, seret balik menutup.
+                .pointerInput(drawerOpen) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = { },
+                        onHorizontalDrag = { change, dragAmount ->
+                            val startX = change.position.x - dragAmount
+                            if (!drawerOpen && startX <= 30.dp.toPx() && dragAmount > 24f) {
+                                drawerOpen = true
+                            } else if (drawerOpen && dragAmount < -24f) {
+                                drawerOpen = false
+                            }
+                        },
+                    )
+                },
+        ) {
+            NfdBackground()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+            ) {
+                ElixirTopBar(
+                    selectedTab = selectedTab,
+                    drawerOpen = drawerOpen,
+                    onToggleDrawer = { drawerOpen = !drawerOpen },
+                    onSyncQuotas = actions.onSyncQuotas,
+                    syncing = syncing,
+                    searchOpen = chatSearchOpen,
+                    searchQuery = chatQuery,
+                    onSearchToggle = {
+                        if (chatSearchOpen) chatQuery = ""
+                        chatSearchOpen = !chatSearchOpen
+                    },
+                    onSearchChange = { chatQuery = it },
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                ) {
+                    when (selectedTab) {
+                        NfdTab.AKUN -> AkunPage(
+                            accounts = accounts,
+                            onOpenAccount = actions.onOpenAccount,
+                            onSyncQuotas = actions.onSyncQuotas,
+                            syncing = syncing,
+                            onAddAccount = actions.onAddAccount,
+                            onRenameAccount = actions.onRenameAccount,
+                            onDeleteAccount = actions.onDeleteAccount,
+                            onResetAccount = actions.onResetAccount,
+                            onChangeAccountPhoto = actions.onChangeAccountPhoto,
+                            onExportBackup = actions.onExportBackup,
+                            onImportBackup = actions.onImportBackup,
+                            onOpenGlassLab = { showGlassLab = true },
+                            searchQuery = chatQuery,
+                        )
+                        NfdTab.GRUP -> GrupPage(
+                            groups = groups,
+                            groupMessages = groupMessages,
+                            agents = agents,
+                            accounts = accounts,
+                            relayRunningGroupId = relayRunningGroupId,
+                            autoRunningGroupId = autoRunningGroupId,
+                            relayStatusText = relayStatusText,
+                            onSendGroupMessage = actions.onSendGroupMessage,
+                            onRunQa = actions.onRunQa,
+                            onSetQaMode = actions.onSetQaMode,
+                            onCreateGroup = actions.onCreateGroup,
+                            onUpdateGroup = actions.onUpdateGroup,
+                            onDeleteGroup = actions.onDeleteGroup,
+                            onToggleGroupPin = actions.onToggleGroupPin,
+                            onSetRelayRounds = actions.onSetRelayRounds,
+                            onSetTransportMode = actions.onSetTransportMode,
+                            onStartAutoMode = actions.onStartAutoMode,
+                            onStopAutoMode = actions.onStopAutoMode,
+                            onOpenGroupChat = actions.onOpenGroupChat,
+                            onChangeGroupPhoto = actions.onChangeGroupPhoto,
+                            onStopRelay = actions.onStopRelay,
+                            onOpenGlassLab = { showGlassLab = true },
+                            searchQuery = "",
+                        )
+                        NfdTab.AGEN -> AgenPage(
+                            agents = agents,
+                            accounts = accounts,
+                            onAgentsChanged = actions.onAgentsChanged,
+                            onChangeAccountPhoto = actions.onChangeAccountPhoto,
+                            onOpenGlassLab = { showGlassLab = true },
+                            searchQuery = "",
+                        )
+                        NfdTab.AKTIVITAS -> AktivitasPage(
+                            accounts = accounts,
+                            agents = agents,
+                            groupMessages = groupMessages,
+                            dailyActivity = dailyActivity,
+                            feedItems = feedItems,
+                            telemetry = telemetry,
+                            onOpenGlassLab = { showGlassLab = true },
+                            searchQuery = "",
+                            onSyncQuotas = actions.onSyncQuotas,
+                            onOpenObrolan = { onTabSelected(NfdTab.OBROLAN) },
+                            onExportBackup = actions.onExportBackup,
+                        )
+                        NfdTab.OBROLAN -> ObrolanPage(
+                            agents = agents,
+                            accounts = accounts,
+                            groups = groups,
+                            groupMessages = groupMessages,
+                            onSendAgentMessage = actions.onSendAgentMessage,
+                            onRunDiscussion = actions.onRunDiscussion,
+                            onClearAgentLog = actions.onClearAgentLog,
+                            onOpenGlassLab = { showGlassLab = true },
+                            searchQuery = "",
+                        )
+                        NfdTab.PENGATURAN -> PengaturanPage(
+                            onOpenGlassLab = { showGlassLab = true },
+                            onExportBackup = actions.onExportBackup,
+                            onImportBackup = actions.onImportBackup,
+                        )
+                    }
+                }
+            }
+            // Scrim konten saat drawer terbuka (ketuk = tutup).
+            if (progress > 0.01f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF03070A).copy(alpha = 0.58f * 0.28f * progress))
+                        .clickable { drawerOpen = false },
+                )
+            }
+        }
+        if (showGlassLab) {
+            GlassLabDialog(onDismiss = { showGlassLab = false })
+        }
+    }
+}
+
+@Composable
+private fun ElixirDrawer(
+    widthDp: Float,
+    selectedTab: NfdTab,
+    accountsCount: Int,
+    groupsCount: Int,
+    onSelect: (NfdTab) -> Unit,
+) {
+    val p = NfdColors
+    val lab = LocalGlassLab.current
+    val hazeState = LocalHazeState.current
+    val dark = lab.darkMode || lab.followSystem
+    Column(
+        modifier = Modifier
+            .width(widthDp.dp)
+            .fillMaxSize()
+            .clip(RoundedCornerShape(topEnd = ElixirSpec.DrawerRadius, bottomEnd = ElixirSpec.DrawerRadius))
+            // Drawer duduk DI BELAKANG konten (Push): sumber Haze ada
+            // di kotak konten yang bergeser, jadi hazeChild di sini
+            // tidak punya piksel untuk di-blur — tint spek
+            // rgba(16,25,33,.72) saja, tanpa klaim blur palsu.
+            .background(Color(0xFF101921).copy(alpha = 0.72f))
+            .border(
+                1.dp, Color.White.copy(alpha = 0.14f),
+                RoundedCornerShape(topEnd = ElixirSpec.DrawerRadius, bottomEnd = ElixirSpec.DrawerRadius),
+            )
+            .statusBarsPadding()
+            .padding(top = 52.dp, start = 10.dp, end = 10.dp, bottom = 22.dp),
+    ) {
+        // Head drawer: avatar + nama + sub.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, end = 4.dp, bottom = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(ElixirSpec.TealLight, ElixirSpec.Teal))),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "E",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp, color = Color(0xFF04241F),
+                )
+            }
+            Column {
+                Text(
+                    text = "ELIXIR AI",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp, color = Color(0xFFEEF4F6), maxLines = 1,
+                )
+                Text(
+                    text = "com.elixir.ai",
+                    fontFamily = NeueEinstellung,
+                    fontSize = 10.88.sp, color = Color(0xFF9DB0BA), maxLines = 1,
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(Color.White.copy(alpha = 0.09f)),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        val menu = listOf(
+            Triple(NfdTab.AKUN, "Chat", accountsCount.takeIf { it > 0 }?.toString()),
+            Triple(NfdTab.GRUP, "Grup", "SKY"),
+            Triple(NfdTab.AGEN, "Agen", null),
+            Triple(NfdTab.AKTIVITAS, "Aktivitas & Tools", null),
+            Triple(NfdTab.PENGATURAN, "Pengaturan", null),
+        )
+        menu.forEach { (tab, label, badge) ->
+            val selected = tab == selectedTab ||
+                (tab == NfdTab.AKTIVITAS && selectedTab == NfdTab.OBROLAN)
+            val isTools = tab == NfdTab.AKTIVITAS
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .sizeIn(minHeight = ElixirSpec.MenuRowMinHeight)
+                    .clip(RoundedCornerShape(16.dp))
+                    .then(
+                        if (selected) Modifier.background(ElixirSpec.Teal.copy(alpha = 0.16f))
+                        else Modifier
+                    )
+                    .clickable { onSelect(tab) }
+                    .padding(
+                        horizontal = if (isTools) 6.dp else 8.dp,
+                        vertical = 12.dp,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (isTools) 7.dp else 8.dp),
+            ) {
+                Icon(
+                    imageVector = tab.icon,
+                    contentDescription = label,
+                    tint = if (selected) ElixirSpec.AccentText
+                    else Color(0xFFEEF4F6).copy(alpha = 0.85f),
+                    modifier = Modifier.size(if (isTools) 17.dp else 19.dp),
+                )
+                Text(
+                    text = label,
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = if (isTools) ElixirSpec.ToolsMenuText else ElixirSpec.MenuText,
+                    color = if (selected) ElixirSpec.AccentText else Color(0xFFEEF4F6),
+                    maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (badge != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(ElixirSpec.Amber.copy(alpha = 0.22f))
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = badge,
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                            fontSize = 11.2.sp, color = ElixirSpec.AmberLight, maxLines = 1,
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+    }
+}
+
+@Composable
+private fun ElixirTopBar(
+    selectedTab: NfdTab,
+    drawerOpen: Boolean,
+    onToggleDrawer: () -> Unit,
+    onSyncQuotas: () -> Unit,
+    syncing: Boolean,
+    searchOpen: Boolean,
+    searchQuery: String,
+    onSearchToggle: () -> Unit,
+    onSearchChange: (String) -> Unit,
+) {
+    val p = NfdColors
+    val isChat = selectedTab == NfdTab.AKUN
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // Logo api: lingkaran kaca 34 tetap, glyph 18 mengecil.
+        GlassCircleButton(onClick = onToggleDrawer) {
+            FlameGlyph(open = drawerOpen)
+        }
+        if (!isChat) {
+            Text(
+                text = "ELIXIR AI",
+                fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                fontSize = 23.2.sp, color = p.ink, maxLines = 1,
+            )
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        if (isChat) {
+            // Chat: pencarian mengembang di samping ikonnya.
+            if (searchOpen) {
+                val lab = LocalGlassLab.current
+                val hazeState = LocalHazeState.current
+                Row(
+                    modifier = Modifier
+                        .width(minOf(182, (LocalConfiguration.current.screenWidthDp * 0.44f).toInt()).dp)
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .then(
+                            if (hazeState != null) {
+                                Modifier.hazeChild(state = hazeState) {
+                                    blurRadius = lab.blurDpEfektif.dp
+                                    backgroundColor = lab.scaledGlassAlpha(p.glass)
+                                    noiseFactor = 0f
+                                }
+                            } else Modifier.background(lab.scaledGlassAlpha(p.glass), RoundedCornerShape(999.dp))
+                        )
+                        .border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                        .padding(start = 16.dp, end = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchChange,
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontFamily = NeueEinstellung,
+                            fontSize = 13.12.sp, color = p.ink,
+                        ),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(ElixirSpec.Teal),
+                        modifier = Modifier.weight(1f),
+                        decorationBox = { inner ->
+                            if (searchQuery.isEmpty()) {
+                                Text(
+                                    text = "Cari akun…",
+                                    fontFamily = NeueEinstellung,
+                                    fontSize = 13.12.sp, color = p.inkSoft,
+                                )
+                            }
+                            inner()
+                        },
+                    )
+                    if (searchQuery.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .clickable { onSearchChange("") },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Hapus pencarian",
+                                tint = p.inkSoft,
+                                modifier = Modifier.size(12.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            GlassCircleButton(onClick = onSearchToggle) {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = "Cari",
+                    tint = if (searchOpen) ElixirSpec.AccentText else ElixirSpec.TopIconTint,
+                    modifier = Modifier.size(ElixirSpec.TopIcon),
+                )
+            }
+        } else {
+            // Sinkron kuota: ikon saja.
+            GlassCircleButton(onClick = { if (!syncing) onSyncQuotas() }) {
+                Icon(
+                    imageVector = Icons.Rounded.Sync,
+                    contentDescription = if (syncing) "Menyinkron…" else "Sinkron kuota",
+                    tint = if (syncing) ElixirSpec.AccentText else ElixirSpec.TopIconTint,
+                    modifier = Modifier.size(ElixirSpec.TopIcon),
+                )
+            }
+        }
+    }
+}
+
+// ======================================================================
+// PENGATURAN (spek drawer): Tema (Hitam/Putih, Sistem, Dynamic),
+// Glass Lab, Server Muse Talk, Backup & Restore. Tanpa Tentang,
+// tanpa Fnatyx.
+// ======================================================================
+
+@Composable
+private fun PengaturanPage(
+    onOpenGlassLab: () -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
+) {
+    val p = NfdColors
+    val context = LocalContext.current
+    val lab = GlassLabState.current
+    var serverName by remember { mutableStateOf("") }
+    var serverType by remember { mutableStateOf("Telegram") }
+    var chatId by remember { mutableStateOf("") }
+    var botToken by remember { mutableStateOf("") }
+    var tokenVisible by remember { mutableStateOf(false) }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PageHead(title = "Pengaturan", sub = "Tema, kaca, server, backup")
+        // --- Tema ---
+        GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
+                Text(
+                    text = "Tema",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.2.sp, color = p.ink,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                SettingSwitchRow(
+                    label = "Hitam / Putih",
+                    sub = if (lab.darkMode) "Hitam" else "Putih",
+                    checked = lab.darkMode,
+                    enabled = !lab.followSystem,
+                    onChange = { GlassLabState.update(context, lab.copy(darkMode = it)) },
+                )
+                SettingSwitchRow(
+                    label = "Sistem",
+                    sub = "Ikut tema HP, mengunci Hitam/Putih",
+                    checked = lab.followSystem,
+                    onChange = { GlassLabState.update(context, lab.copy(followSystem = it)) },
+                )
+                SettingSwitchRow(
+                    label = "Dynamic",
+                    sub = "Warna aksen ikut sistem (Material You)",
+                    checked = lab.dynamicTheme,
+                    onChange = { GlassLabState.update(context, lab.copy(dynamicTheme = it)) },
+                )
+            }
+        }
+        // --- Glass Lab ---
+        GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
+                Text(
+                    text = "Glass Lab",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.2.sp, color = p.ink,
+                )
+                Text(
+                    text = "Blur, transparansi, dan scrim permukaan kaca.",
+                    fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                WideButton(text = "Buka Glass Lab", primary = false, onClick = onOpenGlassLab)
+            }
+        }
+        // --- Server Muse Talk ---
+        GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
+                Text(
+                    text = "Server Muse Talk",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.2.sp, color = p.ink,
+                )
+                Text(
+                    text = "Belum diatur · $serverType",
+                    fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Supabase", "Cloudflare", "Telegram").forEach { type ->
+                        val on = type == serverType
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .sizeIn(minHeight = 40.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    if (on) ElixirSpec.TealLight.copy(alpha = 0.92f)
+                                    else Color.White.copy(alpha = 0.07f)
+                                )
+                                .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                                .clickable { serverType = type },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = type,
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                                fontSize = 11.52.sp,
+                                color = if (on) Color(0xFF04241F) else p.ink,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                ServerField(label = "Nama", value = serverName, onChange = { serverName = it })
+                if (serverType == "Telegram") {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ServerField(
+                        label = "Chat ID Grup (opsional)",
+                        value = chatId, onChange = { chatId = it },
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ServerField(
+                        label = "Token Bot",
+                        value = botToken, onChange = { botToken = it },
+                        password = !tokenVisible,
+                        trailing = {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .clickable { tokenVisible = !tokenVisible },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = if (tokenVisible) Icons.Rounded.VisibilityOff
+                                    else Icons.Rounded.Visibility,
+                                    contentDescription = "Lihat token",
+                                    tint = p.inkSoft,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        },
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Bot harus jadi admin grup dan privacy mode dimatikan lewat BotFather.",
+                        fontFamily = NeueEinstellung, fontSize = 12.16.sp, color = p.inkSoft,
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                WideButton(
+                    text = "Simpan dan Hubungkan",
+                    primary = true,
+                    onClick = {
+                        Toast.makeText(
+                            context,
+                            "Server $serverType belum dihubungkan dari halaman ini",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    },
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                WideButton(
+                    text = "Atur Ulang Server",
+                    primary = false,
+                    onClick = {
+                        serverName = ""; chatId = ""; botToken = ""
+                    },
+                )
+            }
+        }
+        // --- Backup & Restore ---
+        GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
+                Text(
+                    text = "Backup & Restore",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.2.sp, color = p.ink,
+                )
+                Text(
+                    text = "Format sama dengan Muse Multi — backup lama bisa dipulihkan di sini.",
+                    fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                WideButton(text = "Backup", primary = true, onClick = onExportBackup)
+                Spacer(modifier = Modifier.height(8.dp))
+                WideButton(text = "Pulihkan", primary = false, onClick = onImportBackup)
+            }
+        }
+        Spacer(modifier = Modifier.height(28.dp))
+    }
+}
+
+@Composable
+private fun SettingSwitchRow(
+    label: String,
+    sub: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onChange: (Boolean) -> Unit,
+) {
+    val p = NfdColors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                fontSize = 14.4.sp, color = p.ink,
+            )
+            Text(
+                text = sub,
+                fontFamily = NeueEinstellung, fontSize = 12.16.sp, color = p.inkSoft,
+            )
+        }
+        PillSwitch(checked = checked, enabled = enabled, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun WideButton(text: String, primary: Boolean, onClick: () -> Unit) {
+    val p = NfdColors
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(999.dp))
+            .background(
+                if (primary) ElixirSpec.TealLight.copy(alpha = 0.92f)
+                else Color.White.copy(alpha = 0.07f)
+            )
+            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 13.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+            fontSize = 14.88.sp,
+            color = if (primary) Color(0xFF04241F) else p.ink,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun ServerField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    password: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val p = NfdColors
+    Column {
+        Text(
+            text = label,
+            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+            fontSize = 13.28.sp, color = p.inkSoft,
+        )
+        Spacer(modifier = Modifier.height(5.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .sizeIn(minHeight = 44.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(Color.White.copy(alpha = 0.06f))
+                .border(1.dp, p.edgeSoft, RoundedCornerShape(15.dp))
+                .padding(start = 14.dp, end = 6.dp, top = 11.dp, bottom = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.foundation.text.BasicTextField(
+                value = value,
+                onValueChange = onChange,
+                singleLine = true,
+                visualTransformation = if (password) {
+                    androidx.compose.ui.text.input.PasswordVisualTransformation()
+                } else {
+                    androidx.compose.ui.text.input.VisualTransformation.None
+                },
+                textStyle = androidx.compose.ui.text.TextStyle(
+                    fontFamily = NeueEinstellung, fontSize = 14.4.sp, color = p.ink,
+                ),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(ElixirSpec.Teal),
+                modifier = Modifier.weight(1f),
+            )
+            trailing?.invoke()
+        }
+    }
+}
+
+/** Judul halaman + rincian sebaris baseline (spek drawer). */
+@Composable
+fun PageHead(title: String, sub: String) {
+    val p = NfdColors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = title,
+            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+            fontSize = ElixirSpec.PageTitle, color = p.ink, maxLines = 1,
+        )
+        if (sub.isNotBlank()) {
+            Text(
+                text = sub,
+                fontFamily = NeueEinstellung,
+                fontSize = ElixirSpec.PageSub,
+                color = p.ink.copy(alpha = 0.58f),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(bottom = 2.dp),
+            )
+        }
+    }
+}
+
+/** Ikon grid kepadatan Agen (kotak-kotak kecil, tanpa teks). */
+@Composable
+private fun GridGlyph(cols: Int, tint: Color) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        repeat(2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                repeat(cols) {
+                    Box(
+                        modifier = Modifier
+                            .size(if (cols >= 4) 3.dp else 4.dp)
+                            .clip(RoundedCornerShape(1.dp))
+                            .background(tint),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AgenPage(
+    agents: List<NfdAgent>,
+    accounts: List<MuseAccount>,
+    onAgentsChanged: (List<NfdAgent>) -> Unit,
+    onChangeAccountPhoto: (MuseAccount) -> Unit = {},
+    onOpenGlassLab: () -> Unit = {},
+    searchQuery: String = "",
+) {
+    val p = NfdColors
+    var name by remember { mutableStateOf("") }
+    var role by remember { mutableStateOf("") }
+    var pickedColor by remember { mutableStateOf(AGENT_COLORS[0]) }
+    var pickedAccount by remember { mutableStateOf(accounts.firstOrNull()?.label ?: "") }
+    var deleteTarget by remember { mutableStateOf<NfdAgent?>(null) }
+    // v0.1.8: pencarian top bar — filter kartu agen by nama/peran.
+    val shownAgents = agents.filter {
+        searchQuery.isBlank() ||
+            it.name.contains(searchQuery, ignoreCase = true) ||
+            it.role.contains(searchQuery, ignoreCase = true)
+    }
+    // Menu long-press kartu agen: Edit, Hapus, Tambah (satu-satunya
+    // penempatan menu opsi — bukan tombol titik tiga di header).
+    var menuAgent by remember { mutableStateOf<NfdAgent?>(null) }
+    var editTarget by remember { mutableStateOf<NfdAgent?>(null) }
+    // Spek drawer: kepadatan grid Agen 1x1-4x4, ikon saja.
+    var gridCols by remember { mutableStateOf(2) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PageHead(title = "Agen", sub = "${agents.size} agen")
+        // Toolbar tampilan: segmen kaca ikon grid saja (tanpa teks
+        // ukuran — perintah Bos), terpilih teal terang.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Tampilan",
+                fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.White.copy(alpha = 0.07f))
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                listOf(1, 2, 3, 4).forEach { cols ->
+                    val on = cols == gridCols
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 32.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .then(
+                                if (on) Modifier.background(ElixirSpec.TealLight.copy(alpha = 0.92f))
+                                else Modifier
+                            )
+                            .clickable { gridCols = cols },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        GridGlyph(
+                            cols = cols,
+                            tint = if (on) Color(0xFF04241F) else p.inkSoft,
+                        )
+                    }
+                }
+            }
+        }
+        shownAgents.chunked(gridCols).forEach { row ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(
+                    when (gridCols) { 1 -> 12.dp; 2 -> 10.dp; 3 -> 9.dp; else -> 8.dp }
+                )
+            ) {
+                row.forEach { agent ->
+                    AgentCard(
+                        agent = agent,
+                        mappedAccount = accounts.firstOrNull { it.label == agent.accountLabel },
+                        onToggle = {
+                            onAgentsChanged(agents.map { if (it.id == agent.id) it.copy(on = !it.on) else it })
+                        },
+                        onLongPress = { menuAgent = agent },
+                        onAvatarClick = {
+                            accounts.firstOrNull { it.label == agent.accountLabel }?.let { onChangeAccountPhoto(it) }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                repeat(gridCols - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+            }
+        }
+        // Form tambah agen (file: .addpanel).
+        GlassCard(shape = RoundedCornerShape(26.dp)) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                SerifTitle("Agen ", "baru")
+                Spacer(modifier = Modifier.height(10.dp))
+                Text("Nama agen", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
+                Spacer(modifier = Modifier.height(5.dp))
+                NfdField(value = name, onValueChange = { if (it.length <= 24) name = it }, placeholder = "mis. Sinta")
+                Spacer(modifier = Modifier.height(9.dp))
+                Text("Peran", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
+                Spacer(modifier = Modifier.height(5.dp))
+                NfdField(value = role, onValueChange = { if (it.length <= 32) role = it }, placeholder = "mis. Penulis rilis")
+                Spacer(modifier = Modifier.height(9.dp))
+                Text("Petakan ke akun", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
+                Spacer(modifier = Modifier.height(5.dp))
+                AccountDropdown(
+                    accounts = accounts,
+                    selectedLabel = pickedAccount,
+                    onSelected = { pickedAccount = it },
+                )
+                Spacer(modifier = Modifier.height(9.dp))
+                Text("Warna avatar", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = p.inkSoft, letterSpacing = 0.5.sp)
+                Spacer(modifier = Modifier.height(5.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AGENT_COLORS.forEach { hex ->
+                        val on = hex == pickedColor
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(hexColor(hex))
+                                .border(
+                                    width = if (on) 2.dp else 0.dp,
+                                    color = if (on) p.ink else Color.Transparent,
+                                    shape = CircleShape,
+                                )
+                                .clickable { pickedColor = hex },
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    NfdButton(
+                        text = if (editTarget != null) "Simpan perubahan" else "Tambah agen",
+                        solid = true,
+                        onClick = {
+                            if (name.isBlank() || role.isBlank()) return@NfdButton
+                            val target = editTarget
+                            val updated = if (target != null) {
+                                agents.map {
+                                    if (it.id == target.id) it.copy(
+                                        name = name.trim(), role = role.trim(),
+                                        accountLabel = pickedAccount, colorHex = pickedColor,
+                                    ) else it
+                                }
+                            } else {
+                                agents + NfdAgent(
+                                    id = AgentStore.newId(),
+                                    name = name.trim(), role = role.trim(),
+                                    accountLabel = pickedAccount,
+                                    colorHex = pickedColor, on = true,
+                                )
+                            }
+                            onAgentsChanged(updated)
+                            name = ""; role = ""; editTarget = null
+                        },
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Agen baru langsung menyala dan muncul di Obrolan.",
+                        fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
+                    )
+                }
+            }
+        }
+        // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
+        Spacer(modifier = Modifier.height(28.dp))
+    }
+
+    deleteTarget?.let { agent ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Hapus agen ${agent.name}?", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold) },
+            confirmButton = {
+                NfdButton(text = "Hapus", solid = true, onClick = {
+                    onAgentsChanged(agents.filterNot { it.id == agent.id })
+                    deleteTarget = null
+                })
+            },
+            dismissButton = {
+                NfdButton(text = "Batal", onClick = { deleteTarget = null })
+            },
+        )
+    }
+
+    menuAgent?.let { agent ->
+        AgentMenuDialog(
+            agent = agent,
+            onDismiss = { menuAgent = null },
+            onEdit = {
+                name = agent.name; role = agent.role
+                pickedColor = agent.colorHex; pickedAccount = agent.accountLabel
+                editTarget = agent; menuAgent = null
+            },
+            onDelete = { deleteTarget = agent; menuAgent = null },
+            onAdd = {
+                name = ""; role = ""; editTarget = null; menuAgent = null
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AgentCard(
+    agent: NfdAgent,
+    mappedAccount: MuseAccount?,
+    onToggle: () -> Unit,
+    onLongPress: () -> Unit,
+    onAvatarClick: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val p = NfdColors
+    val color = hexColor(agent.colorHex)
+    GlassCard(
+        modifier = modifier
+            .combinedClickable(onClick = {}, onLongClick = onLongPress),
+        shape = RoundedCornerShape(22.dp),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Foto akun peta agen (ketuk = ganti foto akun itu);
+                // tanpa foto: inisial di atas warna agen.
+                if (mappedAccount != null) {
+                    AccountAvatar(
+                        account = mappedAccount,
+                        label = agent.name,
+                        size = 44.dp,
+                        ringColor = color,
+                        onClick = onAvatarClick,
+                        showRing = false,
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(color)
+                            .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = agent.name.take(2).uppercase(),
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp, color = Color.White,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = agent.name,
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp, color = p.ink, lineHeight = 19.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = agent.role,
+                        fontFamily = NeueEinstellung, fontStyle = FontStyle.Italic,
+                        fontSize = 13.sp, color = p.inkSoft,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(9.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Akun ", fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        // v0.1.12: chip akun ikut Glass Lab.
+                        .nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
+                        .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                        .padding(horizontal = 9.dp, vertical = 1.dp),
+                ) {
+                    Text(
+                        text = agent.accountLabel.ifBlank { "—" },
+                        fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.ink,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(9.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (agent.on) "Menyala" else "Mati",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp, color = if (agent.on) p.ok else p.warn,
+                )
+                Switch(
+                    checked = agent.on,
+                    onCheckedChange = { onToggle() },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = p.sage,
+                        uncheckedThumbColor = Color.White,
+                        uncheckedTrackColor = p.track,
+                        uncheckedBorderColor = p.edgeSoft,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun AccountDropdown(
+    accounts: List<MuseAccount>,
+    selectedLabel: String,
+    onSelected: (String) -> Unit,
+) {
+    val p = NfdColors
+    val lab = LocalGlassLab.current
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                // v0.1.12: kolom dropdown ikut Glass Lab.
+                .nfdGlass(RoundedCornerShape(999.dp), p.field)
+                .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                .clickable { expanded = true }
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = selectedLabel.ifBlank { "Pilih akun" },
+                fontFamily = NeueEinstellung, fontSize = 14.sp,
+                color = if (selectedLabel.isBlank()) p.inkSoft else p.ink,
+                modifier = Modifier.weight(1f),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text("▾", fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.inkSoft)
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            // v0.1.12: menu popup (window terpisah — Haze tidak bisa
+            // blur di sana), opasitasnya ikut "Opasitas kaca".
+            containerColor = lab.scaledGlassAlpha(p.glassStrong),
+        ) {
+            accounts.forEach { account ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = "${account.label} (${account.usageQuota?.planName?.ifBlank { "Muse" } ?: "Muse"})",
+                            fontFamily = NeueEinstellung, color = p.ink,
+                        )
+                    },
+                    onClick = { onSelected(account.label); expanded = false },
+                )
+            }
+        }
+    }
+}
+
+// ======================================================================
+// HALAMAN AKUN
+// ======================================================================
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AkunPage(
+    accounts: List<MuseAccount>,
+    onOpenAccount: (MuseAccount) -> Unit,
+    onSyncQuotas: () -> Unit,
+    syncing: Boolean,
+    onAddAccount: (String, String) -> Unit,
+    onRenameAccount: (MuseAccount, String) -> Unit,
+    onDeleteAccount: (MuseAccount) -> Unit,
+    onResetAccount: (MuseAccount) -> Unit,
+    onChangeAccountPhoto: (MuseAccount) -> Unit = {},
+    onExportBackup: () -> Unit = {},
+    onImportBackup: () -> Unit = {},
+    onOpenGlassLab: () -> Unit = {},
+    searchQuery: String = "",
+) {
+    val p = NfdColors
+    val context = LocalContext.current
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf(NfdAccountFilter.SEMUA) }
+    var showAdd by remember { mutableStateOf(false) }
+    var showProxy by remember { mutableStateOf(false) }
+    var menuAccount by remember { mutableStateOf<MuseAccount?>(null) }
+    var renameTarget by remember { mutableStateOf<MuseAccount?>(null) }
+
+    val shown = accounts.filter { a ->
+        (filter == NfdAccountFilter.SEMUA || accountStatusOf(a) == filter.name.lowercase()) &&
+            (query.isBlank() || a.label.contains(query, ignoreCase = true)) &&
+            // v0.1.8: pencarian top bar — filter akun by label.
+            (searchQuery.isBlank() || a.label.contains(searchQuery, ignoreCase = true))
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PageHead(title = "Chat", sub = "${accounts.size} akun")
+        // Toolbar (file: .toolbar).
+        GlassCard(shape = RoundedCornerShape(26.dp)) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    NfdField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = "Cari akun…",
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(modifier = Modifier.width(9.dp))
+                    NfdButton(
+                        text = if (syncing) "Menyinkron…" else "Sinkron sekarang",
+                        onClick = onSyncQuotas,
+                        enabled = !syncing,
+                    )
+                }
+                Spacer(modifier = Modifier.height(7.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    NfdAccountFilter.entries.forEach { f ->
+                        NfdChip(text = f.label, on = f == filter, onClick = { filter = f })
+                    }
+                    Spacer(modifier = Modifier.width(9.dp))
+                    NfdChip(text = "+ Tambah akun", on = false, onClick = { showAdd = true })
+                }
+                Spacer(modifier = Modifier.height(7.dp))
+                // Backup & restore (format sama dengan Muse Multi) + proxy global.
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    NfdChip(text = "Backup", on = false, onClick = onExportBackup)
+                    NfdChip(text = "Pulihkan", on = false, onClick = onImportBackup)
+                    NfdChip(
+                        text = if (ProxyManager.isEnabled(context)) "Proxy: aktif" else "Proxy",
+                        on = ProxyManager.isEnabled(context),
+                        onClick = { showProxy = true },
+                    )
+                }
+            }
+        }
+        if (shown.isEmpty()) {
+            Text(
+                text = "Tidak ada akun yang cocok dengan filter ini.",
+                fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft,
+                modifier = Modifier.padding(4.dp),
+            )
+        }
+        shown.forEach { account ->
+            val status = accountStatusOf(account)
+            val plan = account.usageQuota?.planName?.takeIf { it.isNotBlank() } ?: "Muse"
+            GlassCard(
+                modifier = Modifier.combinedClickable(
+                    onClick = { onOpenAccount(account) },
+                    onLongClick = { menuAccount = account },
+                ),
+                shape = RoundedCornerShape(22.dp),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // PP akun (ketuk = ganti foto profil, seperti Muse Multi).
+                        AccountAvatar(
+                            account = account,
+                            label = account.label,
+                            size = 40.dp,
+                            ringColor = account.accentColor,
+                            onClick = { onChangeAccountPhoto(account) },
+                            showRing = false,
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        StatusDot(status)
+                        Spacer(modifier = Modifier.width(9.dp))
+                        Text(
+                            text = account.label,
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp, color = p.ink,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "Muse $plan",
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp, color = p.gold, letterSpacing = 0.5.sp,
+                        )
+                        Spacer(modifier = Modifier.width(9.dp))
+                        StatusPill(status)
+                    }
+                    Spacer(modifier = Modifier.height(9.dp))
+                    QuotaRow(label = "Weekly", percent = account.usageQuota?.weeklyUsedPercent)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    QuotaRow(label = "Additional", percent = account.usageQuota?.additionalUsedPercent)
+                    if (!account.lastOpenedText.isNullOrBlank() && account.lastOpenedText != "Belum dibuka") {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = account.lastOpenedText,
+                            fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
+                        )
+                    }
+                }
+            }
+        }
+        // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
+        Spacer(modifier = Modifier.height(28.dp))
+    }
+
+    if (showAdd) {
+        AddAccountDialog(
+            suggestedLabel = "Muse ${accounts.size + 1}",
+            onDismiss = { showAdd = false },
+            onCreate = { label, accentId ->
+                showAdd = false
+                onAddAccount(label, accentId)
+            },
+        )
+    }
+    menuAccount?.let { account ->
+        AccountMenuDialog(
+            account = account,
+            onDismiss = { menuAccount = null },
+            onRename = { renameTarget = account; menuAccount = null },
+            onReset = { onResetAccount(account); menuAccount = null },
+            onDelete = { onDeleteAccount(account); menuAccount = null },
+            onAdd = { showAdd = true; menuAccount = null },
+        )
+    }
+    renameTarget?.let { account ->
+        RenameAccountDialog(
+            account = account,
+            onDismiss = { renameTarget = null },
+            onSave = { newLabel -> onRenameAccount(account, newLabel); renameTarget = null },
+        )
+    }
+    if (showProxy) {
+        ProxyDialog(onDismiss = { showProxy = false })
+    }
+}
+
+/** Dialog proxy global (seperti Muse Multi): host + port, aktif/mati.
+ *  Proxy per akun tetap diterapkan saat akun dibuka (ProxyManager),
+ *  tapi belum ada UI per akun di v0.1.0. */
+@Composable
+private fun ProxyDialog(onDismiss: () -> Unit) {
+    val p = NfdColors
+    val lab = LocalGlassLab.current
+    val context = LocalContext.current
+    var host by remember { mutableStateOf(ProxyManager.savedHost(context)) }
+    var port by remember { mutableStateOf(ProxyManager.savedPort(context)) }
+    var enabled by remember { mutableStateOf(ProxyManager.isEnabled(context)) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        // v0.1.12: dialog (window terpisah) — opasitas ikut Lab Kaca.
+        containerColor = lab.scaledGlassAlpha(p.glassStrong),
+        title = {
+            Text("Proxy", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Proxy global untuk semua WebView akun.",
+                    fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.inkSoft,
+                )
+                NfdField(value = host, onValueChange = { host = it }, placeholder = "Host (mis. 127.0.0.1)")
+                NfdField(value = port, onValueChange = { port = it.filter { c -> c.isDigit() } }, placeholder = "Port (mis. 8080)")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Aktifkan proxy", fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = enabled,
+                        onCheckedChange = { enabled = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = p.sage,
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = p.track,
+                            uncheckedBorderColor = p.edgeSoft,
+                        ),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            NfdButton(text = "Terapkan", solid = true, onClick = {
+                if (enabled) {
+                    val ok = ProxyManager.apply(context, host.trim(), port.trim())
+                    Toast.makeText(
+                        context,
+                        if (ok) "Proxy diterapkan" else "Proxy gagal — cek host & port",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    if (ok) onDismiss()
+                } else {
+                    ProxyManager.clear(context)
+                    Toast.makeText(context, "Proxy dimatikan", Toast.LENGTH_SHORT).show()
+                    onDismiss()
+                }
+            })
+        },
+        dismissButton = {
+            NfdButton(text = "Batal", onClick = onDismiss)
+        },
+    )
+}
+
+@Composable
+private fun QuotaRow(label: String, percent: Int?) {
+    val p = NfdColors
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
+            modifier = Modifier.width(70.dp),
+        )
+        QuotaBar(percent = percent ?: 0, modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = if (percent == null) "—" else "$percent%",
+            fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.ink,
+            modifier = Modifier.width(38.dp),
+            textAlign = TextAlign.End,
+        )
+    }
+}
+
+// ======================================================================
+// HALAMAN GRUP
+// ======================================================================
+
+@Composable
+private fun GrupPage(
+    groups: List<LocalGroup>,
+    groupMessages: List<LocalGroupMessage>,
+    agents: List<NfdAgent>,
+    accounts: List<MuseAccount>,
+    relayRunningGroupId: String?,
+    relayStatusText: String,
+    onSendGroupMessage: (LocalGroup, String) -> Unit,
+    onRunQa: (LocalGroup, String) -> Unit,
+    onSetQaMode: (LocalGroup, Boolean) -> Unit,
+    onCreateGroup: (String, List<String>) -> Unit,
+    onUpdateGroup: (LocalGroup, String, List<String>) -> Unit,
+    onDeleteGroup: (LocalGroup) -> Unit,
+    onToggleGroupPin: (LocalGroup) -> Unit = {},
+    onSetRelayRounds: (LocalGroup, Int) -> Unit = { _, _ -> },
+    onSetTransportMode: (LocalGroup, String) -> Unit = { _, _ -> },
+    onStartAutoMode: (LocalGroup) -> Unit = {},
+    onStopAutoMode: () -> Unit = {},
+    autoRunningGroupId: String? = null,
+    onOpenGroupChat: (LocalGroup, String?) -> Unit,
+    onChangeGroupPhoto: (LocalGroup) -> Unit = {},
+    onStopRelay: () -> Unit,
+    onOpenGlassLab: () -> Unit = {},
+    searchQuery: String = "",
+) {
+    val p = NfdColors
+    val lab = LocalGlassLab.current
+    var showCreate by remember { mutableStateOf(false) }
+    // Menu long-press kartu grup: Edit, Hapus, Tambah.
+    var menuGroup by remember { mutableStateOf<LocalGroup?>(null) }
+    var renameTarget by remember { mutableStateOf<LocalGroup?>(null) }
+    var deleteTarget by remember { mutableStateOf<LocalGroup?>(null) }
+    // v0.1.6: TAB GRUP DIRAPIHKAN ala Muse Multi (screenshot
+    // 19472_87_jkda.jpg) — pil filter Chat pribadi/Grup/Semua +
+    // jumlah di atas daftar. Default "Grup" = perilaku lama.
+    // TIDAK ada tombol "+" (perintah Bos: jangan tiru tombol
+    // "+ Bertiga"/"+ Buat Grup"/FAB — buat grup tetap lewat
+    // long-press kartu -> Tambah).
+    var filter by remember { mutableStateOf("grup") } // pribadi | grup | semua
+    val pribadiCount = groups.count { it.privateAccountId != null }
+    val grupCount = groups.count { it.privateAccountId == null }
+    val visibleGroups = groups.filter {
+        val byFilter = when (filter) {
+            "pribadi" -> it.privateAccountId != null
+            "semua" -> true
+            else -> it.privateAccountId == null
+        }
+        // v0.1.8: pencarian top bar — filter grup by nama.
+        byFilter && (searchQuery.isBlank() || it.name.contains(searchQuery, ignoreCase = true))
+    }.sortedWith(compareByDescending<LocalGroup> { it.pinned }.thenBy { it.name })
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        PageHead(title = "Grup", sub = "${groups.count { it.privateAccountId == null }} grup · SKY")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GroupFilterPill(label = "Chat pribadi", count = pribadiCount, on = filter == "pribadi", onClick = { filter = "pribadi" })
+            GroupFilterPill(label = "Grup", count = grupCount, on = filter == "grup", onClick = { filter = "grup" })
+            GroupFilterPill(label = "Semua", count = groups.size, on = filter == "semua", onClick = { filter = "semua" })
+        }
+        if (visibleGroups.isEmpty()) {
+            Text(
+                text = when (filter) {
+                    "pribadi" -> "Belum ada chat pribadi."
+                    "semua" -> "Belum ada grup atau chat pribadi."
+                    else -> "Belum ada grup."
+                },
+                fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft,
+                modifier = Modifier.padding(4.dp),
+            )
+        }
+        visibleGroups.forEach { group ->
+            GroupCard(
+                group = group,
+                // v0.1.1: urut kronologis dulu (epochMs) baru ambil
+                // pesan terakhir — pratinjau harus pesan terbaru.
+                lastMessage = groupMessages.filter { it.groupId == group.id }
+                    .maxByOrNull { it.epochMs },
+                accounts = accounts,
+                relayRunning = relayRunningGroupId == group.id,
+                autoRunning = autoRunningGroupId == group.id,
+                onOpenGroupChat = onOpenGroupChat,
+                onLongPress = { menuGroup = group },
+                onChangeGroupPhoto = onChangeGroupPhoto,
+                onOpenMenu = { menuGroup = group },
+            )
+        }
+        // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
+        Spacer(modifier = Modifier.height(28.dp))
+    }
+
+    if (showCreate) {
+        CreateGroupDialog(
+            accounts = accounts,
+            onDismiss = { showCreate = false },
+            onCreate = { name, memberIds ->
+                showCreate = false
+                onCreateGroup(name, memberIds)
+            },
+        )
+    }
+    menuGroup?.let { group ->
+        GroupMenuDialog(
+            group = group,
+            onDismiss = { menuGroup = null },
+            onEdit = { renameTarget = group; menuGroup = null },
+            onDelete = { deleteTarget = group; menuGroup = null },
+            onAdd = { showCreate = true; menuGroup = null },
+            onTogglePin = { onToggleGroupPin(group); menuGroup = null },
+        )
+    }
+    renameTarget?.let { group ->
+        RenameGroupDialog(
+            group = group,
+            onDismiss = { renameTarget = null },
+            onSave = { newName ->
+                onUpdateGroup(group, newName, group.memberIds)
+                renameTarget = null
+            },
+        )
+    }
+    deleteTarget?.let { group ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            // v0.1.12: dialog (window terpisah) — opasitas ikut Lab Kaca.
+            containerColor = lab.scaledGlassAlpha(p.glassStrong),
+            title = { Text("Hapus grup ${group.name}?", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink) },
+            text = { Text("Grup dan riwayat pesannya dihapus dari daftar.", fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft) },
+            confirmButton = {
+                NfdButton(text = "Hapus", solid = true, onClick = {
+                    onDeleteGroup(group)
+                    deleteTarget = null
+                })
+            },
+            dismissButton = {
+                NfdButton(text = "Batal", onClick = { deleteTarget = null })
+            },
+        )
+    }
+}
+
+@Composable
+private fun GroupCard(
+    group: LocalGroup,
+    lastMessage: LocalGroupMessage?,
+    accounts: List<MuseAccount>,
+    relayRunning: Boolean,
+    autoRunning: Boolean = false,
+    onOpenGroupChat: (LocalGroup, String?) -> Unit,
+    onLongPress: () -> Unit = {},
+    onChangeGroupPhoto: (LocalGroup) -> Unit = {},
+    onOpenMenu: () -> Unit = {},
+) {
+    // v0.1.6: KARTU GRUP DIRAPIHKAN ala Muse Multi (screenshot
+    // 19472_87_jkda.jpg + GroupsPage.kt GroupCard) — kartu ringkas:
+    // avatar (foto grup / tumpukan avatar anggota) | nama + pin,
+    // "N anggota • HH:mm", pratinjau 1 baris, chip status | pin.
+    // Kontrol (Tanya Jawab, Jalur kirim, Putaran relay, Mode
+    // Otomatis, broadcast, topik QA) PINDAH ke layar chat grup
+    // (NfdGroupChat), seperti GroupChatView Muse Multi — kartu
+    // daftar tidak lagi mengembang. Tampilan tetap Kaca Elegan
+    // (GlassCard, warna NFD); yang disamakan kerapian + susunan.
+    val p = NfdColors
+    val context = LocalContext.current
+    val memberCount = group.memberIds.size
+    val members = remember(group.memberIds, accounts) {
+        accounts.filter { it.id in group.memberIds }
+    }
+    val groupPhotoRevision = ProfilePhotoStore.revision
+    val groupPhotoUri = remember(groupPhotoRevision, group.id) {
+        ProfilePhotoStore.get(context, "grup-${group.id}")
+    }
+    // v0.1.1: pesan terakhir + jamnya (pratinjau ala daftar grup
+    // Muse Multi: "N anggota • HH:mm" + "Nama: isi").
+    val lastTime = remember(lastMessage?.epochMs) {
+        if (lastMessage == null || lastMessage.epochMs <= 0L) "" else
+            SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date(lastMessage.epochMs))
+    }
+
+    GlassCard(
+        // Ketuk kartu = buka chat di posisi pesan terakhir.
+        modifier = Modifier.combinedClickable(
+            onClick = { onOpenGroupChat(group, lastMessage?.id) },
+            onLongClick = onLongPress,
+        ),
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Foto grup (ketuk = ganti foto grup, seperti Muse Multi);
+            // belum ada foto = tumpukan avatar anggota.
+            if (groupPhotoUri != null) {
+                AccountAvatar(
+                    account = null,
+                    label = group.name,
+                    size = 48.dp,
+                    ringColor = p.gold2,
+                    photoKey = "grup-${group.id}",
+                    onClick = { onChangeGroupPhoto(group) },
+                    showRing = false,
+                )
+            } else {
+                Box(modifier = Modifier.clickable { onChangeGroupPhoto(group) }) {
+                    MemberAvatarStack(members = members)
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (group.pinned) {
+                        Icon(
+                            imageVector = Icons.Rounded.PushPin,
+                            contentDescription = "Disematkan",
+                            tint = p.gold,
+                            modifier = Modifier
+                                .size(14.dp)
+                                .padding(end = 2.dp),
+                        )
+                    }
+                    Text(
+                        text = group.name,
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp, color = p.ink,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Text(
+                    text = if (lastTime.isNotEmpty()) "$memberCount anggota • $lastTime"
+                    else "$memberCount anggota",
+                    fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = lastMessage?.let { "${it.senderLabel}: ${BridgeQuote.displayText(it.text)}" }
+                        ?: "Belum ada pesan",
+                    fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.ink,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        // v0.1.12: chip status grup ikut Glass Lab.
+                        .nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
+                        .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                        .padding(horizontal = 11.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        // Chip status ala daftar grup Muse Multi.
+                        text = when {
+                            relayRunning -> "Rotasi jalan"
+                            autoRunning -> "Otomatis jalan"
+                            group.transportMode == "bridge" -> "Bridge aktif"
+                            group.transportMode == "realtime" -> "SKY aktif"
+                            group.qaMode -> "Tanya Jawab"
+                            group.relayEnabled -> "Rotasi siap"
+                            else -> "Grup lokal"
+                        },
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp, color = p.ok,
+                    )
+                }
+            }
+            // Menu titik tiga ala Muse Multi — buka menu kartu yang
+            // sama dengan long-press (Sematkan/Edit/Hapus/Tambah).
+            // Ikon pin kecil di depan nama tetap penanda grup tersemat.
+            IconButton(
+                onClick = onOpenMenu,
+                modifier = Modifier.size(32.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = "Opsi grup",
+                    tint = p.inkSoft,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Tumpukan avatar anggota ala Muse Multi: maks 5 avatar tumpang
+ *  tindih + "+N" bila lebih. */
+@Composable
+private fun MemberAvatarStack(members: List<MuseAccount>) {
+    val p = NfdColors
+    val size = 32.dp
+    val step = 22.dp // jarak antar pusat avatar (tumpang tindih 10dp)
+    val shown = members.take(5)
+    val extra = members.size - shown.size
+    Box(
+        modifier = Modifier
+            .width(size + step * (shown.size - 1).coerceAtLeast(0) + if (extra > 0) step else 0.dp)
+            .height(size),
+    ) {
+        shown.forEachIndexed { i, member ->
+            AccountAvatar(
+                account = member,
+                label = member.label,
+                size = size,
+                ringColor = p.gold2,
+                showRing = false,
+                modifier = Modifier.offset(x = step * i),
+            )
+        }
+        if (extra > 0) {
+            Box(
+                modifier = Modifier
+                    .offset(x = step * shown.size)
+                    .size(size)
+                    // v0.1.12: "+N" ikut Glass Lab.
+                    .nfdGlass(CircleShape, p.glassStrong)
+                    .border(1.dp, p.edge, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "+$extra",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp, color = p.ink,
+                )
+            }
+        }
+    }
+}
+
+/** Pil filter daftar grup ala Muse Multi (label + jumlah). */
+@Composable
+private fun GroupFilterPill(
+    label: String,
+    count: Int,
+    on: Boolean,
+    onClick: () -> Unit,
+) {
+    val p = NfdColors
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .then(
+                if (on) Modifier.background(p.btn)
+                // v0.1.12: pil filter (off) ikut Glass Lab.
+                else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = label,
+                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp, color = if (on) p.btnInk else p.ink,
+                maxLines = 1, softWrap = false,
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .then(
+                        if (on) Modifier.background(p.btnInk.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
+                        // v0.1.12: lencana jumlah (off) ikut Glass Lab.
+                        else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassStrong)
+                    )
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "$count",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp, color = if (on) p.btnInk else p.inkSoft,
+                )
+            }
+        }
+    }
+}

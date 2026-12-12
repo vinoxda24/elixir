@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.MuseMulti" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/canvas_bg</item>
-        <item name="android:statusBarColor">@color/teal_header</item>
-        <item name="android:navigationBarColor">@color/canvas_bg</item>
+    <!-- Tema Elixir: window translusen sampai ke wallpaper HP (tembus SAMAR —
+         scrim tebal + kaca pekat di Compose yang menjaga keterbacaan,
+         pelajaran M use v0.1.7: scrim 0.20 terlalu tembus).
+         Parent framework: Theme.Material.DayNight TIDAK ADA di framework
+         (DayNight hanya di AppCompat) — ikut Muse Multi yang terbukti:
+         Theme.Material.NoActionBar. Terang/gelap diatur Compose
+         (NfdTheme ikut sistem), ikon bar sistem diatur MainActivity. -->
+    <style name="Theme.Elixir" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
-
-    <color name="canvas_bg">#0E1821</color>
-    <color name="teal_header">#0E1821</color>
 </resources>

@@ -1,6 +1,10 @@
 package com.elixir.ai.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
@@ -26,10 +30,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
@@ -57,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.delay
@@ -75,9 +82,22 @@ import androidx.compose.ui.viewinterop.AndroidView
  * Menggantikan floating quick-bar/pill yang melayang di atas WebView.
  * Area chat (avatar + nama + status, bubble gelap) dan composer bawah
  * adalah isi halaman muse.ai di dalam WebView itu sendiri — tidak diubah.
- * Semua fungsi lama dipertahankan lewat menu: pindah akun, sinkron kuota,
- * kasih titel, Chats/Search/Settings, dan kembali ke daftar akun.
+ * Menu titik-tiga berisi OPSI standar (Edit, Hapus, Tambah akun) plus
+ * fungsi quick-bar lama — TANPA item tema. Satu tema saja: Kaca Elegan.
  */
+
+// Warna header WebView — persis Muse Multi v1.9.202-205 / screenshot Bos
+// (19234_51_k7p3.jpg). Header ini memang gelap, bukan kaca.
+private val WebHeaderBg = Color(0xFF1E2126)
+private val WebHeaderSurface = Color(0xFF26292E)
+private val WebHeaderBorder = Color(0xFF2E3238)
+private val WebHeaderText = Color(0xFFF7F7F5)
+private val WebHeaderMuted = Color(0xFF8A948D)
+private val WebHeaderBlue = Color(0xFF4A9EFF)
+private val WebHeaderMenu = Color(0xFF141816)
+private val WebHeaderMint = Color(0xFF7BF1A8)
+private val WebHeaderYellow = Color(0xFFF6B531)
+
 @Composable
 fun WebViewWorkspaceScreen(
     activeAccount: MuseAccount,
@@ -92,6 +112,7 @@ fun WebViewWorkspaceScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val p = NfdColors
 
     var loadProgress by remember(activeAccount.id) { mutableIntStateOf(0) }
     var currentWebView by remember(activeAccount.id) { mutableStateOf<WebView?>(null) }
@@ -158,16 +179,18 @@ fun WebViewWorkspaceScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MuseColors.ObsidianBg)
+            .background(p.bgEnd)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        // Header WebView seperti screenshot: home bulat | pill akun |
-        // cari, refresh, menu. Tetap di atas, WebView mengisi sisanya.
+        // Header WebView seperti screenshot: bar gelap #1E2126 full-width,
+        // home bulat | pill akun | cari, refresh, menu. Tetap di atas,
+        // WebView mengisi sisanya. BUKAN pil kaca — header ini memang bar
+        // gelap seperti Muse Multi v1.9.202-205.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MuseColors.WebViewHeaderBg)
+                .background(WebHeaderBg)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -175,15 +198,15 @@ fun WebViewWorkspaceScreen(
             Surface(
                 onClick = { latestOnBackToAccounts() },
                 shape = CircleShape,
-                color = MuseColors.WebViewHeaderSurface,
-                border = BorderStroke(1.dp, MuseColors.WebViewHeaderBorder),
+                color = WebHeaderSurface,
+                border = BorderStroke(1.dp, WebHeaderBorder),
                 modifier = Modifier.size(44.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.Home,
                         contentDescription = "Kembali ke daftar akun",
-                        tint = MuseColors.WorkspaceTextPrimary,
+                        tint = WebHeaderText,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -196,8 +219,8 @@ fun WebViewWorkspaceScreen(
             Box {
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = MuseColors.WebViewHeaderSurface,
-                    border = BorderStroke(1.dp, MuseColors.WebViewHeaderBorder),
+                    color = WebHeaderSurface,
+                    border = BorderStroke(1.dp, WebHeaderBorder),
                     modifier = Modifier.clickable { switcherMenuExpanded = true }
                 ) {
                     Row(
@@ -217,7 +240,7 @@ fun WebViewWorkspaceScreen(
                         Text(
                             text = activeAccount.label,
                             style = MaterialTheme.typography.titleMedium,
-                            color = MuseColors.WorkspaceTextPrimary,
+                            color = WebHeaderText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -227,7 +250,7 @@ fun WebViewWorkspaceScreen(
                                 text = "$pct%",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MuseColors.QuotaBlue,
+                                color = WebHeaderBlue,
                                 maxLines = 1
                             )
                         }
@@ -235,7 +258,7 @@ fun WebViewWorkspaceScreen(
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowDown,
                             contentDescription = "Pindah akun",
-                            tint = MuseColors.WorkspaceTextMuted,
+                            tint = WebHeaderMuted,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -244,7 +267,7 @@ fun WebViewWorkspaceScreen(
                 DropdownMenu(
                     expanded = switcherMenuExpanded,
                     onDismissRequest = { switcherMenuExpanded = false },
-                    containerColor = MuseColors.SurfaceElevated
+                    containerColor = WebHeaderMenu
                 ) {
                     allAccounts.forEach { account ->
                         val isCurrent = account.id == activeAccount.id
@@ -252,7 +275,7 @@ fun WebViewWorkspaceScreen(
                             text = {
                                 Text(
                                     text = if (isCurrent) "${account.label} (Aktif)" else account.label,
-                                    color = if (isCurrent) MuseColors.Yellow else MuseColors.WorkspaceTextPrimary
+                                    color = if (isCurrent) WebHeaderYellow else WebHeaderText
                                 )
                             },
                             leadingIcon = {
@@ -281,7 +304,7 @@ fun WebViewWorkspaceScreen(
                 Icon(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = "Cari di muse.ai",
-                    tint = MuseColors.QuotaBlue,
+                    tint = WebHeaderBlue,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -293,7 +316,7 @@ fun WebViewWorkspaceScreen(
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
                     contentDescription = "Muat ulang halaman",
-                    tint = MuseColors.WorkspaceTextPrimary,
+                    tint = WebHeaderText,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -306,7 +329,7 @@ fun WebViewWorkspaceScreen(
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
                         contentDescription = "Menu akun",
-                        tint = MuseColors.WorkspaceTextPrimary,
+                        tint = WebHeaderText,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -314,16 +337,15 @@ fun WebViewWorkspaceScreen(
                 DropdownMenu(
                     expanded = overflowMenuExpanded,
                     onDismissRequest = { overflowMenuExpanded = false },
-                    containerColor = MuseColors.SurfaceElevated
+                    containerColor = WebHeaderMenu
                 ) {
+                    // Menu ⋮ header WebView: fungsi quick-bar lama SAJA.
+                    // Menu opsi (Edit, Hapus, Tambah) HANYA di long-press
+                    // kartu Agen/Akun/Grup — bukan di sini (keputusan Bos).
                     DropdownMenuItem(
-                        text = { Text("Sinkronkan kuota", color = MuseColors.WorkspaceTextPrimary) },
+                        text = { Text("Sinkronkan kuota", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(
-                                Icons.Rounded.QueryStats,
-                                contentDescription = null,
-                                tint = MuseColors.MintPrimary
-                            )
+                            Icon(Icons.Rounded.QueryStats, contentDescription = null, tint = WebHeaderMint)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -331,13 +353,9 @@ fun WebViewWorkspaceScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Pindah akun cepat", color = MuseColors.WorkspaceTextPrimary) },
+                        text = { Text("Pindah akun cepat", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(
-                                Icons.Rounded.SwapHoriz,
-                                contentDescription = null,
-                                tint = MuseColors.Yellow
-                            )
+                            Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = WebHeaderYellow)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -345,13 +363,38 @@ fun WebViewWorkspaceScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Chats", color = MuseColors.WorkspaceTextPrimary) },
+                        text = { Text("Buka di browser", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(
-                                Icons.Rounded.ChatBubbleOutline,
-                                contentDescription = null,
-                                tint = MuseColors.WorkspaceTextPrimary
-                            )
+                            Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, tint = WebHeaderText)
+                        },
+                        onClick = {
+                            overflowMenuExpanded = false
+                            currentWebView?.url?.takeIf { it.isNotBlank() }?.let { url ->
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                    )
+                                }
+                            }
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Salin URL", color = WebHeaderText) },
+                        leadingIcon = {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = WebHeaderText)
+                        },
+                        onClick = {
+                            overflowMenuExpanded = false
+                            currentWebView?.url?.takeIf { it.isNotBlank() }?.let { url ->
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                cm?.setPrimaryClip(ClipData.newPlainText("URL", url))
+                            }
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Chats", color = WebHeaderText) },
+                        leadingIcon = {
+                            Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = WebHeaderText)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -359,13 +402,9 @@ fun WebViewWorkspaceScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Settings", color = MuseColors.WorkspaceTextPrimary) },
+                        text = { Text("Settings", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(
-                                Icons.Rounded.MoreHoriz,
-                                contentDescription = null,
-                                tint = MuseColors.WorkspaceTextPrimary
-                            )
+                            Icon(Icons.Rounded.MoreHoriz, contentDescription = null, tint = WebHeaderText)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -373,13 +412,9 @@ fun WebViewWorkspaceScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Kasih titel", color = MuseColors.WorkspaceTextPrimary) },
+                        text = { Text("Kasih titel", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(
-                                Icons.Rounded.MoreHoriz,
-                                contentDescription = null,
-                                tint = MuseColors.WorkspaceTextPrimary
-                            )
+                            Icon(Icons.Rounded.MoreHoriz, contentDescription = null, tint = WebHeaderText)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -387,13 +422,9 @@ fun WebViewWorkspaceScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Kembali ke daftar akun", color = MuseColors.WorkspaceTextPrimary) },
+                        text = { Text("Kembali ke daftar akun", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = null,
-                                tint = MuseColors.WorkspaceTextPrimary
-                            )
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, tint = WebHeaderText)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -456,8 +487,8 @@ fun WebViewWorkspaceScreen(
                         .fillMaxWidth()
                         .height(2.dp)
                         .align(Alignment.TopCenter),
-                    color = MuseColors.MintPrimary,
-                    trackColor = MuseColors.ObsidianBg
+                    color = p.sage,
+                    trackColor = p.bgEnd
                 )
             }
         }
@@ -466,6 +497,7 @@ fun WebViewWorkspaceScreen(
     if (showTitleDialog) {
         AlertDialog(
             onDismissRequest = { showTitleDialog = false },
+            containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
             title = { Text("Kasih titel") },
             text = {
                 OutlinedTextField(
