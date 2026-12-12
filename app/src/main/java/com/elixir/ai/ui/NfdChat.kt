@@ -847,7 +847,7 @@ fun NfdGroupChat(
         ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Spek drawer: logo api 34 (ketuk = balik ke daftar
@@ -901,21 +901,6 @@ fun NfdGroupChat(
                 latestTask.text.contains("jadi:", ignoreCase = true) -> Color(0xFF22C55E)
                 else -> Color(0xFFF6B531)
             }
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .clickable { showTaskDialog = true },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(14.dp)
-                        .clip(CircleShape)
-                        .background(dotColor),
-                )
-            }
-            Spacer(modifier = Modifier.width(6.dp))
             // v0.1.8: ikon PENCARIAN di header chat grup (ala video
             // M-muse Velix) — ketuk untuk membuka kolom pencarian
             // di bawah header; ketuk lagi untuk menutup.
@@ -942,21 +927,40 @@ fun NfdGroupChat(
             // v0.1.8: ikon seting (gerigi) SEJAJAR dengan ikon grup
             // (avatar) di header — ketuk untuk buka/tutup kontrol
             // grup. Panel kontrol disembunyikan dari layar chat.
-            Box(
-                modifier = Modifier
-                    .size(ElixirSpec.GlassCircle)
-                    // v0.1.12: lingkaran gerigi ikut Glass Lab.
-                    .nfdGlass(CircleShape, p.glassSoft)
-                    .border(1.dp, p.edge, CircleShape)
-                    .clickable { controlsOpen = !controlsOpen },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Settings,
-                    contentDescription = if (controlsOpen) "Tutup kontrol grup" else "Buka kontrol grup",
-                    tint = if (controlsOpen) p.gold else iconTintIdle,
-                    modifier = Modifier.size(22.dp),
-                )
+            // v0.3.22 (Bos): titik indikator tugas pindah ke
+            // bawah ikon seting; ketuk tetap membuka panel tugas.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .size(ElixirSpec.GlassCircle)
+                        // v0.1.12: lingkaran gerigi ikut Glass Lab.
+                        .nfdGlass(CircleShape, p.glassSoft)
+                        .border(1.dp, p.edge, CircleShape)
+                        .clickable { controlsOpen = !controlsOpen },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = if (controlsOpen) "Tutup kontrol grup" else "Buka kontrol grup",
+                        tint = if (controlsOpen) p.gold else iconTintIdle,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Box(
+                    modifier = Modifier
+                        .size(width = 36.dp, height = 18.dp)
+                        .clip(CircleShape)
+                        .clickable { showTaskDialog = true },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(dotColor),
+                    )
+                }
             }
         }
         }

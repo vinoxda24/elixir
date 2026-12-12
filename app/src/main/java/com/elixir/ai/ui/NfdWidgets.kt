@@ -38,6 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -521,8 +524,15 @@ fun MessageBubble(
                 if (pulseAlpha != null && taskPulseColor != null) {
                     Modifier.drawWithContent {
                         drawContent()
-                        drawOutline(
-                            outline = shape.createOutline(size, layoutDirection, this),
+                        val outline = shape.createOutline(size, layoutDirection, this)
+                        val path = Path()
+                        when (outline) {
+                            is Outline.Rounded -> path.addRoundRect(outline.roundRect)
+                            is Outline.Rectangle -> path.addRect(outline.rect)
+                            is Outline.Generic -> path.addPath(outline.path)
+                        }
+                        drawPath(
+                            path = path,
                             color = taskPulseColor.copy(alpha = pulseAlpha.value),
                             style = Stroke(width = 2.dp.toPx()),
                         )
