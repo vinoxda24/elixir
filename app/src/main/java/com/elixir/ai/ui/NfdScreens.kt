@@ -1351,6 +1351,144 @@ private fun PengaturanPage(
                 )
             }
         }
+        // --- Codex API Fosta (v0.3.27 Bos: gabung ke Elixir) ---
+        var fostaKey by remember { mutableStateOf(com.elixir.ai.FostaClient.apiKey(context)) }
+        var fostaModel by remember { mutableStateOf(com.elixir.ai.FostaClient.model(context)) }
+        var fostaStatus by remember {
+            mutableStateOf(
+                if (com.elixir.ai.FostaClient.apiKey(context).isNotBlank()) "Key tersimpan"
+                else "Belum diatur"
+            )
+        }
+        var fostaBusy by remember { mutableStateOf(false) }
+        var fostaPrompt by remember { mutableStateOf("") }
+        var fostaReply by remember { mutableStateOf("") }
+        GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
+                Text(
+                    text = "Codex API Fosta",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.2.sp, color = p.ink,
+                )
+                Text(
+                    text = "$fostaStatus · $fostaModel",
+                    fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                ServerField(
+                    label = "API Key Fosta",
+                    value = fostaKey, onChange = { fostaKey = it },
+                    password = !tokenVisible,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                com.elixir.ai.FostaClient.MODELS.chunked(2).forEach { rowModels ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowModels.forEach { m ->
+                            val on = m == fostaModel
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .sizeIn(minHeight = 40.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(
+                                        if (on) p.btn.copy(alpha = 0.92f)
+                                        else Color.White.copy(alpha = 0.07f)
+                                    )
+                                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                                    .clickable { fostaModel = m },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = m,
+                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                                    fontSize = 11.52.sp,
+                                    color = if (on) p.btnInk else p.ink,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        if (rowModels.size == 1) Spacer(modifier = Modifier.weight(1f))
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                WideButton(
+                    text = if (fostaBusy) "Menghubungkan…" else "Simpan dan Tes Fosta",
+                    primary = true,
+                    onClick = {
+                        if (fostaBusy) return@WideButton
+                        if (fostaKey.isBlank()) {
+                            Toast.makeText(context, "Isi API Key Fosta", Toast.LENGTH_SHORT).show()
+                            return@WideButton
+                        }
+                        fostaBusy = true
+                        val key = fostaKey; val mdl = fostaModel
+                        Thread {
+                            val result = runCatching {
+                                com.elixir.ai.FostaClient.save(context, key, mdl)
+                                val n = com.elixir.ai.FostaClient.test(key)
+                                "Terhubung · $n model"
+                            }
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                fostaBusy = false
+                                result.onSuccess { msg ->
+                                    fostaStatus = msg
+                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                }.onFailure { e ->
+                                    fostaStatus = "Gagal terhubung"
+                                    Toast.makeText(
+                                        context, e.message ?: "Gagal terhubung",
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                }
+                            }
+                        }.start()
+                    },
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                ServerField(
+                    label = "Tanya Fosta",
+                    value = fostaPrompt, onChange = { fostaPrompt = it },
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                WideButton(
+                    text = if (fostaBusy) "Menunggu jawaban…" else "Kirim ke Fosta",
+                    primary = false,
+                    onClick = {
+                        if (fostaBusy) return@WideButton
+                        if (fostaKey.isBlank() || fostaPrompt.isBlank()) {
+                            Toast.makeText(
+                                context, "Isi API Key dan pertanyaan dulu",
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                            return@WideButton
+                        }
+                        fostaBusy = true
+                        fostaReply = ""
+                        val key = fostaKey; val mdl = fostaModel; val q = fostaPrompt
+                        Thread {
+                            val result = runCatching {
+                                com.elixir.ai.FostaClient.save(context, key, mdl)
+                                com.elixir.ai.FostaClient.chat(key, mdl, q)
+                            }
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                fostaBusy = false
+                                result.onSuccess { fostaReply = it }
+                                    .onFailure { e ->
+                                        fostaReply = e.message ?: "Gagal"
+                                    }
+                            }
+                        }.start()
+                    },
+                )
+                if (fostaReply.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = fostaReply,
+                        fontFamily = NeueEinstellung, fontSize = 13.6.sp, color = p.ink,
+                    )
+                }
+            }
+        }
         // --- Backup & Restore ---
         GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
