@@ -805,6 +805,9 @@ fun GlassCard(
     // v0.2.1: radius blur khusus (panel bawah layar memakai
     // slider "Blur latar bawah"); null = slider "Besar blur".
     blurDpOverride: Float? = null,
+    // v0.3.25 (Bos: "Lubliat kotak di panel grup?"): panel
+    // dialog/menu tanpa garis kotak border — kaca/blur tetap.
+    showBorder: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val p = NfdColors
@@ -829,7 +832,7 @@ fun GlassCard(
     Box(
         modifier = modifier
             .then(glassModifier)
-            .border(1.dp, p.edge, shape)
+            .then(if (showBorder) Modifier.border(1.dp, p.edge, shape) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         content()

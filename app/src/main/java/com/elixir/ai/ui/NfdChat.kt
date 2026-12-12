@@ -32,6 +32,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -1741,12 +1742,14 @@ fun NfdGroupChat(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .expandedScrim()
                     .background(Color.Black.copy(alpha = 0.45f))
                     .clickable { showTaskDialog = false },
                 contentAlignment = Alignment.Center,
             ) {
                 GlassCard(
                     shape = RoundedCornerShape(28.dp),
+                    showBorder = false,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp, vertical = 24.dp)
@@ -2019,6 +2022,7 @@ fun NfdGroupChat(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .expandedScrim()
                     .background(Color.Black.copy(alpha = 0.45f))
                     .clickable(onClick = { msgMenu = null }),
                 contentAlignment = Alignment.Center,
@@ -2171,6 +2175,7 @@ fun NfdGroupChat(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .expandedScrim()
                     .background(Color.Black.copy(alpha = 0.45f))
                     .clickable(onClick = { attachMenuOpen = false }),
                 contentAlignment = Alignment.BottomCenter,
@@ -2257,6 +2262,7 @@ fun NfdGroupChat(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .expandedScrim()
                     .background(Color.Black.copy(alpha = 0.45f))
                     .clickable(onClick = { pollDialogOpen = false }),
                 contentAlignment = Alignment.Center,
@@ -2351,6 +2357,37 @@ fun NfdGroupChat(
  * mode Warna Solid = balik solid (GlassCard yang mengatur).
  * Kaca ya kaca, solid ya solid.
  */
+/**
+ * v0.3.25 (Bos: "Lubliat kotak di panel grup?"): scrim dialog
+ * inline dirender di dalam kotak konten halaman (padding 16dp),
+ * jadi tepi scrim berhenti sebelum tepi layar dan terbaca
+ * sebagai garis kotak mengelilingi panel halaman (Tampilan +
+ * kartu grup). Scrim diperluas melewati batas wadahnya ke
+ * segala arah — pusat panel tidak bergeser — supaya gelapnya
+ * menyambung layar penuh tanpa tepi kotak. Berlaku semua
+ * dialog inline pola ini (Grup/Chat/Akun/Agen).
+ */
+fun Modifier.expandedScrim(): Modifier = layout { measurable, constraints ->
+    if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    } else {
+        val extraX = 32.dp.roundToPx()
+        val extraY = 240.dp.roundToPx()
+        val placeable = measurable.measure(
+            constraints.copy(
+                minWidth = constraints.maxWidth + extraX * 2,
+                maxWidth = constraints.maxWidth + extraX * 2,
+                minHeight = constraints.maxHeight + extraY * 2,
+                maxHeight = constraints.maxHeight + extraY * 2,
+            )
+        )
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeable.place(-extraX, -extraY)
+        }
+    }
+}
+
 @Composable
 fun GlassDialog(
     onDismiss: () -> Unit,
@@ -2363,12 +2400,14 @@ fun GlassDialog(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .expandedScrim()
             .background(Color.Black.copy(alpha = 0.45f))
             .clickable(onClick = onDismiss),
         contentAlignment = Alignment.Center,
     ) {
         GlassCard(
             shape = RoundedCornerShape(28.dp),
+            showBorder = false,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 24.dp)
@@ -2470,12 +2509,14 @@ fun GroupMenuDialog(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .expandedScrim()
             .background(Color.Black.copy(alpha = 0.45f))
             .clickable(onClick = onDismiss),
         contentAlignment = Alignment.Center,
     ) {
         GlassCard(
             shape = RoundedCornerShape(28.dp),
+            showBorder = false,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 24.dp)
