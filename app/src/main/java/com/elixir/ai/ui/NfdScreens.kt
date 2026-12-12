@@ -160,9 +160,9 @@ class NfdActions(
 // Menu: Chat, Grup, Agen, Aktivitas & Tools, Pengaturan.
 // Klik item langsung membuka halamannya selagi drawer menutup.
 // Top bar: lingkaran kaca 34dp semua sama — logo api (glyph kecil,
-// background tetap), judul ELIXIR AI, sinkron kuota ikon saja;
+// background tetap), judul ELIXIR, sinkron kuota ikon saja;
 // di layar Chat sinkron diganti ikon pencarian yang mengembang
-// dan judul ELIXIR AI dibuang (hanya di chat).
+// dan judul ELIXIR dibuang (hanya di chat).
 // ======================================================================
 
 @Composable
@@ -503,7 +503,7 @@ private fun ElixirDrawer(
             }
             Column {
                 Text(
-                    text = "ELIXIR AI",
+                    text = "ELIXIR",
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                     fontSize = 16.sp, color = Color(0xFFEEF4F6), maxLines = 1,
                 )
@@ -631,7 +631,7 @@ private fun ElixirTopBar(
     val lab = LocalGlassLab.current
     val isChat = selectedTab == NfdTab.CHAT || selectedTab == NfdTab.AKUN
     // v0.2.3 (kotak merah Bos): latar bilah judul dulu hanya
-    // menutup baris ELIXIR AI di BAWAH status bar, gradasi
+    // menutup baris ELIXIR di BAWAH status bar, gradasi
     // Progresif alpha 0,65 — status bar + bar kelihatan strip
     // hitam pekat terpisah dari latar ter-blur di bawahnya.
     // Kini latar bilah menutup status bar + bar sekaligus
@@ -716,7 +716,7 @@ private fun ElixirTopBar(
         }
         if (!isChat) {
             Text(
-                text = "ELIXIR AI",
+                text = "ELIXIR",
                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                 fontSize = 23.2.sp, color = p.ink, maxLines = 1,
             )
