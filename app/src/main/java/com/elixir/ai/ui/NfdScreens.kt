@@ -518,7 +518,9 @@ private fun ElixirDrawer(
         data class DrawerItem(val tab: NfdTab, val label: String, val badge: String?, val color: Color)
         val itemByTab = mapOf(
             NfdTab.CHAT to DrawerItem(NfdTab.CHAT, "Chat", null, p.btn),
-            NfdTab.GRUP to DrawerItem(NfdTab.GRUP, "Grup", "SKY", p.btn),
+            // v0.3.24 (Bos): label "SKY" bawaan desain awal
+            // di menu Grup dihilangkan, tidak ada fungsi.
+            NfdTab.GRUP to DrawerItem(NfdTab.GRUP, "Grup", null, p.btn),
             NfdTab.AGEN to DrawerItem(NfdTab.AGEN, "Agen", null, p.btn),
             NfdTab.AKUN to DrawerItem(NfdTab.AKUN, "Akun", accountsCount.takeIf { it > 0 }?.toString(), p.btn),
             NfdTab.AKTIVITAS to DrawerItem(NfdTab.AKTIVITAS, "Aktivitas & Tools", null, p.btn),
