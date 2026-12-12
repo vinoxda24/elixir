@@ -497,7 +497,7 @@ fun WebViewWorkspaceScreen(
     if (showTitleDialog) {
         AlertDialog(
             onDismissRequest = { showTitleDialog = false },
-            containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
+            containerColor = p.glassStrong.copy(alpha = 0.98f),
             title = { Text("Kasih titel") },
             text = {
                 OutlinedTextField(

@@ -791,6 +791,16 @@ private fun ElixirTopBar(
                     modifier = Modifier.size(ElixirSpec.TopIcon),
                 )
             }
+            // v0.3.5 (Bos): ikon pencarian + sinkron rapat ke
+            // kanan bilah atas, sejajar rapi.
+            GlassCircleButton(onClick = { if (!syncing) onSyncQuotas() }) {
+                Icon(
+                    imageVector = Icons.Rounded.Sync,
+                    contentDescription = if (syncing) "Menyinkron…" else "Sinkron kuota",
+                    tint = if (syncing) p.gold2 else p.ink,
+                    modifier = Modifier.size(ElixirSpec.TopIcon),
+                )
+            }
         } else {
             // Sinkron kuota: ikon saja.
             GlassCircleButton(onClick = { if (!syncing) onSyncQuotas() }) {
@@ -1618,7 +1628,7 @@ fun AccountDropdown(
             onDismissRequest = { expanded = false },
             // v0.1.12: menu popup (window terpisah — Haze tidak bisa
             // blur di sana), opasitasnya ikut "Opasitas kaca".
-            containerColor = lab.scaledGlassAlpha(p.glassStrong),
+            containerColor = p.glassStrong.copy(alpha = 0.98f),
         ) {
             accounts.forEach { account ->
                 DropdownMenuItem(
@@ -1912,7 +1922,7 @@ private fun ProxyDialog(onDismiss: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         // v0.1.12: dialog (window terpisah) — opasitas ikut Lab Kaca.
-        containerColor = lab.scaledGlassAlpha(p.glassStrong),
+        containerColor = p.glassStrong.copy(alpha = 0.98f),
         title = {
             Text("Proxy", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2125,7 +2135,7 @@ private fun GrupPage(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleteTarget = null },
             // v0.1.12: dialog (window terpisah) — opasitas ikut Lab Kaca.
-            containerColor = lab.scaledGlassAlpha(p.glassStrong),
+            containerColor = p.glassStrong.copy(alpha = 0.98f),
             title = { Text("Hapus grup ${group.name}?", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink) },
             text = { Text("Grup dan riwayat pesannya dihapus dari daftar.", fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft) },
             confirmButton = {

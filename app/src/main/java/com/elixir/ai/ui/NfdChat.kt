@@ -2052,7 +2052,7 @@ fun NfdGroupChat(
         editMsg?.let { msg ->
             AlertDialog(
                 onDismissRequest = { editMsg = null },
-                containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
+                containerColor = p.glassStrong.copy(alpha = 0.98f),
                 title = {
                     Text("Edit pesan", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
                 },
@@ -2089,7 +2089,7 @@ fun AddAccountDialog(
     var accentId by remember { mutableStateOf(AccentPreset.GOLD.id) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
+        containerColor = p.glassStrong.copy(alpha = 0.98f),
         title = {
             Text("Tambah akun", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2142,7 +2142,7 @@ fun GroupMenuDialog(
     val p = NfdColors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
+        containerColor = p.glassStrong.copy(alpha = 0.98f),
         title = {
             Text(group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2186,7 +2186,7 @@ fun RenameGroupDialog(
     var name by remember { mutableStateOf(group.name) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
+        containerColor = p.glassStrong.copy(alpha = 0.98f),
         title = {
             Text("Edit grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2216,7 +2216,7 @@ fun AgentMenuDialog(
     val p = NfdColors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
+        containerColor = p.glassStrong.copy(alpha = 0.98f),
         title = {
             Text(agent.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2255,7 +2255,7 @@ fun AccountMenuDialog(
     val p = NfdColors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
+        containerColor = p.glassStrong.copy(alpha = 0.98f),
         title = {
             Text(account.label, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2291,7 +2291,7 @@ fun RenameAccountDialog(
     var label by remember { mutableStateOf(account.label) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
+        containerColor = p.glassStrong.copy(alpha = 0.98f),
         title = {
             Text("Ganti nama", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2321,7 +2321,7 @@ fun CreateGroupDialog(
     val selected = remember { mutableStateListOf<String>() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
+        containerColor = p.glassStrong.copy(alpha = 0.98f),
         title = {
             Text("Buat grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },

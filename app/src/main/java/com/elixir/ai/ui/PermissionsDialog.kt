@@ -35,7 +35,7 @@ fun PermissionsOnboardingDialog(
     val p = NfdColors
     AlertDialog(
         onDismissRequest = {},
-        containerColor = LocalGlassLab.current.scaledGlassAlpha(p.glassStrong),
+        containerColor = p.glassStrong.copy(alpha = 0.98f),
         title = {
             Text(
                 "Izin aplikasi",
