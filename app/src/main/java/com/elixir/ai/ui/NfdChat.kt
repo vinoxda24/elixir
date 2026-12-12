@@ -1277,7 +1277,6 @@ fun NfdGroupChat(
                             reaction = reactions[msg.id],
                             attachments = msg.effectiveAttachments(),
                             textSelectable = textSelectMsgId == msg.id,
-                            textSelectable = textSelectMsgId == msg.id,
                             onQuoteClick = {
                                 // v0.1.8: kutipan diklik HARUS lompat ke
                                 // pesan asal; kalau tidak ketemu, beri
@@ -1338,6 +1337,7 @@ fun NfdGroupChat(
                             replyToText = msg.replyToText,
                             reaction = reactions[msg.id],
                             attachments = msg.effectiveAttachments(),
+                            textSelectable = textSelectMsgId == msg.id,
                             onQuoteClick = {
                                 // v0.1.8: kutipan diklik HARUS lompat ke
                                 // pesan asal; kalau tidak ketemu, beri
@@ -1813,6 +1813,16 @@ fun NfdGroupChat(
                                 }
                                 item(Icons.Rounded.CheckCircle, "Pilih") {
                                     selectedIds = setOf(msg.id)
+                                    msgMenu = null
+                                }
+                                item(Icons.Rounded.PushPin, "Pin") {
+                                    onSendMarkerText(TeamStore.pinMessage(
+                                        context, group.id, group.name, msg.id, msg.senderLabel,
+                                        BridgeQuote.displayText(msg.text)))
+                                    onSendMarkerText(
+                                        "📌 Pesan dipin oleh Bos: ${msg.senderLabel}: ${BridgeQuote.displayText(msg.text).take(200)}")
+                                    pinTick++
+                                    Toast.makeText(context, "Pesan dipin", Toast.LENGTH_SHORT).show()
                                     msgMenu = null
                                 }
                                 item(Icons.Rounded.Share, "Bagikan") {
