@@ -1,5 +1,9 @@
 package com.elixir.ai.ui
 
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +24,15 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -386,6 +399,8 @@ fun MessageBubble(
     onQuoteClick: (() -> Unit)? = null,
     /** v0.2.4: reaksi emoji menempel di pesan (ala Telegram). */
     reaction: String? = null,
+    /** v0.3.0: lampiran pesan — gambar tampil thumbnail kecil. */
+    attachments: List<MessageAttachment> = emptyList(),
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
@@ -517,6 +532,10 @@ fun MessageBubble(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
+            if (attachments.isNotEmpty()) {
+                BubbleAttachments(attachments, me)
+                if (displayText.isNotBlank()) Spacer(modifier = Modifier.height(6.dp))
+            }
             Text(
                 // v0.2.6: tag @all ditandai tebal berwarna di
                 // bubble — kelihatan sebagai tag semua anggota.
@@ -608,4 +627,131 @@ fun findQuotedMessageId(
         if (q.length >= 8 && (clean.startsWith(q) || q.startsWith(clean))) return messages[i].id
     }
     return null
+}
+
+
+// ---- v0.3.0 (Bos: "gambar ngga nampil", "gambarnya kecil saja,
+// jangan gede-gede"): lampiran gambar di bubble grup tampil
+// thumbnail kecil ringkas, klik = lihat besar (ACTION_VIEW).
+// Sumber: link Drive (webViewLink), Supabase publicUrl, content://
+// lokal. Sebelumnya MessageBubble tidak pernah menerima lampiran,
+// jadi gambar anggota tidak tampil sama sekali.
+private val bubbleImageCache = android.util.LruCache<String, android.graphics.Bitmap>(32)
+
+private fun bubbleImageUrl(uri: String): String {
+    // Drive webViewLink bukan file gambar langsung; pakai thumbnail.
+    val drive = Regex("""drive\.google\.com/file/d/([^/]+)""").find(uri)
+    if (drive != null) return "https://drive.google.com/thumbnail?id=${drive.groupValues[1]}&sz=w640"
+    val driveId = Regex("""drive\.google\.com/(?:open|uc)\?[^#]*id=([^&]+)""").find(uri)
+    if (driveId != null) return "https://drive.google.com/thumbnail?id=${driveId.groupValues[1]}&sz=w640"
+    return uri
+}
+
+private fun decodeSampled(bytes: ByteArray, maxPx: Int = 640): android.graphics.Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    var sample = 1
+    while (bounds.outWidth / sample > maxPx || bounds.outHeight / sample > maxPx) sample *= 2
+    return BitmapFactory.decodeByteArray(
+        bytes, 0, bytes.size,
+        BitmapFactory.Options().apply { inSampleSize = sample },
+    )
+}
+
+@Composable
+private fun BubbleAttachments(attachments: List<MessageAttachment>, me: Boolean) {
+    val p = NfdColors
+    val context = LocalContext.current
+    fun open(att: MessageAttachment) {
+        runCatching {
+            val uri = Uri.parse(att.uri)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, att.mime ?: "*/*")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(intent)
+        }
+    }
+    val images = attachments.filter {
+        (it.mime ?: "").startsWith("image/") ||
+            it.uri.substringBefore('?').lowercase().let { u ->
+                u.endsWith(".jpg") || u.endsWith(".jpeg") || u.endsWith(".png") ||
+                    u.endsWith(".webp") || u.endsWith(".gif")
+            } || it.uri.contains("drive.google.com")
+    }
+    val files = attachments - images.toSet()
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        images.chunked(2).forEach { rowImages ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                rowImages.forEach { att ->
+                    val url = bubbleImageUrl(att.uri)
+                    val bitmap by produceState<android.graphics.Bitmap?>(bubbleImageCache.get(url), url) {
+                        if (value == null) {
+                            value = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val bytes = if (url.startsWith("http")) {
+                                        val conn = URL(url).openConnection() as HttpURLConnection
+                                        conn.connectTimeout = 10000
+                                        conn.readTimeout = 15000
+                                        conn.instanceFollowRedirects = true
+                                        conn.inputStream.use { it.readBytes() }
+                                    } else {
+                                        context.contentResolver.openInputStream(Uri.parse(att.uri))
+                                            ?.use { it.readBytes() } ?: return@runCatching null
+                                    }
+                                    decodeSampled(bytes)?.also { bubbleImageCache.put(url, it) }
+                                }.getOrNull()
+                            }
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .width(if (images.size == 1) 168.dp else 108.dp)
+                            .height(if (images.size == 1) 126.dp else 96.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(p.glassSoft)
+                            .border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
+                            .clickable { open(att) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (bitmap != null) {
+                            Image(
+                                bitmap = bitmap!!.asImageBitmap(),
+                                contentDescription = att.name ?: "Gambar",
+                                modifier = Modifier.fillMaxWidth().height(
+                                    if (images.size == 1) 126.dp else 96.dp
+                                ),
+                                contentScale = ContentScale.Crop,
+                            )
+                        } else {
+                            Text(
+                                text = att.name ?: "Gambar",
+                                fontFamily = NeueEinstellung, fontSize = 11.sp,
+                                color = p.inkSoft, maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(8.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        files.forEach { att ->
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(p.glassSoft)
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
+                    .clickable { open(att) }
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+            ) {
+                Text(
+                    text = "📎 ${att.name ?: "Lampiran"}",
+                    fontFamily = NeueEinstellung, fontSize = 12.sp,
+                    color = if (me) p.ink else p.inkSoft,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
 }

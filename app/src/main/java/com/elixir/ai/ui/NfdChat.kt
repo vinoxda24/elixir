@@ -1273,6 +1273,7 @@ fun NfdGroupChat(
                             replyToLabel = msg.replyToLabel,
                             replyToText = msg.replyToText,
                             reaction = reactions[msg.id],
+                            attachments = msg.effectiveAttachments(),
                             onQuoteClick = {
                                 // v0.1.8: kutipan diklik HARUS lompat ke
                                 // pesan asal; kalau tidak ketemu, beri
@@ -1332,6 +1333,7 @@ fun NfdGroupChat(
                             replyToLabel = msg.replyToLabel,
                             replyToText = msg.replyToText,
                             reaction = reactions[msg.id],
+                            attachments = msg.effectiveAttachments(),
                             onQuoteClick = {
                                 // v0.1.8: kutipan diklik HARUS lompat ke
                                 // pesan asal; kalau tidak ketemu, beri
