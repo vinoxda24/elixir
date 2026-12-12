@@ -409,7 +409,9 @@ fun MessageBubble(
     // anggota lain = ink utama tema (putih di tema gelap, gelap
     // di tema putih). Bukan hijau stabilo, bukan lavender.
     // Bubble tidak diubah sama sekali.
-    val meText = p.ink
+    // v0.3.0 (keputusan Bos): bubble sendiri persis simulasi
+    // drawer — teal pekat rgba(45,212,191,.85), teks #04241F.
+    val meText = Color(0xFF04241F)
     if (sys) {
         Text(
             text = text,
@@ -454,7 +456,7 @@ fun MessageBubble(
                 // hard-code #04241F nyaris hitam = tidak terbaca.
                 if (highlighted) Modifier.background(
                     p.gold2.copy(alpha = if (me) 0.80f else 0.45f), shape)
-                else if (me) Modifier.nfdGlass(shape, p.btn, minTintAlpha = 0.88f)
+                else if (me) Modifier.nfdGlass(shape, Color(45, 212, 191), minTintAlpha = 0.85f)
                 else Modifier.nfdGlass(shape, p.bubbleThem)
             )
             .then(
@@ -466,7 +468,7 @@ fun MessageBubble(
                     // bubble sendiri ditebalkan 2,5dp warna ink
                     // tema supaya jelas kelihatan. Warna teks dan
                     // background tidak diubah.
-                    else -> Modifier.border(2.5.dp, meText.copy(alpha = 0.85f), shape)
+                    else -> Modifier.border(2.5.dp, p.ink.copy(alpha = 0.85f), shape)
                 }
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
