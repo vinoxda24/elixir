@@ -735,6 +735,15 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                     .blur(wallpaperBlur * 0.5f),
             )
         }
+        // v0.3.5: Material Warna Solid — latar solid Salt
+        // #15121B menutup wallpaper/glow sepenuhnya.
+        if (lab.materialMode == 0) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(p.solidBackground),
+            )
+        }
         // v0.2.1: selubung milky keputihan DIBUANG TOTAL — itu
         // yang bikin background abu-abu keputihan, bukan blur
         // (verdict Bos). Tidak ada lapisan putih di latar lagi.
@@ -768,6 +777,16 @@ private fun purpleFallback(color: Color): Color {
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
+/** v0.3.5 (Bos, referensi Salt): warna Material Solid = Salt
+ *  Player — latar hampir hitam ungu #15121B, kartu ungu gelap
+ *  #221E2D (disampel dari screenshot Salt Bos), bukan teal
+ *  gelap. Tema terang tetap solid terang. */
+val NfdPalette.solidSurface: Color
+    get() = if (ink.red > 0.5f) Color(0xFF221E2D) else glassStrong
+
+val NfdPalette.solidBackground: Color
+    get() = if (ink.red > 0.5f) Color(0xFF15121B) else bgEnd
+
 /**
  * Kartu kaca: blur latar belakang asli (Haze) + tint kaca + border
  * terang + bayangan lembut. Bukan panel solid.
@@ -787,8 +806,8 @@ fun GlassCard(
     val hazeState = LocalHazeState.current
     val materialBlur = lab.materialBlur(blurDpOverride ?: lab.blurDpEfektif)
     val glassModifier = if (materialBlur == null) {
-        // Material Warna Solid: permukaan opak, tanpa blur.
-        Modifier.background(p.glassStrong.copy(alpha = 0.96f), shape)
+        // Material Warna Solid: permukaan opak warna Salt.
+        Modifier.background(p.solidSurface, shape)
     } else if (hazeState != null) {
         Modifier
             .clip(shape)
@@ -857,7 +876,7 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
             if (minTintAlpha > 0f) {
                 Modifier.background(tint.copy(alpha = maxOf(minTintAlpha, 0.96f)), shape)
             } else {
-                Modifier.background(p.glassStrong.copy(alpha = 0.96f), shape)
+                Modifier.background(p.solidSurface, shape)
             }
         } else if (hazeState != null) {
             Modifier
