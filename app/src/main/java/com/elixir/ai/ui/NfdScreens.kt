@@ -63,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -499,6 +500,10 @@ private fun ElixirDrawer(
                     .size(38.dp)
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop,
+                // Bos: logo support warna dynamic — tint ikut
+                // aksen Dynamic tema (p.btn = aksen Material You
+                // saat Dynamic menyala).
+                colorFilter = ColorFilter.tint(p.btn),
             )
             Column {
                 Text(
@@ -1775,17 +1780,34 @@ private fun AkunPage(
                     ) {
                         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                AccountAvatar(
-                                    account = account,
-                                    label = account.label,
-                                    size = if (gridCols >= 3) 32.dp else 40.dp,
-                                    ringColor = account.accentColor,
-                                    onClick = { onChangeAccountPhoto(account) },
-                                    showRing = false,
-                                )
+                                // Spek simulasi: avatar + titik online
+                                // 12dp menempel kanan-bawah avatar.
+                                Box {
+                                    AccountAvatar(
+                                        account = account,
+                                        label = account.label,
+                                        size = when (gridCols) { 1 -> 46.dp; 2 -> 42.dp; 3 -> 38.dp; else -> 32.dp },
+                                        ringColor = account.accentColor,
+                                        onClick = { onChangeAccountPhoto(account) },
+                                        showRing = false,
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .offset(x = 1.dp, y = 1.dp)
+                                            .size(if (gridCols >= 4) 9.dp else 12.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                when (status) {
+                                                    "aktif" -> Color(0xFF34D399)
+                                                    "batas" -> p.warn
+                                                    else -> p.inkSoft.copy(alpha = 0.5f)
+                                                }
+                                            )
+                                            .border(2.5.dp, Color(0xFF101A21), CircleShape),
+                                    )
+                                }
                                 Spacer(modifier = Modifier.width(8.dp))
-                                StatusDot(status)
-                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = account.label,
                                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
@@ -1806,15 +1828,34 @@ private fun AkunPage(
                                 StatusPill(status)
                             }
                             Spacer(modifier = Modifier.height(9.dp))
-                            QuotaRow(label = "Weekly", percent = account.usageQuota?.weeklyUsedPercent)
+                            QuotaRow(label = if (gridCols >= 3) "W" else "Weekly", percent = account.usageQuota?.weeklyUsedPercent)
                             Spacer(modifier = Modifier.height(8.dp))
-                            QuotaRow(label = "Additional", percent = account.usageQuota?.additionalUsedPercent)
+                            QuotaRow(label = if (gridCols >= 3) "A" else "Additional", percent = account.usageQuota?.additionalUsedPercent)
                             if (!account.lastOpenedText.isNullOrBlank() && account.lastOpenedText != "Belum dibuka") {
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = account.lastOpenedText,
                                     fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            // Spek simulasi kartu akun: tombol Buka
+                            // pil teal terang, teks gelap.
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(if (gridCols >= 3) 30.dp else 34.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(ElixirSpec.TealLight.copy(alpha = 0.9f))
+                                    .clickable { onOpenAccount(account) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = "Buka",
+                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                                    fontSize = if (gridCols >= 3) 11.84.sp else 12.8.sp,
+                                    color = Color(0xFF04241F),
                                 )
                             }
                         }
@@ -1841,6 +1882,7 @@ private fun AkunPage(
         AccountMenuDialog(
             account = account,
             onDismiss = { menuAccount = null },
+            onOpen = { onOpenAccount(account); menuAccount = null },
             onRename = { renameTarget = account; menuAccount = null },
             onReset = { onResetAccount(account); menuAccount = null },
             onDelete = { onDeleteAccount(account); menuAccount = null },
@@ -2062,6 +2104,11 @@ private fun GrupPage(
         GroupMenuDialog(
             group = group,
             onDismiss = { menuGroup = null },
+            onOpen = {
+                val lastId = groupMessages.filter { it.groupId == group.id }
+                    .maxByOrNull { it.epochMs }?.id
+                onOpenGroupChat(group, lastId); menuGroup = null
+            },
             onEdit = { renameTarget = group; menuGroup = null },
             onDelete = { deleteTarget = group; menuGroup = null },
             onAdd = { showCreate = true; menuGroup = null },
@@ -2189,8 +2236,7 @@ private fun GroupCard(
                     )
                 }
                 Text(
-                    text = if (lastTime.isNotEmpty()) "$memberCount anggota • $lastTime"
-                    else "$memberCount anggota",
+                    text = "$memberCount anggota",
                     fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
@@ -2225,19 +2271,43 @@ private fun GroupCard(
                     )
                 }
             }
-            // Menu titik tiga ala Muse Multi — buka menu kartu yang
-            // sama dengan long-press (Sematkan/Edit/Hapus/Tambah).
-            // Ikon pin kecil di depan nama tetap penanda grup tersemat.
-            IconButton(
-                onClick = onOpenMenu,
-                modifier = Modifier.size(32.dp),
+            // Spek simulasi daftar Chat/Grup: kolom kanan jam +
+            // badge belum-dibaca. Tanpa tombol opsi — menu kartu
+            // hanya tekan lama (Buka/Edit/Hapus/Tambah).
+            val unread = if (group.privateAccountId != null) {
+                accounts.firstOrNull { it.id == group.privateAccountId }?.unreadCount ?: 0
+            } else {
+                members.sumOf { it.unreadCount }
+            }
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = "Opsi grup",
-                    tint = p.inkSoft,
-                    modifier = Modifier.size(20.dp),
-                )
+                if (lastTime.isNotEmpty()) {
+                    Text(
+                        text = lastTime,
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.2.sp, color = p.inkSoft.copy(alpha = 0.75f),
+                        maxLines = 1,
+                    )
+                }
+                if (unread > 0) {
+                    Box(
+                        modifier = Modifier
+                            .sizeIn(minWidth = 20.dp, minHeight = 20.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(ElixirSpec.Teal)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = if (unread > 99) "99+" else "$unread",
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                            fontSize = 11.2.sp, color = Color(0xFF04241F),
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }

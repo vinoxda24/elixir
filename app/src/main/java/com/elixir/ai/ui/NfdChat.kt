@@ -2031,6 +2031,7 @@ fun AddAccountDialog(
 fun GroupMenuDialog(
     group: LocalGroup,
     onDismiss: () -> Unit,
+    onOpen: () -> Unit = {},
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onAdd: () -> Unit,
@@ -2049,15 +2050,16 @@ fun GroupMenuDialog(
                 // Edit, Hapus, Tambah. Sematkan pindah ke sini saat
                 // tombol pin di kartu diganti titik tiga (v0.1.6).
                 listOf(
+                    "Buka" to onOpen,
+                    "Edit" to onEdit,
+                    "Hapus" to onDelete,
+                    "Tambah" to onAdd,
                     (if (group.pinned) "Lepas sematan" else "Sematkan grup") to onTogglePin,
-                    "Edit grup" to onEdit,
-                    "Hapus grup" to onDelete,
-                    "Tambah grup" to onAdd,
                 ).forEach { (label, action) ->
                     Text(
                         text = label,
                         fontFamily = NeueEinstellung, fontSize = 16.sp,
-                        color = if (label == "Hapus grup") p.bad else p.ink,
+                        color = if (label == "Hapus") p.bad else p.ink,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = action)
@@ -2142,6 +2144,7 @@ fun AgentMenuDialog(
 fun AccountMenuDialog(
     account: MuseAccount,
     onDismiss: () -> Unit,
+    onOpen: () -> Unit = {},
     onRename: () -> Unit,
     onReset: () -> Unit,
     onDelete: () -> Unit,
@@ -2157,11 +2160,11 @@ fun AccountMenuDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 // Menu long-press akun: Edit, Hapus, Tambah (standar Muse Multi).
-                listOf("Ganti nama" to onRename, "Hapus akun" to onDelete, "Tambah akun" to onAdd, "Reset sesi" to onReset).forEach { (label, action) ->
+                listOf("Buka" to onOpen, "Edit" to onRename, "Hapus" to onDelete, "Tambah" to onAdd, "Reset sesi" to onReset).forEach { (label, action) ->
                     Text(
                         text = label,
                         fontFamily = NeueEinstellung, fontSize = 16.sp,
-                        color = if (label == "Hapus akun") p.bad else p.ink,
+                        color = if (label == "Hapus") p.bad else p.ink,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = action)
