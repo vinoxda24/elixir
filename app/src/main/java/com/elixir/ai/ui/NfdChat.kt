@@ -1658,11 +1658,33 @@ fun NfdGroupChat(
                 .groupBy { it.senderLabel }
                 .values.map { it.last() }
                 .sortedByDescending { it.epochMs }
-            AlertDialog(
-                onDismissRequest = { showTaskDialog = false },
-                containerColor = p.solidSurface,
-                title = { Text("Tugas lagi dikerjakan", color = p.ink) },
-                text = {
+            // v0.3.21 (Bos): panel tugas jadi KACA — panel inline
+            // GlassCard (pola Lab Kaca/kartu profil), bukan
+            // AlertDialog solid: dialog window terpisah tidak bisa
+            // di-blur Haze. Ikut Glass Lab + tint Dynamic.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .clickable { showTaskDialog = false },
+                contentAlignment = Alignment.Center,
+            ) {
+                GlassCard(
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 24.dp)
+                        .clickable { },
+                ) {
+                    Column(modifier = Modifier.padding(22.dp)) {
+                        Text(
+                            "Tugas lagi dikerjakan",
+                            fontFamily = NeueEinstellung,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 22.sp,
+                            color = p.ink,
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                     Column(
                         modifier = Modifier
                             .heightIn(max = 420.dp)
@@ -1775,9 +1797,9 @@ fun NfdGroupChat(
                             ) { Text("Tutup", color = p.btn) }
                         }
                     }
-                },
-                confirmButton = {},
-            )
+                    }
+                }
+            }
         }
 
         // Elixir v0.2.0: kartu profil anggota (spek drawer) —
@@ -2311,13 +2333,26 @@ fun GroupMenuDialog(
     onTogglePin: () -> Unit = {},
 ) {
     val p = NfdColors
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = p.solidSurface,
-        title = {
-            Text(group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
-        },
-        text = {
+    // v0.3.21 (Bos): menu tekan lama kartu grup jadi KACA —
+    // panel inline GlassCard (pola panel tugas/Lab Kaca),
+    // bukan AlertDialog solid. Item + fungsi tidak berubah.
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable(onClick = onDismiss),
+        contentAlignment = Alignment.Center,
+    ) {
+        GlassCard(
+            shape = RoundedCornerShape(28.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 24.dp)
+                .clickable { },
+        ) {
+            Column(modifier = Modifier.padding(22.dp)) {
+                Text(group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
+                Spacer(modifier = Modifier.height(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 // Menu kartu grup (long-press / titik tiga): Sematkan,
                 // Edit, Hapus, Tambah. Sematkan pindah ke sini saat
@@ -2341,11 +2376,15 @@ fun GroupMenuDialog(
                     )
                 }
             }
-        },
-        confirmButton = {
-            NfdButton(text = "Tutup", onClick = onDismiss)
-        },
-    )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    NfdButton(text = "Tutup", onClick = onDismiss)
+                }
+            }
+        }
+    }
 }
 
 @Composable
