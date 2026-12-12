@@ -2481,7 +2481,8 @@ private fun GroupCard(
                 val first = members.firstOrNull()
                 AccountAvatar(account = first, label = first?.label ?: group.name,
                     size = if (gridCols >= 3) 42.dp else 48.dp,
-                    ringColor = p.gold2, showRing = false)
+                    ringColor = p.gold2,
+                    onClick = { onChangeGroupPhoto(group) }, showRing = false)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 if (group.pinned) Icon(Icons.Rounded.PushPin, contentDescription = "Disematkan", tint = p.gold,
