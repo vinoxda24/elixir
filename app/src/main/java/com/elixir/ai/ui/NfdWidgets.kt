@@ -389,12 +389,12 @@ fun MessageBubble(
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
-    // v0.2.8 (Bos: "Bukan tenggelam itu cuma warnanya yg salah",
-    // "Hijau stabilo"): warna teks pesan sendiri = hijau stabilo
-    // terang mencolok, terbaca di latar gelap; di tema putih
-    // dipakai hijau stabilo gelap supaya tetap terbaca. Bubble
-    // tidak diubah sama sekali.
-    val meText = if (p.bgMid.red < 0.5f) Color(0xFF39FF14) else Color(0xFF15803D)
+    // v0.2.9 (Bos: "Text warna buat seperti yg lainnya keliatan
+    // beda banget"): warna teks pesan sendiri sama seperti pesan
+    // anggota lain = ink utama tema (putih di tema gelap, gelap
+    // di tema putih). Bukan hijau stabilo, bukan lavender.
+    // Bubble tidak diubah sama sekali.
+    val meText = p.ink
     if (sys) {
         Text(
             text = text,
