@@ -72,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -991,15 +992,36 @@ fun NfdGroupChat(
                 ) {
                     Box(
                         modifier = Modifier
-                            // v0.3.22 (Bos): titik visual dikecilin
-                            // 14 -> 9dp; area sentuh 36x18 tetap.
-                            .size(9.dp)
+                            // v0.3.26 (Bos): glow kecil rapat kayak
+                            // lampu di titiknya, warna ikut status;
+                            // pendar 18dp saja, tidak menyebar.
+                            .size(18.dp)
                             .graphicsLayer {
                                 alpha = dotPulse?.value ?: 1f
                             }
-                            .clip(CircleShape)
-                            .background(dotColor),
-                    )
+                            .drawBehind {
+                                drawCircle(
+                                    brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                                        colors = listOf(
+                                            dotColor.copy(alpha = 0.55f),
+                                            dotColor.copy(alpha = 0f),
+                                        ),
+                                    ),
+                                    radius = size.minDimension / 2f,
+                                )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                // v0.3.22 (Bos): titik visual
+                                // dikecilin 14 -> 9dp; area sentuh
+                                // 36x18 tetap.
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(dotColor),
+                        )
+                    }
                 }
             }
         }
