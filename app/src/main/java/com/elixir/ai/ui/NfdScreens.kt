@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
@@ -54,12 +55,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
@@ -509,22 +512,74 @@ private fun ElixirDrawer(
         // kartu kaca berkelompok, ikon tiap menu berwarna dalam
         // chip, jarak antar grup rapi — rasa Salt, urutan tetap.
         data class DrawerItem(val tab: NfdTab, val label: String, val badge: String?, val color: Color)
-        val groups = listOf(
-            listOf(
-                DrawerItem(NfdTab.CHAT, "Chat", null, p.btn),
-                DrawerItem(NfdTab.GRUP, "Grup", "SKY", p.btn),
-                DrawerItem(NfdTab.AGEN, "Agen", null, p.btn),
-                DrawerItem(NfdTab.AKUN, "Akun", accountsCount.takeIf { it > 0 }?.toString(), p.btn),
-            ),
-            listOf(
-                DrawerItem(NfdTab.AKTIVITAS, "Aktivitas & Tools", null, p.btn),
-            ),
-            listOf(
-                DrawerItem(NfdTab.PENGATURAN, "Pengaturan", null, p.btn),
-            ),
+        val itemByTab = mapOf(
+            NfdTab.CHAT to DrawerItem(NfdTab.CHAT, "Chat", null, p.btn),
+            NfdTab.GRUP to DrawerItem(NfdTab.GRUP, "Grup", "SKY", p.btn),
+            NfdTab.AGEN to DrawerItem(NfdTab.AGEN, "Agen", null, p.btn),
+            NfdTab.AKUN to DrawerItem(NfdTab.AKUN, "Akun", accountsCount.takeIf { it > 0 }?.toString(), p.btn),
+            NfdTab.AKTIVITAS to DrawerItem(NfdTab.AKTIVITAS, "Aktivitas & Tools", null, p.btn),
+            NfdTab.PENGATURAN to DrawerItem(NfdTab.PENGATURAN, "Pengaturan", null, p.btn),
         )
-        groups.forEachIndexed { groupIndex, group ->
-            if (groupIndex > 0) Spacer(modifier = Modifier.height(12.dp))
+        // v0.3.23 (Bos): menu drawer tekan lama + seret untuk
+        // mengatur urutan sesuai keinginan. Slot kartu grup
+        // tetap 4+1+1 seperti sebelumnya, item bebas pindah
+        // slot lintas kartu. Urutan tersimpan persisten.
+        val context = LocalContext.current
+        val drawerPrefs = remember {
+            context.getSharedPreferences("elixir_drawer", android.content.Context.MODE_PRIVATE)
+        }
+        val defaultOrder = listOf(
+            NfdTab.CHAT, NfdTab.GRUP, NfdTab.AGEN, NfdTab.AKUN,
+            NfdTab.AKTIVITAS, NfdTab.PENGATURAN,
+        )
+        var menuOrder by remember {
+            val saved = drawerPrefs.getString("menu_order", null)
+                ?.split(",")
+                ?.mapNotNull { name -> NfdTab.entries.firstOrNull { it.name == name } }
+                ?.distinct()
+            mutableStateOf(
+                if (saved != null && saved.size == defaultOrder.size &&
+                    saved.containsAll(defaultOrder)
+                ) saved else defaultOrder
+            )
+        }
+        var draggingTab by remember { mutableStateOf<NfdTab?>(null) }
+        var dragOffsetPx by remember { mutableStateOf(0f) }
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val rowHeightsPx = remember { mutableMapOf<NfdTab, Float>() }
+        // Posisi atas tiap slot (px) mengikuti kartu 4+1+1:
+        // padding kartu 4dp, pemisah 1dp, jarak antar kartu 12dp.
+        fun slotTops(order: List<NfdTab>): List<Float> {
+            val pad = with(density) { 4.dp.toPx() }
+            val divider = with(density) { 1.dp.toPx() }
+            val gap = with(density) { 12.dp.toPx() }
+            val defaultH = with(density) { ElixirSpec.MenuRowMinHeight.toPx() }
+            val tops = mutableListOf<Float>()
+            var y = 0f
+            val cardSizes = listOf(4, 1, 1)
+            var idx = 0
+            cardSizes.forEachIndexed { cardIndex, size ->
+                if (cardIndex > 0) y += gap
+                y += pad
+                repeat(size) { i ->
+                    if (i > 0) y += divider
+                    tops += y
+                    y += rowHeightsPx[order[idx]] ?: defaultH
+                    idx++
+                }
+                y += pad
+            }
+            return tops
+        }
+        fun saveOrder(order: List<NfdTab>) {
+            drawerPrefs.edit()
+                .putString("menu_order", order.joinToString(",") { it.name })
+                .apply()
+        }
+        val cardSizes = listOf(4, 1, 1)
+        var slotIndex = 0
+        cardSizes.forEachIndexed { cardIndex, size ->
+            if (cardIndex > 0) Spacer(modifier = Modifier.height(12.dp))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -532,67 +587,142 @@ private fun ElixirDrawer(
                     .border(1.dp, p.edge, RoundedCornerShape(20.dp))
                     .padding(4.dp),
             ) {
-                group.forEachIndexed { index, item ->
-                    val selected = item.tab == selectedTab ||
-                        (item.tab == NfdTab.AKTIVITAS && selectedTab == NfdTab.OBROLAN)
-                    val isTools = item.tab == NfdTab.AKTIVITAS
-                    if (index > 0) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 46.dp, end = 8.dp)
-                                .height(1.dp)
-                                .background(Color.White.copy(alpha = 0.07f)),
-                        )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .sizeIn(minHeight = ElixirSpec.MenuRowMinHeight)
-                            .clip(RoundedCornerShape(14.dp))
-                            .then(
-                                if (selected) Modifier.background(p.gold.copy(alpha = 0.18f))
-                                else Modifier
-                            )
-                            .clickable { onSelect(item.tab) }
-                            .padding(horizontal = 4.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(if (isTools) 6.dp else 8.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(item.color.copy(alpha = 0.20f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = item.tab.icon,
-                                contentDescription = item.label,
-                                tint = item.color,
-                                modifier = Modifier.size(if (isTools) 16.dp else 17.dp),
-                            )
-                        }
-                        Text(
-                            text = item.label,
-                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                            fontSize = if (isTools) ElixirSpec.ToolsMenuText else ElixirSpec.MenuText,
-                            color = if (selected) p.gold2 else Color(0xFFEEF4F6),
-                            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (item.badge != null) {
+                repeat(size) { indexInCard ->
+                    val mySlot = slotIndex++
+                    val tab = menuOrder[mySlot]
+                    val item = itemByTab.getValue(tab)
+                    key(tab) {
+                        val selected = item.tab == selectedTab ||
+                            (item.tab == NfdTab.AKTIVITAS && selectedTab == NfdTab.OBROLAN)
+                        val isTools = item.tab == NfdTab.AKTIVITAS
+                        val dragging = draggingTab == tab
+                        if (indexInCard > 0) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(99.dp))
-                                    .background(p.btn.copy(alpha = 0.22f))
-                                    .padding(horizontal = 7.dp, vertical = 2.dp),
-                            ) {
-                                Text(
-                                    text = item.badge,
-                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                                    fontSize = 11.2.sp, color = p.gold2, maxLines = 1,
+                                    .fillMaxWidth()
+                                    .padding(start = 46.dp, end = 8.dp)
+                                    .height(1.dp)
+                                    .background(Color.White.copy(alpha = 0.07f)),
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .sizeIn(minHeight = ElixirSpec.MenuRowMinHeight)
+                                .onSizeChanged { rowHeightsPx[tab] = it.height.toFloat() }
+                                .zIndex(if (dragging) 1f else 0f)
+                                .graphicsLayer {
+                                    if (dragging) {
+                                        translationY = dragOffsetPx
+                                        scaleX = 1.03f
+                                        scaleY = 1.03f
+                                        shadowElevation = 12f
+                                    }
+                                }
+                                .clip(RoundedCornerShape(14.dp))
+                                .then(
+                                    when {
+                                        dragging -> Modifier.background(p.gold.copy(alpha = 0.28f))
+                                        selected -> Modifier.background(p.gold.copy(alpha = 0.18f))
+                                        else -> Modifier
+                                    }
                                 )
+                                .pointerInput(tab) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = {
+                                            draggingTab = tab
+                                            dragOffsetPx = 0f
+                                        },
+                                        onDragEnd = {
+                                            saveOrder(menuOrder)
+                                            draggingTab = null
+                                            dragOffsetPx = 0f
+                                        },
+                                        onDragCancel = {
+                                            saveOrder(menuOrder)
+                                            draggingTab = null
+                                            dragOffsetPx = 0f
+                                        },
+                                        onDrag = { change, dragAmount ->
+                                            change.consume()
+                                            dragOffsetPx += dragAmount.y
+                                            // Tukar slot bila tengah item
+                                            // yang diseret melewati tengah
+                                            // slot tetangganya.
+                                            var guard = 0
+                                            while (guard++ < 8) {
+                                                val order = menuOrder
+                                                val cur = order.indexOf(tab)
+                                                if (cur < 0) break
+                                                val tops = slotTops(order)
+                                                val h = rowHeightsPx[tab]
+                                                    ?: with(density) {
+                                                        ElixirSpec.MenuRowMinHeight.toPx()
+                                                    }
+                                                val center = tops[cur] + h / 2f + dragOffsetPx
+                                                val target = when {
+                                                    cur < order.lastIndex && center >
+                                                        tops[cur + 1] +
+                                                        (rowHeightsPx[order[cur + 1]] ?: h) / 2f ->
+                                                        cur + 1
+                                                    cur > 0 && center <
+                                                        tops[cur - 1] +
+                                                        (rowHeightsPx[order[cur - 1]] ?: h) / 2f ->
+                                                        cur - 1
+                                                    else -> break
+                                                }
+                                                val newOrder = order.toMutableList()
+                                                newOrder.removeAt(cur)
+                                                newOrder.add(target, tab)
+                                                menuOrder = newOrder
+                                                // Jaga posisi visual item
+                                                // tetap di jari setelah
+                                                // slotnya berpindah.
+                                                dragOffsetPx += tops[cur] - slotTops(newOrder)[target]
+                                            }
+                                        },
+                                    )
+                                }
+                                .clickable { onSelect(item.tab) }
+                                .padding(horizontal = 4.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(if (isTools) 6.dp else 8.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(item.color.copy(alpha = 0.20f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = item.tab.icon,
+                                    contentDescription = item.label,
+                                    tint = item.color,
+                                    modifier = Modifier.size(if (isTools) 16.dp else 17.dp),
+                                )
+                            }
+                            Text(
+                                text = item.label,
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                fontSize = if (isTools) ElixirSpec.ToolsMenuText else ElixirSpec.MenuText,
+                                color = if (selected) p.gold2 else Color(0xFFEEF4F6),
+                                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (item.badge != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(99.dp))
+                                        .background(p.btn.copy(alpha = 0.22f))
+                                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                                ) {
+                                    Text(
+                                        text = item.badge,
+                                        fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                                        fontSize = 11.2.sp, color = p.gold2, maxLines = 1,
+                                    )
+                                }
                             }
                         }
                     }
