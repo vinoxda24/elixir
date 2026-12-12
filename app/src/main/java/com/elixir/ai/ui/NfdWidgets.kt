@@ -389,6 +389,12 @@ fun MessageBubble(
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
+    // v0.2.8 (Bos: "Bukan tenggelam itu cuma warnanya yg salah",
+    // "Hijau stabilo"): warna teks pesan sendiri = hijau stabilo
+    // terang mencolok, terbaca di latar gelap; di tema putih
+    // dipakai hijau stabilo gelap supaya tetap terbaca. Bubble
+    // tidak diubah sama sekali.
+    val meText = if (p.bgMid.red < 0.5f) Color(0xFF39FF14) else Color(0xFF15803D)
     if (sys) {
         Text(
             text = text,
@@ -431,20 +437,9 @@ fun MessageBubble(
                 // tint teal diskala Material Kaca Transparan jadi
                 // alpha ~0,30 di atas latar gelap sementara teks
                 // hard-code #04241F nyaris hitam = tidak terbaca.
-                // v0.2.8 (Bos: "Text gw lavender ya ngga keliatan"):
-                // bubble sendiri TIDAK lagi lewat Haze. backgroundColor
-                // Haze digambar di BELAKANG hasil blur latar gelap,
-                // jadi tint aksen pekat v0.2.6 tidak pernah kelihatan:
-                // bubble tampil nyaris tembus gelap sementara teks
-                // btnInk (ungu gelap onPrimary Dynamic) tenggelam di
-                // atasnya. Kini bubble sendiri = isian aksen SOLID
-                // p.btn + teks p.btnInk, pasangan kontras Material
-                // yang dijamin terbaca di tema/Dynamic/Material apa
-                // pun (lavender pekat + teks ungu gelap di gelap,
-                // aksen gelap + teks putih di terang).
                 if (highlighted) Modifier.background(
-                    if (me) p.btn.copy(alpha = 1f) else p.gold2.copy(alpha = 0.45f), shape)
-                else if (me) Modifier.background(p.btn.copy(alpha = 1f), shape)
+                    p.gold2.copy(alpha = if (me) 0.80f else 0.45f), shape)
+                else if (me) Modifier.nfdGlass(shape, p.btn, minTintAlpha = 0.88f)
                 else Modifier.nfdGlass(shape, p.bubbleThem)
             )
             .then(
@@ -462,13 +457,13 @@ fun MessageBubble(
                 // bar aksen tegak 3x30 di kiri, label tebal aksen
                 // 11sp, isi 12sp sekunder maks 2 baris, radius 18,
                 // border aksen; klik lompat ke pesan asal.
-                val quoteAccent = if (me) p.btnInk else p.btn
+                val quoteAccent = if (me) meText else p.btn
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(18.dp))
                         .background(
-                            if (me) p.btnInk.copy(alpha = 0.14f)
+                            if (me) meText.copy(alpha = 0.14f)
                             else lab.scaledGlassAlpha(p.glassSoft)
                         )
                         .border(1.dp, quoteAccent.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
@@ -488,13 +483,13 @@ fun MessageBubble(
                             text = quoteLabel,
                             fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
-                            color = if (me) p.btnInk else p.btn,
+                            color = if (me) meText else p.btn,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = quoteText,
                             fontFamily = NeueEinstellung, fontSize = 12.sp,
-                            color = if (me) p.btnInk.copy(alpha = 0.92f) else p.inkSoft,
+                            color = if (me) meText.copy(alpha = 0.92f) else p.inkSoft,
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -509,7 +504,7 @@ fun MessageBubble(
                     fontSize = 10.sp,
                     // v0.2.6: label pengirim di bubble sendiri ikut
                     // btnInk (inkSoft abu di atas aksen pekat pudar).
-                    color = if (me) p.btnInk.copy(alpha = 0.90f)
+                    color = if (me) meText.copy(alpha = 0.90f)
                         else fromColor ?: p.inkSoft,
                     letterSpacing = 0.14.sp,
                     maxLines = 1,
@@ -527,7 +522,7 @@ fun MessageBubble(
                         append(displayText.substring(last, match.range.first))
                         withStyle(
                             SpanStyle(
-                                color = if (me) p.btnInk else p.gold2,
+                                color = if (me) meText else p.gold2,
                                 fontWeight = FontWeight.Bold,
                             ),
                         ) { append(match.value) }
@@ -544,7 +539,7 @@ fun MessageBubble(
                 // onPrimary; gelap #04241F di atas teal terang,
                 // putih di atas aksen tema putih) — bukan lagi
                 // hard-code nyaris hitam di atas tint tembus.
-                color = if (me) p.btnInk else p.ink,
+                color = if (me) meText else p.ink,
             )
             if (!reaction.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(5.dp))
@@ -552,12 +547,12 @@ fun MessageBubble(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(
-                            if (me) p.btnInk.copy(alpha = 0.14f)
+                            if (me) meText.copy(alpha = 0.14f)
                             else lab.scaledGlassAlpha(p.glassSoft)
                         )
                         .border(
                             1.dp,
-                            if (me) p.btnInk.copy(alpha = 0.25f) else p.edge,
+                            if (me) meText.copy(alpha = 0.25f) else p.edge,
                             RoundedCornerShape(999.dp),
                         )
                         .padding(horizontal = 7.dp, vertical = 2.dp),
