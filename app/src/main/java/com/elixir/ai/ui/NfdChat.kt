@@ -73,6 +73,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
@@ -1217,8 +1220,49 @@ fun NfdGroupChat(
                 val senderColor = agents.firstOrNull {
                     accounts.any { a -> a.label == msg.senderLabel && a.label == it.accountLabel }
                 }?.let { hexColor(it.colorHex) }
+                // v0.2.4 (Bos): geser bubble kanan/kiri = auto kutip
+                // ala WhatsApp; lepas melewati ambang masuk mode balas.
+                var swipeX by remember(msg.id) { mutableFloatStateOf(0f) }
+                val swipeMod = Modifier
+                    .graphicsLayer { translationX = swipeX }
+                    .pointerInput(msg.id, selectionMode) {
+                        detectHorizontalDragGestures(
+                            onDragEnd = {
+                                if (kotlin.math.abs(swipeX) > 56.dp.toPx() &&
+                                    msg.senderId != "system" && !selectionMode
+                                ) {
+                                    replyTarget = msg
+                                    if (msg.senderId != "user" && !input.startsWith("@")) {
+                                        input = "@${msg.senderLabel} $input"
+                                    }
+                                }
+                                swipeX = 0f
+                            },
+                            onDragCancel = { swipeX = 0f },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                swipeX = (swipeX + dragAmount)
+                                    .coerceIn(-88.dp.toPx(), 88.dp.toPx())
+                            },
+                        )
+                    }
                 if (sys || me) {
                     Box(modifier = Modifier.fillMaxWidth()) {
+                        if (swipeX != 0f && !sys) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Reply,
+                                contentDescription = "Kutip",
+                                tint = p.gold2.copy(
+                                    alpha = (kotlin.math.abs(swipeX) / 56f).coerceIn(0f, 1f),
+                                ),
+                                modifier = Modifier
+                                    .align(
+                                        if (swipeX > 0) Alignment.CenterStart
+                                        else Alignment.CenterEnd,
+                                    )
+                                    .size(22.dp),
+                            )
+                        }
                         MessageBubble(
                             from = if (sys) null else msg.senderLabel,
                             text = msg.text,
@@ -1239,6 +1283,7 @@ fun NfdGroupChat(
                             },
                             modifier = Modifier
                                 .align(if (me) Alignment.CenterEnd else Alignment.CenterStart)
+                                .then(if (sys) Modifier else swipeMod)
                                 .combinedClickable(
                                     onClick = { if (selectionMode && msg.senderId != "system") toggleSelect(msg) },
                                     onLongClick = {
@@ -1260,6 +1305,22 @@ fun NfdGroupChat(
                             showRing = false,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
+                        Box(modifier = Modifier.weight(1f, fill = false)) {
+                        if (swipeX != 0f) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Reply,
+                                contentDescription = "Kutip",
+                                tint = p.gold2.copy(
+                                    alpha = (kotlin.math.abs(swipeX) / 56f).coerceIn(0f, 1f),
+                                ),
+                                modifier = Modifier
+                                    .align(
+                                        if (swipeX > 0) Alignment.CenterStart
+                                        else Alignment.CenterEnd,
+                                    )
+                                    .size(22.dp),
+                            )
+                        }
                         MessageBubble(
                             from = msg.senderLabel,
                             text = msg.text,
@@ -1279,7 +1340,7 @@ fun NfdGroupChat(
                                 else Toast.makeText(context, "Pesan asal tidak ditemukan", Toast.LENGTH_SHORT).show()
                             },
                             modifier = Modifier
-                                .weight(1f, fill = false)
+                                .then(swipeMod)
                                 .combinedClickable(
                                     onClick = { if (selectionMode) toggleSelect(msg) },
                                     onLongClick = {
@@ -1287,6 +1348,7 @@ fun NfdGroupChat(
                                     },
                                 ),
                         )
+                        }
                     }
                 }
             }
