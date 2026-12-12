@@ -1809,7 +1809,15 @@ fun NfdGroupChat(
                     shape = RoundedCornerShape(22.dp),
                     modifier = Modifier
                         .fillMaxWidth(0.82f)
-                        .padding(bottom = 96.dp)
+                        // v0.3.1 (Bos: panel salah arah ke bawah +
+                        // ketutup keyboard): panel muncul KE ATAS
+                        // dari composer dan naik mengikuti keyboard
+                        // (offset IME), jadi tidak pernah ketutup
+                        // keyboard. Latar pekat glassStrong di bawah
+                        // kaca supaya teks chat di belakang tidak
+                        // tembus tumpang tindih.
+                        .padding(bottom = 96.dp + with(density) { imeBottomPx.toDp() })
+                        .background(p.glassStrong.copy(alpha = 0.94f), RoundedCornerShape(22.dp))
                         .clickable(enabled = true, onClick = {}),
                 ) {
                     Column(
