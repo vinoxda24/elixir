@@ -856,7 +856,11 @@ fun NfdGroupChat(
             GlassCircleButton(onClick = onBack) {
                 FlameGlyph(open = false)
             }
-            Spacer(modifier = Modifier.width(ElixirSpec.GlassCircle))
+            // v0.3.22 (Bos): nama + rincian grup ditengahkan
+            // persis — spacer kiri 56dp menyeimbangi sisi kanan
+            // (cari 42 + jarak + gerigi 42) terhadap api 42 di
+            // kiri, jadi kolom judul tepat di tengah header.
+            Spacer(modifier = Modifier.width(56.dp))
             Column(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
