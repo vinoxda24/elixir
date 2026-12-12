@@ -46,6 +46,7 @@ import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -630,6 +631,9 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
+                    // v0.2.3: skala 1,08 — tepi blur gambar tidak
+                    // memudar ke hitam di tepi layar (strip atas).
+                    .graphicsLayer { scaleX = 1.08f; scaleY = 1.08f }
                     .blur(wallpaperBlur),
             )
         } else if (wallpaper != null) {
@@ -639,6 +643,9 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
+                    // v0.2.3: skala 1,08 — tepi blur gambar tidak
+                    // memudar ke hitam di tepi layar (strip atas).
+                    .graphicsLayer { scaleX = 1.08f; scaleY = 1.08f }
                     .blur(wallpaperBlur),
             )
         }
@@ -697,6 +704,7 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 alpha = if (custom != null) 0.50f else 0.40f,
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer { scaleX = 1.08f; scaleY = 1.08f }
                     .blur(wallpaperBlur * 0.5f),
             )
         }

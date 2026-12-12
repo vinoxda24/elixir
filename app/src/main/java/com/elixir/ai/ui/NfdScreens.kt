@@ -266,9 +266,7 @@ fun NfdHome(
                 },
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
+                modifier = Modifier.fillMaxSize()
             ) {
                 ElixirTopBar(
                     selectedTab = selectedTab,
@@ -543,23 +541,37 @@ private fun ElixirTopBar(
     val p = NfdColors
     val lab = LocalGlassLab.current
     val isChat = selectedTab == NfdTab.AKUN
-    Row(
+    // v0.2.3 (kotak merah Bos): latar bilah judul dulu hanya
+    // menutup baris ELIXIR AI di BAWAH status bar, gradasi
+    // Progresif alpha 0,65 — status bar + bar kelihatan strip
+    // hitam pekat terpisah dari latar ter-blur di bawahnya.
+    // Kini latar bilah menutup status bar + bar sekaligus
+    // (statusBarsPadding di dalam), Progresif lebih tipis dan
+    // memudar bertahap, jadi menyambung dengan latar blur.
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             // Jenis latar bilah judul (Salt): Mask = bilah kaca
             // blur rata; Progresif = gradasi gelap memudar ke
-            // bawah; Tidak ada = transparan.
+            // bawah; Tidak ada = transparan (latar tembus).
             .then(
                 when (lab.titleBarBg) {
                     1 -> Modifier.nfdGlass(RoundedCornerShape(0.dp), p.glass)
                     2 -> Modifier.background(
                         Brush.verticalGradient(
-                            listOf(p.bgEnd.copy(alpha = 0.65f), Color.Transparent),
+                            0f to p.bgEnd.copy(alpha = 0.38f),
+                            0.65f to p.bgEnd.copy(alpha = 0.18f),
+                            1f to Color.Transparent,
                         ),
                     )
                     else -> Modifier
                 }
-            )
+            ),
+    ) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
             .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -657,6 +669,7 @@ private fun ElixirTopBar(
                 )
             }
         }
+    }
     }
 }
 
