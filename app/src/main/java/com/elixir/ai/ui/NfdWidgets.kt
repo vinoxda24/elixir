@@ -446,7 +446,12 @@ fun MessageBubble(
                 when {
                     highlighted -> Modifier.border(2.dp, p.gold, shape)
                     !me -> Modifier.border(1.dp, p.edgeSoft, shape)
-                    else -> Modifier
+                    // v0.3.0 (Bos: "Yg sekarang kasih Border
+                    // ditebelin ajah biar lebih keliatan"): border
+                    // bubble sendiri ditebalkan 2,5dp warna ink
+                    // tema supaya jelas kelihatan. Warna teks dan
+                    // background tidak diubah.
+                    else -> Modifier.border(2.5.dp, meText.copy(alpha = 0.85f), shape)
                 }
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
