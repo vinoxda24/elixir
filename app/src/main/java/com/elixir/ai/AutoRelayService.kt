@@ -374,7 +374,7 @@ class AutoRelayService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_elixir)
             .setContentTitle(if (isRelay) "Rotasi • $groupName" else "Mode Otomatis • $groupName")
             .setContentText(
                 if (isRelay) "Rotasi berjalan • $maxTurns putaran • akun anggota saling membalas"

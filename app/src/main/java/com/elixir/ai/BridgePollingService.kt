@@ -713,7 +713,7 @@ class BridgePollingService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_elixir)
             .setContentTitle("Elixir • Chat grup")
             .setContentText("Menunggu chat Bridge baru")
             .setOngoing(true)

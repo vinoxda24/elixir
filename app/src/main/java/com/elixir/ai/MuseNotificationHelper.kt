@@ -182,7 +182,7 @@ object MuseNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_elixir)
             .setContentTitle("Broadcast • $sender")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -209,7 +209,7 @@ object MuseNotificationHelper {
         val pendingIntent = buildAccountPendingIntent(context, accountId, requestCodeOffset = 100)
 
         val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_elixir)
             .setContentTitle("$accountLabel • Pesan Baru")
             .setContentText(contentText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
@@ -316,7 +316,7 @@ object MuseNotificationHelper {
 
         val lastSender = history.lastOrNull()?.sender
         val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_elixir)
             .apply {
                 if (lastSender != null) {
                     setLargeIcon(
@@ -386,7 +386,7 @@ object MuseNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_MENTIONS)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_elixir)
             .setContentTitle("$sender men-tag kamu • $groupName")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -423,7 +423,7 @@ object MuseNotificationHelper {
         val pendingIntent = buildAccountPendingIntent(context, accountId, requestCodeOffset = 200)
 
         val notification = NotificationCompat.Builder(context, CHANNEL_APPROVALS)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_elixir)
             .setContentTitle("$accountLabel • Approval Dibutuhkan")
             .setContentText(contentText)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
