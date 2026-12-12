@@ -65,16 +65,35 @@ object BridgeSettingsStore {
     }
 
     /** v1.9.182: cursor backend realtime (tabel messages), terpisah
-     *  dari cursor Bridge karena ruang id-nya beda. */
-    fun realtimeCursor(context: Context, groupId: String): Long =
+     *  dari cursor Bridge karena ruang id-nya beda. v0.3.13: cursor
+     *  Cloudflare terpisah lagi (rt_cursor_cf_*) karena id relay
+     *  per room mulai 1 dan tidak boleh bentrok id Supabase;
+     *  cursor Supabase lama tidak diubah/dihapus. */
+    fun realtimeCursor(
+        context: Context,
+        groupId: String,
+        backend: String = RealtimeBackend.SUPABASE
+    ): Long =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getLong("rt_cursor_$groupId", 0L)
+            .getLong(realtimeCursorKey(groupId, backend), 0L)
 
-    fun saveRealtimeCursor(context: Context, groupId: String, cursor: Long) {
+    fun saveRealtimeCursor(
+        context: Context,
+        groupId: String,
+        cursor: Long,
+        backend: String = RealtimeBackend.SUPABASE
+    ) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putLong("rt_cursor_$groupId", cursor)
+            .putLong(realtimeCursorKey(groupId, backend), cursor)
             .apply()
     }
+
+    private fun realtimeCursorKey(groupId: String, backend: String): String =
+        if (backend == RealtimeBackend.CLOUDFLARE) {
+            "rt_cursor_cf_$groupId"
+        } else {
+            "rt_cursor_$groupId"
+        }
 }
 
 /** Satu kunci untuk polling service + kirim/sync dari Activity. */

@@ -1357,7 +1357,11 @@ class MainActivity : ComponentActivity() {
         if (markerText.isNullOrBlank()) return
         TeamStore.sendMarker(this, markerText)
         val fresh = groups.firstOrNull { it.id == group.id } ?: group
-        if (fresh.transportMode == "realtime" && BridgeSettingsStore.load(this).isConfigured) {
+        val bridgeSettings = BridgeSettingsStore.load(this)
+        val realtimeReady = bridgeSettings.isConfigured ||
+            (RealtimeBackend.cloudflare(this) != null &&
+                bridgeSettings.memberName.isNotBlank())
+        if (fresh.transportMode == "realtime" && realtimeReady) {
             sendRealtimeMessage(fresh, markerText)
         }
     }
@@ -1385,7 +1389,18 @@ class MainActivity : ComponentActivity() {
         attachments: List<GroupAttachment> = emptyList()
     ) {
         val settings = BridgeSettingsStore.load(this)
-        if (!settings.isConfigured) {
+        // v0.3.13: backend Cloudflare dipilih di Pengaturan cukup
+        // URL Worker + nama anggota, Supabase tidak wajib lengkap.
+        val cf = RealtimeBackend.cloudflare(this)
+        if (cf != null) {
+            if (settings.memberName.isBlank()) {
+                appendGroupMessage(
+                    group, "Sistem",
+                    "SKY Cloudflare belum lengkap. Isi nama anggota di Pengaturan > Server Muse Talk > Supabase, dan URL Worker + token di tab Cloudflare."
+                )
+                return
+            }
+        } else if (!settings.isConfigured) {
             appendGroupMessage(
                 group, "Sistem",
                 "SKY belum diatur. Isi Supabase URL, kunci anon, nama anggota, dan token di Pengaturan global."
@@ -1417,12 +1432,23 @@ class MainActivity : ComponentActivity() {
                         JSONArray().apply { uploaded.forEach { put(it) } }
                     )
                 }
-                MuseRealtimeClient.post(
-                    settings, text, attachmentJson,
-                    MuseRealtimeClient.roomForGroup(group.name)
-                )
+                if (cf != null) {
+                    CloudflareRelayClient.post(
+                        cf, settings.memberName, text, attachmentJson,
+                        MuseRealtimeClient.roomForGroup(group.name)
+                    )
+                } else {
+                    MuseRealtimeClient.post(
+                        settings, text, attachmentJson,
+                        MuseRealtimeClient.roomForGroup(group.name)
+                    )
+                }
             }.onSuccess {
-                RelayLog.add("REALTIME", "pesan terkirim ke backend realtime")
+                RelayLog.add(
+                    "REALTIME",
+                    "pesan terkirim ke backend " +
+                        if (cf != null) "cloudflare" else "supabase"
+                )
                 BridgePollingService.startIfNeeded(this@MainActivity)
             }.onFailure { error ->
                 RelayLog.add(

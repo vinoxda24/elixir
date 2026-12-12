@@ -47,6 +47,9 @@ class BridgePollingService : Service() {
     private var realtimeJob: Job? = null
     @Volatile
     private var realtimeSocket: MuseRealtimeSocket? = null
+    // v0.3.13: relay Cloudflare satu socket per room grup realtime.
+    @Volatile
+    private var cloudflareSockets: List<CloudflareRelaySocket> = emptyList()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -106,6 +109,8 @@ class BridgePollingService : Service() {
         realtimeJob?.cancel()
         realtimeSocket?.close()
         realtimeSocket = null
+        cloudflareSockets.forEach { it.close() }
+        cloudflareSockets = emptyList()
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -115,7 +120,13 @@ class BridgePollingService : Service() {
         val settings = BridgeSettingsStore.load(this)
         val groupRepository = GroupRepository(this)
         val realBridgeGroups = groupRepository.loadGroups().filter { it.transportMode == "bridge" }
-        if (!settings.isConfigured) return false
+        if (!settings.isConfigured) {
+            // v0.3.13: mode Cloudflare murni (Supabase belum lengkap)
+            // service tetap hidup untuk loop realtime; polling Bridge
+            // dilewati, bukan stopSelf yang membunuh realtime juga.
+            return RealtimeBackend.cloudflare(this) != null &&
+                settings.memberName.isNotBlank()
+        }
         // v1.9.173: tanpa grup Bridge pun polling tetap jalan untuk
         // pesan pribadi [pribadi:bos] dari anggota.
         val bridgeGroups = realBridgeGroups.ifEmpty {
@@ -341,121 +352,170 @@ class BridgePollingService : Service() {
      */
     private suspend fun realtimeCycle() {
         val settings = BridgeSettingsStore.load(this)
-        if (!settings.isConfigured) return
+        // v0.3.13: backend dipilih Pengaturan > Server Muse Talk.
+        // Cloudflare terpilih + URL terisi = relay Cloudflare, cukup
+        // cf_url + nama anggota (Supabase tidak wajib lengkap).
+        // Selain itu Supabase persis seperti sebelumnya.
+        val cf = RealtimeBackend.cloudflare(this)
+        val backend = if (cf != null) {
+            RealtimeBackend.CLOUDFLARE
+        } else {
+            RealtimeBackend.SUPABASE
+        }
+        if (cf != null) {
+            if (settings.memberName.isBlank()) return
+        } else if (!settings.isConfigured) {
+            return
+        }
         val groupRepository = GroupRepository(this)
         val realtimeGroups = groupRepository.loadGroups()
             .filter { it.transportMode == "realtime" && it.privateAccountId == null }
         if (realtimeGroups.isEmpty()) return
 
-        // Impor pertama per grup (cursor 0): riwayat terakhir tanpa
-        // notifikasi, seperti impor pertama Bridge.
-        val initialGroups = realtimeGroups.filter {
-            BridgeSettingsStore.realtimeCursor(this, it.id) == 0L
-        }
-        initialGroups.forEach { group ->
-            val latest = runCatching {
+        fun cursorOf(group: LocalGroup): Long =
+            BridgeSettingsStore.realtimeCursor(this, group.id, backend)
+
+        suspend fun fetchLatestOf(group: LocalGroup): List<RealtimeRow> =
+            if (cf != null) {
+                CloudflareRelayClient.fetchLatest(
+                    cf, room = MuseRealtimeClient.roomForGroup(group.name)
+                )
+            } else {
                 MuseRealtimeClient.fetchLatest(
                     settings, room = MuseRealtimeClient.roomForGroup(group.name)
                 )
-            }.onFailure { error ->
-                RelayLog.add(
-                    "REALTIME",
-                    "impor pertama gagal: ${error.message ?: error.javaClass.simpleName}"
+            }
+
+        suspend fun fetchAfterOf(group: LocalGroup): List<RealtimeRow> =
+            if (cf != null) {
+                CloudflareRelayClient.fetchAfter(
+                    cf, cursorOf(group),
+                    MuseRealtimeClient.roomForGroup(group.name)
                 )
-            }.getOrNull()
+            } else {
+                MuseRealtimeClient.fetchAfter(
+                    settings, cursorOf(group),
+                    MuseRealtimeClient.roomForGroup(group.name)
+                )
+            }
+
+        // Impor pertama per grup (cursor 0): riwayat terakhir tanpa
+        // notifikasi, seperti impor pertama Bridge.
+        val initialGroups = realtimeGroups.filter { cursorOf(it) == 0L }
+        initialGroups.forEach { group ->
+            val latest = runCatching { fetchLatestOf(group) }
+                .onFailure { error ->
+                    RelayLog.add(
+                        "REALTIME",
+                        "impor pertama $backend gagal: " +
+                            (error.message ?: error.javaClass.simpleName)
+                    )
+                }.getOrNull()
             if (!latest.isNullOrEmpty()) {
                 processRealtimeRows(
                     rows = latest,
                     groups = listOf(group),
                     settings = settings,
-                    initialGroupIds = setOf(group.id)
+                    initialGroupIds = setOf(group.id),
+                    backend = backend
                 )
             }
         }
         // Catch-up grup yang sudah punya cursor.
         val existingGroups = realtimeGroups - initialGroups.toSet()
         existingGroups.forEach { group ->
-            val rows = runCatching {
-                MuseRealtimeClient.fetchAfter(
-                    settings,
-                    BridgeSettingsStore.realtimeCursor(this, group.id),
-                    MuseRealtimeClient.roomForGroup(group.name)
-                )
-            }.getOrNull()
+            val rows = runCatching { fetchAfterOf(group) }.getOrNull()
             if (!rows.isNullOrEmpty()) {
-                processRealtimeRows(rows, listOf(group), settings, emptySet())
+                processRealtimeRows(rows, listOf(group), settings, emptySet(), backend)
             }
         }
 
         val disconnected = CompletableDeferred<String>()
-        val socket = MuseRealtimeSocket(
-            settings = settings,
-            onRow = { row ->
-                serviceScope.launch {
-                    runCatching {
-                        val groupsNow = GroupRepository(this@BridgePollingService)
-                            .loadGroups()
-                            .filter {
-                                it.transportMode == "realtime" &&
-                                    it.privateAccountId == null
-                            }
-                        if (groupsNow.isNotEmpty()) {
-                            processRealtimeRows(
-                                listOf(row), groupsNow, settings, emptySet()
-                            )
+        fun onRow(row: RealtimeRow) {
+            serviceScope.launch {
+                runCatching {
+                    val groupsNow = GroupRepository(this@BridgePollingService)
+                        .loadGroups()
+                        .filter {
+                            it.transportMode == "realtime" &&
+                                it.privateAccountId == null
                         }
-                    }.onFailure { error ->
-                        RelayLog.add(
-                            "REALTIME",
-                            "proses pesan gagal: ${error.message ?: error.javaClass.simpleName}"
+                    if (groupsNow.isNotEmpty()) {
+                        processRealtimeRows(
+                            listOf(row), groupsNow, settings, emptySet(), backend
                         )
                     }
+                }.onFailure { error ->
+                    RelayLog.add(
+                        "REALTIME",
+                        "proses pesan $backend gagal: " +
+                            (error.message ?: error.javaClass.simpleName)
+                    )
                 }
-            },
-            onDisconnected = { reason ->
-                if (!disconnected.isCompleted) disconnected.complete(reason)
             }
-        )
-        realtimeSocket = socket
-        RelayLog.add("REALTIME", "menyambung WebSocket Supabase Realtime")
-        socket.connect()
+        }
+        fun onDisconnected(reason: String) {
+            if (!disconnected.isCompleted) disconnected.complete(reason)
+        }
+
+        // Supabase: satu socket Phoenix semua room. Cloudflare:
+        // satu socket per room grup realtime unik (DO per room);
+        // satu putus -> semua ditutup, fallback poll, reconnect.
+        var supabaseSocket: MuseRealtimeSocket? = null
+        var cfSockets: List<CloudflareRelaySocket> = emptyList()
+        if (cf != null) {
+            val rooms = realtimeGroups
+                .map { MuseRealtimeClient.roomForGroup(it.name) }
+                .distinct()
+            cfSockets = rooms.map { room ->
+                CloudflareRelaySocket(cf, room, ::onRow, ::onDisconnected)
+            }
+            cloudflareSockets = cfSockets
+            RelayLog.add(
+                "REALTIME",
+                "menyambung WebSocket Cloudflare relay (${rooms.size} room)"
+            )
+            cfSockets.forEach { it.connect() }
+        } else {
+            val socket = MuseRealtimeSocket(settings, ::onRow, ::onDisconnected)
+            supabaseSocket = socket
+            realtimeSocket = socket
+            RelayLog.add("REALTIME", "menyambung WebSocket Supabase Realtime")
+            socket.connect()
+        }
         try {
-            // Heartbeat Phoenix tiap 25 detik selama tersambung.
+            // Heartbeat tiap 25 detik selama tersambung.
             while (!disconnected.isCompleted) {
                 val reason = kotlinx.coroutines.withTimeoutOrNull(25_000L) {
                     disconnected.await()
                 }
                 if (reason != null) {
-                    RelayLog.add("REALTIME", "WebSocket putus: $reason")
+                    RelayLog.add("REALTIME", "WebSocket $backend putus: $reason")
                     break
                 }
-                if (!socket.heartbeat()) {
-                    RelayLog.add("REALTIME", "heartbeat gagal, reconnect")
+                val heartbeatOk = supabaseSocket?.heartbeat()
+                    ?: cfSockets.all { it.heartbeat() }
+                if (!heartbeatOk) {
+                    RelayLog.add("REALTIME", "heartbeat $backend gagal, reconnect")
                     break
                 }
             }
         } finally {
-            socket.close()
-            if (realtimeSocket === socket) realtimeSocket = null
+            supabaseSocket?.close()
+            if (realtimeSocket === supabaseSocket) realtimeSocket = null
+            cfSockets.forEach { it.close() }
+            if (cloudflareSockets === cfSockets) cloudflareSockets = emptyList()
         }
 
         // Fallback poll ringan sekali sebelum reconnect (loop luar
         // memberi jeda REALTIME_RETRY_MS).
         val groupsNow = groupRepository.loadGroups()
             .filter { it.transportMode == "realtime" && it.privateAccountId == null }
-        val cursored = groupsNow.filter {
-            BridgeSettingsStore.realtimeCursor(this, it.id) > 0L
-        }
+        val cursored = groupsNow.filter { cursorOf(it) > 0L }
         cursored.forEach { group ->
-            val rows = runCatching {
-                MuseRealtimeClient.fetchAfter(
-                    settings,
-                    BridgeSettingsStore.realtimeCursor(this, group.id),
-                    MuseRealtimeClient.roomForGroup(group.name)
-                )
-            }.getOrNull()
+            val rows = runCatching { fetchAfterOf(group) }.getOrNull()
             if (!rows.isNullOrEmpty()) {
-                processRealtimeRows(rows, listOf(group), settings, emptySet())
+                processRealtimeRows(rows, listOf(group), settings, emptySet(), backend)
             }
         }
     }
@@ -471,7 +531,8 @@ class BridgePollingService : Service() {
         rows: List<RealtimeRow>,
         groups: List<LocalGroup>,
         settings: BridgeSettings,
-        initialGroupIds: Set<String>
+        initialGroupIds: Set<String>,
+        backend: String = RealtimeBackend.SUPABASE
     ) {
         if (rows.isEmpty() || groups.isEmpty()) return
         val groupRepository = GroupRepository(this)
@@ -484,7 +545,7 @@ class BridgePollingService : Service() {
         var anyVisible = false
         BridgeSyncLock.mutex.withLock {
             val cursors = groups.associate {
-                it.id to BridgeSettingsStore.realtimeCursor(this, it.id)
+                it.id to BridgeSettingsStore.realtimeCursor(this, it.id, backend)
             }
             var allMessages: MutableList<LocalGroupMessage>? = null
             var messageIds: MutableSet<String>? = null
@@ -526,11 +587,14 @@ class BridgePollingService : Service() {
                     return@forEach
                 }
                 // Pesan pribadi untuk Bos: ke ruang Chat pribadi pengirim.
-                // Id digeser supaya tidak bentrok id pesan Bridge lama.
+                // Id digeser supaya tidak bentrok id pesan Bridge lama;
+                // Cloudflare digeser dua kali supaya tidak bentrok
+                // baris pribadi Supabase dengan id room yang sama.
                 val privatePair = PrivateBridge.toLocalMessage(
                     this,
                     BridgeIncomingMessage(
-                        id = row.id + PRIVATE_ID_OFFSET,
+                        id = row.id + PRIVATE_ID_OFFSET *
+                            if (backend == RealtimeBackend.CLOUDFLARE) 2 else 1,
                         from = row.sender,
                         text = row.text,
                         attachmentUri = row.attachments.firstOrNull()?.uri,
@@ -572,7 +636,13 @@ class BridgePollingService : Service() {
 
                 matchingGroups.forEach { group ->
                     if (row.id <= (cursors[group.id] ?: 0L)) return@forEach
-                    val localId = "rt_msg_${group.id}_${row.id}"
+                    // Id lokal per backend: id Cloudflare per room
+                    // mulai 1, tidak boleh tertelan dedupe Supabase.
+                    val localId = if (backend == RealtimeBackend.CLOUDFLARE) {
+                        "rt_cf_msg_${group.id}_${row.id}"
+                    } else {
+                        "rt_msg_${group.id}_${row.id}"
+                    }
                     val list = messages()
                     val idSet = ids()
                     if (localId in idSet) return@forEach
@@ -642,7 +712,9 @@ class BridgePollingService : Service() {
                     ?: return@forEach
                 val cursor = cursors[group.id] ?: 0L
                 if (maxRowId > cursor) {
-                    BridgeSettingsStore.saveRealtimeCursor(this, group.id, maxRowId)
+                    BridgeSettingsStore.saveRealtimeCursor(
+                        this, group.id, maxRowId, backend
+                    )
                 }
             }
             if (anyVisible) {
@@ -748,7 +820,10 @@ class BridgePollingService : Service() {
             val settings = runCatching { BridgeSettingsStore.load(context) }.getOrNull() ?: return
             // v1.9.173: cukup Bridge terkonfigurasi — pesan pribadi
             // anggota harus tetap masuk walau tidak ada grup Bridge.
-            if (!settings.isConfigured) return
+            // v0.3.13: mode Cloudflare cukup URL Worker + nama anggota.
+            val cloudflareReady = RealtimeBackend.cloudflare(context) != null &&
+                settings.memberName.isNotBlank()
+            if (!settings.isConfigured && !cloudflareReady) return
             runCatching {
                 ContextCompat.startForegroundService(
                     context,
