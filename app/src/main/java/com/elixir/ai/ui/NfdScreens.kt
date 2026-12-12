@@ -834,11 +834,36 @@ private fun PengaturanPage(
     val p = NfdColors
     val context = LocalContext.current
     val lab = GlassLabState.current
-    var serverName by remember { mutableStateOf("") }
-    var serverType by remember { mutableStateOf("Telegram") }
-    var chatId by remember { mutableStateOf("") }
-    var botToken by remember { mutableStateOf("") }
+    // v0.3.6 (Bos): Server Muse Talk menyambung beneran —
+    // Supabase disimpan ke BridgeSettingsStore (dipakai koneksi
+    // realtime/Bridge), Cloudflare & Telegram disimpan di prefs
+    // elixir_server; Simpan = simpan + tes koneksi sungguhan.
+    val bridgeInit = remember { com.elixir.ai.BridgeSettingsStore.load(context) }
+    val serverPrefs = remember {
+        context.getSharedPreferences("elixir_server", android.content.Context.MODE_PRIVATE)
+    }
+    var serverName by remember { mutableStateOf(serverPrefs.getString("name", "") ?: "") }
+    var serverType by remember {
+        mutableStateOf(
+            serverPrefs.getString("type", null)
+                ?: if (bridgeInit.isConfigured) "Supabase" else "Telegram"
+        )
+    }
+    var supaUrl by remember { mutableStateOf(bridgeInit.supabaseUrl) }
+    var supaAnon by remember { mutableStateOf(bridgeInit.anonKey) }
+    var supaMember by remember { mutableStateOf(bridgeInit.memberName) }
+    var supaToken by remember { mutableStateOf(bridgeInit.token) }
+    var cfUrl by remember { mutableStateOf(serverPrefs.getString("cf_url", "") ?: "") }
+    var cfToken by remember { mutableStateOf(serverPrefs.getString("cf_token", "") ?: "") }
+    var chatId by remember { mutableStateOf(serverPrefs.getString("tg_chat", "") ?: "") }
+    var botToken by remember { mutableStateOf(serverPrefs.getString("tg_token", "") ?: "") }
     var tokenVisible by remember { mutableStateOf(false) }
+    var serverStatus by remember {
+        mutableStateOf(
+            if (bridgeInit.isConfigured) "Terhubung · Supabase" else "Belum diatur"
+        )
+    }
+    var serverBusy by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -984,7 +1009,7 @@ private fun PengaturanPage(
                     fontSize = 15.2.sp, color = p.ink,
                 )
                 Text(
-                    text = "Belum diatur · $serverType",
+                    text = "$serverStatus · $serverType",
                     fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -1016,7 +1041,21 @@ private fun PengaturanPage(
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 ServerField(label = "Nama", value = serverName, onChange = { serverName = it })
-                if (serverType == "Telegram") {
+                if (serverType == "Supabase") {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ServerField(label = "URL Supabase", value = supaUrl, onChange = { supaUrl = it })
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ServerField(label = "Kunci anon", value = supaAnon, onChange = { supaAnon = it }, password = !tokenVisible)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ServerField(label = "Nama anggota", value = supaMember, onChange = { supaMember = it })
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ServerField(label = "Token anggota", value = supaToken, onChange = { supaToken = it }, password = !tokenVisible)
+                } else if (serverType == "Cloudflare") {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ServerField(label = "URL Worker", value = cfUrl, onChange = { cfUrl = it })
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ServerField(label = "Token", value = cfToken, onChange = { cfToken = it }, password = !tokenVisible)
+                } else {
                     Spacer(modifier = Modifier.height(8.dp))
                     ServerField(
                         label = "Chat ID Grup (opsional)",
@@ -1027,23 +1066,6 @@ private fun PengaturanPage(
                         label = "Token Bot",
                         value = botToken, onChange = { botToken = it },
                         password = !tokenVisible,
-                        trailing = {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(CircleShape)
-                                    .clickable { tokenVisible = !tokenVisible },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = if (tokenVisible) Icons.Rounded.VisibilityOff
-                                    else Icons.Rounded.Visibility,
-                                    contentDescription = "Lihat token",
-                                    tint = p.inkSoft,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        },
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
@@ -1053,14 +1075,98 @@ private fun PengaturanPage(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 WideButton(
-                    text = "Simpan dan Hubungkan",
+                    text = if (serverBusy) "Menghubungkan…" else "Simpan dan Hubungkan",
                     primary = true,
                     onClick = {
-                        Toast.makeText(
-                            context,
-                            "Server $serverType belum dihubungkan dari halaman ini",
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                        if (serverBusy) return@WideButton
+                        serverBusy = true
+                        val type = serverType
+                        val name = serverName
+                        val sUrl = supaUrl; val sAnon = supaAnon
+                        val sMember = supaMember; val sToken = supaToken
+                        val cUrl = cfUrl; val cToken = cfToken
+                        val tChat = chatId; val tToken = botToken
+                        Thread {
+                            val result = runCatching {
+                                fun httpGet(url: String, headers: Map<String, String>): Int {
+                                    val conn = java.net.URL(url).openConnection()
+                                        as java.net.HttpURLConnection
+                                    conn.connectTimeout = 10000
+                                    conn.readTimeout = 10000
+                                    headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+                                    val code = conn.responseCode
+                                    conn.disconnect()
+                                    return code
+                                }
+                                when (type) {
+                                    "Supabase" -> {
+                                        require(sUrl.isNotBlank() && sAnon.isNotBlank() &&
+                                            sMember.isNotBlank() && sToken.isNotBlank()) {
+                                            "Isi URL, kunci anon, nama anggota, dan token"
+                                        }
+                                        com.elixir.ai.BridgeSettingsStore.save(
+                                            context,
+                                            com.elixir.ai.BridgeSettings(
+                                                supabaseUrl = sUrl, anonKey = sAnon,
+                                                memberName = sMember, token = sToken,
+                                            ),
+                                        )
+                                        val code = httpGet(
+                                            sUrl.trim().trimEnd('/') + "/rest/v1/",
+                                            mapOf("apikey" to sAnon.trim(),
+                                                "Authorization" to "Bearer " + sAnon.trim()),
+                                        )
+                                        require(code in 200..299) { "Supabase menjawab $code" }
+                                        "Terhubung · Supabase"
+                                    }
+                                    "Cloudflare" -> {
+                                        require(cUrl.isNotBlank()) { "Isi URL Worker" }
+                                        val code = httpGet(
+                                            cUrl.trim(),
+                                            if (cToken.isBlank()) emptyMap()
+                                            else mapOf("Authorization" to "Bearer " + cToken.trim()),
+                                        )
+                                        require(code != 401 && code != 403) {
+                                            "Cloudflare menolak token ($code)"
+                                        }
+                                        "Terhubung · Cloudflare"
+                                    }
+                                    else -> {
+                                        require(tToken.isNotBlank()) { "Isi Token Bot" }
+                                        val code = httpGet(
+                                            "https://api.telegram.org/bot" + tToken.trim() + "/getMe",
+                                            emptyMap(),
+                                        )
+                                        require(code in 200..299) {
+                                            "Telegram menolak token ($code)"
+                                        }
+                                        "Terhubung · Telegram"
+                                    }
+                                }
+                            }
+                            serverPrefs.edit()
+                                .putString("type", type)
+                                .putString("name", name)
+                                .putString("cf_url", cUrl)
+                                .putString("cf_token", cToken)
+                                .putString("tg_chat", tChat)
+                                .putString("tg_token", tToken)
+                                .apply()
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                serverBusy = false
+                                result.onSuccess { msg ->
+                                    serverStatus = msg
+                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                }.onFailure { e ->
+                                    serverStatus = "Gagal terhubung"
+                                    Toast.makeText(
+                                        context,
+                                        e.message ?: "Gagal terhubung",
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                }
+                            }
+                        }.start()
                     },
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1069,6 +1175,13 @@ private fun PengaturanPage(
                     primary = false,
                     onClick = {
                         serverName = ""; chatId = ""; botToken = ""
+                        supaUrl = ""; supaAnon = ""; supaMember = ""; supaToken = ""
+                        cfUrl = ""; cfToken = ""
+                        com.elixir.ai.BridgeSettingsStore.save(
+                            context, com.elixir.ai.BridgeSettings(),
+                        )
+                        serverPrefs.edit().clear().apply()
+                        serverStatus = "Belum diatur"
                     },
                 )
             }
@@ -2028,6 +2141,7 @@ private fun GrupPage(
     pageTitle: String = "Grup",
     initialFilter: String = "grup",
 ) {
+    val context = LocalContext.current
     val p = NfdColors
     val lab = LocalGlassLab.current
     var showCreate by remember { mutableStateOf(false) }
@@ -2086,6 +2200,10 @@ private fun GrupPage(
                 // pesan terakhir — pratinjau harus pesan terbaru.
                 lastMessage = groupMessages.filter { it.groupId == group.id }
                     .maxByOrNull { it.epochMs },
+                unreadCount = com.elixir.ai.GroupReadStore.unreadCount(
+                    context, group.id,
+                    groupMessages.filter { it.groupId == group.id },
+                ),
                 accounts = accounts,
                 relayRunning = relayRunningGroupId == group.id,
                 autoRunning = autoRunningGroupId == group.id,
@@ -2158,6 +2276,7 @@ private fun GrupPage(
 private fun GroupCard(
     group: LocalGroup,
     lastMessage: LocalGroupMessage?,
+    unreadCount: Int = 0,
     accounts: List<MuseAccount>,
     relayRunning: Boolean,
     autoRunning: Boolean = false,
@@ -2283,11 +2402,10 @@ private fun GroupCard(
             // Spek simulasi daftar Chat/Grup: kolom kanan jam +
             // badge belum-dibaca. Tanpa tombol opsi — menu kartu
             // hanya tekan lama (Buka/Edit/Hapus/Tambah).
-            val unread = if (group.privateAccountId != null) {
-                accounts.firstOrNull { it.id == group.privateAccountId }?.unreadCount ?: 0
-            } else {
-                members.sumOf { it.unreadCount }
-            }
+            // v0.3.6 (Bos): hitungan beneran per grup — pesan
+            // grup ini sesudah terakhir dibuka, bukan perkiraan
+            // unread akun anggota.
+            val unread = unreadCount
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(6.dp),

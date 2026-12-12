@@ -603,6 +603,13 @@ fun NfdGroupChat(
     // dibuka lewat ikon gerigi di header (sejajar avatar grup),
     // ketuk lagi untuk tutup. Pesan dapat ruang layar utama.
     var controlsOpen by remember { mutableStateOf(false) }
+    // v0.3.6 (Bos): grup dibuka = pesan sampai terbaru dianggap
+    // dibaca, badge daftar grup ikut turun.
+    LaunchedEffect(group.id, messages.maxOfOrNull { it.epochMs } ?: 0L) {
+        com.elixir.ai.GroupReadStore.markRead(
+            context, group.id, messages.maxOfOrNull { it.epochMs } ?: 0L,
+        )
+    }
     // v0.3.6 (Bos): panel tugas ala Muse Multi dari titik header.
     var showTaskDialog by remember { mutableStateOf(false) }
     var taskMenuFor by remember { mutableStateOf<LocalGroupMessage?>(null) }

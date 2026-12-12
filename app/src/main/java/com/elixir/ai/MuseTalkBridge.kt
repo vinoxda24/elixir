@@ -416,3 +416,37 @@ object MuseTalkBridgeClient {
         return format.format(Date())
     }
 }
+
+/** v0.3.6 (Bos): badge belum-dibaca grup hitungan beneran —
+ *  epoch pesan terakhir yang sudah dilihat per grup. Pertama
+ *  kali grup muncul di daftar, riwayat lama dianggap sudah
+ *  dibaca (tidak membanjiri badge); pesan baru sesudah itu
+ *  terhitung sampai grup dibuka. */
+object GroupReadStore {
+    private const val PREFS = "elixir_group_read"
+
+    fun unreadCount(
+        context: Context,
+        groupId: String,
+        messages: List<com.elixir.ai.ui.LocalGroupMessage>,
+    ): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val key = "last_read_$groupId"
+        if (!prefs.contains(key)) {
+            val maxEpoch = messages.maxOfOrNull { it.epochMs } ?: 0L
+            prefs.edit().putLong(key, maxEpoch).apply()
+            return 0
+        }
+        val lastRead = prefs.getLong(key, 0L)
+        return messages.count { it.epochMs > lastRead && it.senderId != "user" }
+    }
+
+    fun markRead(context: Context, groupId: String, epochMs: Long) {
+        if (epochMs <= 0L) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val key = "last_read_$groupId"
+        if (epochMs > prefs.getLong(key, 0L)) {
+            prefs.edit().putLong(key, epochMs).apply()
+        }
+    }
+}

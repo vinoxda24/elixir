@@ -43,6 +43,16 @@ object BackupManager {
             prefsJson.put(name, entries)
         }
         root.put("prefs", prefsJson)
+        // v0.3.6 (Bos): gambar wallpaper ikut backup (base64).
+        val wallpaper = java.io.File(context.filesDir, "elixir_wallpaper.jpg")
+        if (wallpaper.exists()) {
+            root.put(
+                "wallpaperJpegBase64",
+                android.util.Base64.encodeToString(
+                    wallpaper.readBytes(), android.util.Base64.NO_WRAP,
+                ),
+            )
+        }
         context.contentResolver.openOutputStream(uri)?.use { out ->
             out.write(root.toString(2).toByteArray(Charsets.UTF_8))
         } ?: return false
@@ -78,6 +88,16 @@ object BackupManager {
                 }
             }
             editor.apply()
+        }
+        // v0.3.6 (Bos): wallpaper dari backup dipulihkan +
+        // langsung dimuat ulang tanpa restart app.
+        val wallpaperB64 = root.optString("wallpaperJpegBase64", "")
+        if (wallpaperB64.isNotBlank()) {
+            runCatching {
+                java.io.File(context.filesDir, "elixir_wallpaper.jpg")
+                    .writeBytes(android.util.Base64.decode(wallpaperB64, android.util.Base64.DEFAULT))
+                com.elixir.ai.ui.CustomWallpaper.reload(context)
+            }
         }
         true
     }.getOrDefault(false)

@@ -579,6 +579,12 @@ object CustomWallpaper {
             }.getOrDefault(false)
         }
 
+    /** v0.3.6: muat ulang sesudah restore backup. */
+    fun reload(context: Context) {
+        loaded = false
+        load(context)
+    }
+
     fun clear(context: Context) {
         runCatching { file(context).delete() }
         bitmap = null
