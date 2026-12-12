@@ -1,6 +1,7 @@
 package com.elixir.ai.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,9 +64,11 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontStyle
@@ -77,6 +80,7 @@ import androidx.compose.ui.unit.sp
 import android.os.Build
 import android.widget.Toast
 import com.elixir.ai.BridgeQuote
+import com.elixir.ai.R
 import com.elixir.ai.ProfilePhotoStore
 import com.elixir.ai.ProxyManager
 import java.text.SimpleDateFormat
@@ -488,19 +492,14 @@ private fun ElixirDrawer(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(
+            Image(
+                painter = painterResource(R.drawable.elixir_drawer_logo),
+                contentDescription = "Logo Elixir",
                 modifier = Modifier
                     .size(38.dp)
-                    .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(ElixirSpec.TealLight, ElixirSpec.Teal))),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "E",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp, color = Color(0xFF04241F),
-                )
-            }
+                    .clip(CircleShape),
+                contentScale = ContentScale.Crop,
+            )
             Column {
                 Text(
                     text = "ELIXIR",
