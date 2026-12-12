@@ -738,7 +738,7 @@ private fun PengaturanPage(
                 if (CustomWallpaper.bitmap != null) {
                     Spacer(modifier = Modifier.height(8.dp))
                     WideButton(
-                        text = "Hapus Gambar",
+                        text = "Hapus Gambar Saat Ini",
                         primary = false,
                         onClick = { CustomWallpaper.clear(context) },
                     )

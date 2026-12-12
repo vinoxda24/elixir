@@ -639,7 +639,11 @@ fun NfdBackground(modifier: Modifier = Modifier) {
         }
         // Radial spek simulasi (amber/teal/biru) — kontras nyata
         // di belakang kaca, bukan pelangi: tiga warna spek saja.
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // Bila gambar pilihan Bos terpasang, radial dilewati:
+        // latar = gambar itu sendiri ter-blur gelap halus warna
+        // aslinya (target visual Salt dari video Bos), tanpa
+        // cucian warna tambahan.
+        if (custom == null) BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val w = maxWidth
             val h = maxHeight
             Box(
@@ -661,13 +665,18 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                     .background(Brush.radialGradient(listOf(p.glow3, Color.Transparent))),
             )
         }
-        // Scrim gelap tipis — keterbacaan, tanpa menenggelamkan
-        // wallpaper (slider tetap mengatur, diskala 0.55 supaya
-        // nilai tersimpan 42% di HP Bos tidak jadi tembok gelap).
+        // Scrim gelap — keterbacaan. Gambar pilihan Bos digelapkan
+        // lebih dalam (hasil Salt: gambar ter-blur sangat gelap,
+        // samar warna aslinya); slider Scrim tetap mengatur.
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(p.bgEnd.copy(alpha = lab.scrimAlpha * 0.55f)),
+                .background(
+                    p.bgEnd.copy(
+                        alpha = if (custom != null) 0.40f + lab.scrimAlpha * 0.35f
+                        else lab.scrimAlpha * 0.55f,
+                    ),
+                ),
         )
         // Gema wallpaper di ATAS scrim bila bitmap berhasil
         // dimuat: pola Bos tetap hidup untuk di-blur kaca.
