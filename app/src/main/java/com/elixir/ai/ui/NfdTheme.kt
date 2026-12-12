@@ -1,16 +1,5 @@
 package com.elixir.ai.ui
 
-fun buzzLongPress(context: android.content.Context) {
-    try {
-        val v = if (android.os.Build.VERSION.SDK_INT >= 31) {
-            (context.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager).defaultVibrator
-        } else {
-            @Suppress("DEPRECATION") context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as android.os.Vibrator
-        }
-        v.vibrate(android.os.VibrationEffect.createOneShot(35, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
-    } catch (_: Exception) {}
-}
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,6 +55,18 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import kotlinx.coroutines.delay
+
+fun buzzLongPress(context: android.content.Context) {
+    try {
+        val v = if (android.os.Build.VERSION.SDK_INT >= 31) {
+            (context.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager).defaultVibrator
+        } else {
+            @Suppress("DEPRECATION") context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as android.os.Vibrator
+        }
+        v.vibrate(android.os.VibrationEffect.createOneShot(35, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+    } catch (_: Exception) {}
+}
+
 
 // ======================================================================
 // TEMA — Kaca Elegan (file desain Baru 6).
