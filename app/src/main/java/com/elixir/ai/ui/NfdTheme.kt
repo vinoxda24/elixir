@@ -702,11 +702,17 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 .fillMaxSize()
                 .background(
                     p.bgEnd.copy(
-                        // v0.2.2: penggelapan gambar pilihan
-                        // dipangkas (dulu 0.40+scrim*0.35 = 55%
-                        // hitam di default, gambar mati).
-                        alpha = if (custom != null) lab.scrimAlpha * 0.38f
-                        else lab.scrimAlpha * 0.45f,
+                        // v0.3.5 (Bos: slider mentok background
+                        // masih kurang gelap): rentang scrim
+                        // diperlebar — kurva kubik, default tetap
+                        // mirip lama tapi mentok 100% = 95% hitam,
+                        // jauh lebih gelap dari maks lama 38-45%.
+                        alpha = if (custom != null)
+                            lab.scrimAlpha * 0.38f +
+                                0.57f * lab.scrimAlpha * lab.scrimAlpha * lab.scrimAlpha
+                        else
+                            lab.scrimAlpha * 0.45f +
+                                0.50f * lab.scrimAlpha * lab.scrimAlpha * lab.scrimAlpha,
                     ),
                 ),
         )
@@ -718,7 +724,11 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 bitmap = echo.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = if (custom != null) 0.50f else 0.40f,
+                // v0.3.5: gema ikut meredup saat scrim naik —
+                // dulu tetap 50% di atas scrim, background tidak
+                // pernah bisa benar-benar gelap walau mentok.
+                alpha = (if (custom != null) 0.50f else 0.40f) *
+                    (1f - 0.92f * lab.scrimAlpha * lab.scrimAlpha),
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
