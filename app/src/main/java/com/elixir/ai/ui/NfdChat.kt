@@ -640,7 +640,7 @@ fun NfdGroupChat(
     var editMsg by remember { mutableStateOf<LocalGroupMessage?>(null) }
     var editText by remember { mutableStateOf("") }
     // v0.1.1: menu long-press ala Muse Multi (MessageActionMenu) —
-    // Balas (kutip + @pengirim), Salin, Pin, Pilih (multi-pilih),
+    // Balas (kutip saja), Salin, Pin, Pilih (multi-pilih),
     // Edit (pesan sendiri).
     var replyTarget by remember { mutableStateOf<LocalGroupMessage?>(null) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -1244,9 +1244,8 @@ fun NfdGroupChat(
                                     msg.senderId != "system" && !selectionMode
                                 ) {
                                     replyTarget = msg
-                                    if (msg.senderId != "user" && !input.startsWith("@")) {
-                                        input = "@${msg.senderLabel} $input"
-                                    }
+                                    // v0.3.6 (Bos): kutip tanpa
+                                    // mention otomatis.
                                 }
                                 swipeX = 0f
                             },
@@ -1848,10 +1847,9 @@ fun NfdGroupChat(
                                 }
                             } else {
                                 item(Icons.AutoMirrored.Rounded.Reply, "Balas") {
+                                    // v0.3.6 (Bos): Balas = kutip
+                                    // saja, tanpa @mention otomatis.
                                     replyTarget = msg
-                                    if (!input.startsWith("@")) {
-                                        input = "@${msg.senderLabel} $input"
-                                    }
                                     msgMenu = null
                                 }
                                 item(Icons.Rounded.ContentCopy, "Salin") {
