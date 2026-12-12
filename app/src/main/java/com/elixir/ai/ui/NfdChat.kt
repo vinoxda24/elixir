@@ -2673,12 +2673,13 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                     range = 0.30f..0.90f,
                     onChange = { GlassLabState.update(context, lab.copy(glassAlpha = it)) },
                 )
-                // v0.3.12 (Bos): rentang Blur latar 0..200%.
+                // v0.3.12 (Bos): tulisan tetap 0..100%, kekuatan
+                // efeknya yang dua kali lipat (lihat NfdTheme).
                 GlassLabSlider(
                     label = "Blur latar",
                     valueText = "${(lab.glowAlpha * 100).toInt()}%",
                     value = lab.glowAlpha,
-                    range = 0f..2f,
+                    range = 0f..1f,
                     onChange = { GlassLabState.update(context, lab.copy(glowAlpha = it)) },
                 )
                 // v0.1.6: blur wallpaper/background area bawah layar
