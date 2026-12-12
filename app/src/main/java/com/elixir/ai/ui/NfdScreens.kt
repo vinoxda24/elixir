@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1437,7 +1438,7 @@ private fun AgenPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(if (gridCols == 1) 8.dp else 10.dp),
     ) {
         // Toolbar tampilan: segmen kaca ikon grid saja (tanpa teks
         // ukuran — perintah Bos), terpilih teal terang.
@@ -1496,6 +1497,7 @@ private fun AgenPage(
                         onAvatarClick = {
                             accounts.firstOrNull { it.label == agent.accountLabel }?.let { onChangeAccountPhoto(it) }
                         },
+                        gridCols = gridCols,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -1623,6 +1625,7 @@ private fun AgentCard(
     onToggle: () -> Unit,
     onLongPress: () -> Unit,
     onAvatarClick: () -> Unit = {},
+    gridCols: Int = 2,
     modifier: Modifier = Modifier,
 ) {
     val p = NfdColors
@@ -1632,6 +1635,41 @@ private fun AgentCard(
             .combinedClickable(onClick = {}, onLongClick = onLongPress),
         shape = RoundedCornerShape(22.dp),
     ) {
+        if (gridCols == 1) {
+            // v0.3.11 (Bos): 1x1 ringkas ala kontak telepon.
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (mappedAccount != null) {
+                    AccountAvatar(account = mappedAccount, label = agent.name, size = 44.dp,
+                        ringColor = color, onClick = onAvatarClick, showRing = false)
+                } else {
+                    Box(modifier = Modifier.size(44.dp).clip(CircleShape).background(color)
+                        .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        Text(text = agent.name.take(2).uppercase(), fontFamily = NeueEinstellung,
+                            fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.White)
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = agent.name, fontFamily = NeueEinstellung,
+                        fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = p.ink,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(text = agent.role + " • " + agent.accountLabel.ifBlank { "—" } +
+                        " • " + if (agent.on) "Menyala" else "Mati",
+                        fontFamily = NeueEinstellung, fontSize = 12.5.sp,
+                        color = if (agent.on) p.inkSoft else p.warn,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Switch(checked = agent.on, onCheckedChange = { onToggle() },
+                    colors = SwitchDefaults.colors(checkedThumbColor = Color.White,
+                        checkedTrackColor = p.sage, uncheckedThumbColor = Color.White,
+                        uncheckedTrackColor = p.track, uncheckedBorderColor = p.edgeSoft))
+            }
+        } else {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Foto akun peta agen (ketuk = ganti foto akun itu);
@@ -1718,6 +1756,7 @@ private fun AgentCard(
                     ),
                 )
             }
+        }
         }
     }
 }
@@ -1816,7 +1855,7 @@ private fun AkunPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(if (gridCols == 1) 8.dp else 10.dp),
     ) {
         // Toolbar filter. v0.2.1: kolom "Cari akun…" yang langsung
         // terbuka DIBUANG (spek: ikon pencarian top bar dulu, klik
@@ -1913,6 +1952,41 @@ private fun AkunPage(
                         ),
                         shape = RoundedCornerShape(22.dp),
                     ) {
+                        if (gridCols == 1) {
+                            // v0.3.11 (Bos): 1x1 ringkas ala kontak;
+                            // status + kuota tetap sebaris teks kecil.
+                            Row(
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp)
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Box {
+                                    AccountAvatar(account = account, label = account.label,
+                                        size = 44.dp, ringColor = account.accentColor,
+                                        onClick = { onChangeAccountPhoto(account) }, showRing = false)
+                                    Box(modifier = Modifier.align(Alignment.BottomEnd)
+                                        .offset(x = 1.dp, y = 1.dp).size(12.dp).clip(CircleShape)
+                                        .background(when (status) {
+                                            "aktif" -> p.ok; "batas" -> p.warn
+                                            else -> p.inkSoft.copy(alpha = 0.5f) })
+                                        .border(2.5.dp, Color(0xFF101A21), CircleShape))
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(text = account.label, fontFamily = NeueEinstellung,
+                                        fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                                        color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(text = "Muse $plan • $status • Weekly " +
+                                        (account.usageQuota?.weeklyUsedPercent?.let { "$it%" } ?: "—") +
+                                        " • Additional " +
+                                        (account.usageQuota?.additionalUsedPercent?.let { "$it%" } ?: "—"),
+                                        fontFamily = NeueEinstellung, fontSize = 12.5.sp,
+                                        color = p.inkSoft, maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis)
+                                }
+                                StatusPill(status)
+                            }
+                        } else {
                         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 // Spek simulasi: avatar + titik online
@@ -1993,6 +2067,7 @@ private fun AkunPage(
                                     color = p.btnInk,
                                 )
                             }
+                        }
                         }
                     }
                 }
@@ -2168,8 +2243,15 @@ private fun GrupPage(
     // "+ Bertiga"/"+ Buat Grup"/FAB — buat grup tetap lewat
     // long-press kartu -> Tambah).
     var filter by remember(pageTitle) { mutableStateOf(initialFilter) } // pribadi | grup | semua
-    // v0.3.8 (Bos): opsi Tampilan grid di halaman Chat.
-    var gridCols by remember(pageTitle) { mutableStateOf(1) }
+    // v0.3.8/v0.3.11 (Bos): dock Tampilan grid 1/2/3 di Chat DAN
+    // Grup, pilihan persisten prefs sendiri-sendiri.
+    val tampilanPrefs = remember {
+        context.getSharedPreferences("elixir_tampilan", android.content.Context.MODE_PRIVATE)
+    }
+    val gridKey = if (pageTitle == "Chat") "chat_grid_cols" else "grup_grid_cols"
+    var gridCols by remember(pageTitle) {
+        mutableStateOf(tampilanPrefs.getInt(gridKey, 1).coerceIn(1, 3))
+    }
     val pribadiCount = groups.count { it.privateAccountId != null }
     val grupCount = groups.count { it.privateAccountId == null }
     val visibleGroups = groups.filter {
@@ -2186,7 +2268,7 @@ private fun GrupPage(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(if (gridCols == 1) 8.dp else 14.dp),
     ) {
         // v0.3.1 (Bos): tab Chat isinya Chat pribadi + Semua chat;
         // tab Grup daftar grup saja tanpa pil filter.
@@ -2196,7 +2278,7 @@ private fun GrupPage(
                 GroupFilterPill(label = "Semua chat", count = groups.size, on = filter == "semua", onClick = { filter = "semua" })
             }
         }
-        if (pageTitle == "Chat") {
+        run {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2224,7 +2306,7 @@ private fun GrupPage(
                                     if (on) Modifier.background(p.btn.copy(alpha = 0.92f))
                                     else Modifier
                                 )
-                                .clickable { gridCols = cols },
+                                .clickable { gridCols = cols; tampilanPrefs.edit().putInt(gridKey, cols).apply() },
                             contentAlignment = Alignment.Center,
                         ) {
                             GridGlyph(
@@ -2445,12 +2527,14 @@ private fun GroupCard(
             }
         }
       } else {
+        // v0.3.11 (Bos): 1x1 ringkas ala kontak telepon.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .heightIn(min = 68.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Foto grup (ketuk = ganti foto grup, seperti Muse Multi);
             // belum ada foto = tumpukan avatar anggota.
@@ -2458,7 +2542,7 @@ private fun GroupCard(
                 AccountAvatar(
                     account = null,
                     label = group.name,
-                    size = 48.dp,
+                    size = 44.dp,
                     ringColor = p.gold2,
                     photoKey = "grup-${group.id}",
                     onClick = { onChangeGroupPhoto(group) },
@@ -2466,7 +2550,7 @@ private fun GroupCard(
                 )
             } else {
                 Box(modifier = Modifier.clickable { onChangeGroupPhoto(group) }) {
-                    MemberAvatarStack(members = members)
+                    MemberAvatarStack(members = members, compact = true)
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -2484,46 +2568,18 @@ private fun GroupCard(
                     Text(
                         text = group.name,
                         fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp, color = p.ink,
+                        fontSize = 15.sp, color = p.ink,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
                 }
                 Text(
-                    text = "$memberCount anggota",
-                    fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
+                    text = "$memberCount anggota • " + (lastMessage?.let {
+                        "${it.senderLabel}: ${BridgeQuote.displayText(it.text)}"
+                    } ?: "Belum ada pesan"),
+                    fontFamily = NeueEinstellung, fontSize = 12.5.sp, color = p.inkSoft,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = lastMessage?.let { "${it.senderLabel}: ${BridgeQuote.displayText(it.text)}" }
-                        ?: "Belum ada pesan",
-                    fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.ink,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        // v0.1.12: chip status grup ikut Glass Lab.
-                        .nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
-                        .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                        .padding(horizontal = 11.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        // Chip status ala daftar grup Muse Multi.
-                        text = when {
-                            relayRunning -> "Rotasi jalan"
-                            autoRunning -> "Otomatis jalan"
-                            group.transportMode == "bridge" -> "Bridge aktif"
-                            group.transportMode == "realtime" -> "SKY aktif"
-                            group.qaMode -> "Tanya Jawab"
-                            group.relayEnabled -> "Rotasi siap"
-                            else -> "Grup lokal"
-                        },
-                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp, color = p.ok,
-                    )
-                }
             }
             // Spek simulasi daftar Chat/Grup: kolom kanan jam +
             // badge belum-dibaca. Tanpa tombol opsi — menu kartu
@@ -2534,7 +2590,7 @@ private fun GroupCard(
             val unread = unreadCount
             Column(
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (lastTime.isNotEmpty()) {
                     Text(
@@ -2570,10 +2626,10 @@ private fun GroupCard(
 /** Tumpukan avatar anggota ala Muse Multi: maks 5 avatar tumpang
  *  tindih + "+N" bila lebih. */
 @Composable
-private fun MemberAvatarStack(members: List<MuseAccount>) {
+private fun MemberAvatarStack(members: List<MuseAccount>, compact: Boolean = false) {
     val p = NfdColors
-    val size = 32.dp
-    val step = 22.dp // jarak antar pusat avatar (tumpang tindih 10dp)
+    val size = if (compact) 26.dp else 32.dp
+    val step = if (compact) 18.dp else 22.dp // jarak antar pusat avatar
     val shown = members.take(5)
     val extra = members.size - shown.size
     Box(
