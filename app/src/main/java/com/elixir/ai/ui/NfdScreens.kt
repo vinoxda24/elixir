@@ -62,8 +62,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -441,13 +443,11 @@ private fun ElixirDrawer(
                     }
                 } else Modifier.background(Color(0xFF101921).copy(alpha = 0.72f))
             )
-            // v0.2.5: border panel ditipiskan 0.14 -> 0.06 —
-            // garis tepi panel tidak lagi kelihatan sebagai
-            // garis lurus, panel menyambung latar ter-blur.
-            .border(
-                1.dp, Color.White.copy(alpha = 0.06f),
-                RoundedCornerShape(ElixirSpec.DrawerRadius),
-            )
+            // v0.2.6 (Bos: "Garis atas masih keliatan"): border
+            // panel DIBUANG total — alpha 0,06 pun masih terbaca
+            // sebagai garis lurus di tepi atas/bawah panel di
+            // atas latar gelap. Panel menyambung latar ter-blur
+            // hanya lewat tint+blur-nya sendiri, seperti Salt.
             .padding(top = 16.dp, start = 8.dp, end = 8.dp, bottom = 14.dp),
     ) {
         // Head drawer: avatar + nama + sub.
@@ -484,12 +484,9 @@ private fun ElixirDrawer(
                 )
             }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(Color.White.copy(alpha = 0.09f)),
-        )
+        // v0.2.6: garis pemisah di bawah kepala drawer DIBUANG
+        // (garis horizontal kelihatan di area atas drawer;
+        // Salt tidak memakainya, grup menu sudah terpisah kartu).
         Spacer(modifier = Modifier.height(8.dp))
         // v0.2.3 (perbandingan Bos vs Salt): menu drawer dalam
         // kartu kaca berkelompok, ikon tiap menu berwarna dalam
@@ -609,26 +606,58 @@ private fun ElixirTopBar(
     // Kini latar bilah menutup status bar + bar sekaligus
     // (statusBarsPadding di dalam), Progresif lebih tipis dan
     // memudar bertahap, jadi menyambung dengan latar blur.
+    // v0.2.6 (Bos: "Garis atas masih keliatan"): latar bilah
+    // judul dulu berhenti persis di tepi bawah bar — gradasi
+    // Progresif/Mask berakhir keras di satu garis horizontal
+    // di atas latar ter-blur. Kini latar bilah diperpanjang
+    // 44dp ke bawah bar dan memudar bertahap sampai transparan,
+    // jadi tidak ada tepi/garis di mana pun; Mask tetap kaca
+    // blur di area bar, strip di bawahnya pudar tint-nya.
+    var barHeightPx by remember { mutableStateOf(0) }
+    val density = LocalDensity.current
+    val fadeDp = 44.dp
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            // Jenis latar bilah judul (Salt): Mask = bilah kaca
-            // blur rata; Progresif = gradasi gelap memudar ke
-            // bawah; Tidak ada = transparan (latar tembus).
-            .then(
-                when (lab.titleBarBg) {
-                    1 -> Modifier.nfdGlass(RoundedCornerShape(0.dp), p.glass)
-                    2 -> Modifier.background(
-                        Brush.verticalGradient(
-                            0f to p.bgEnd.copy(alpha = 0.38f),
-                            0.65f to p.bgEnd.copy(alpha = 0.18f),
-                            1f to Color.Transparent,
-                        ),
-                    )
-                    else -> Modifier
-                }
-            ),
+            .onSizeChanged { barHeightPx = it.height },
     ) {
+        if (lab.titleBarBg != 0 && barHeightPx > 0) {
+            val barDp = with(density) { barHeightPx.toDp() }
+            val totalDp = barDp + fadeDp
+            val barFrac = (barDp / totalDp).coerceIn(0f, 1f)
+            if (lab.titleBarBg == 1) {
+                // Mask: kaca blur rata setinggi bar saja.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(barDp)
+                        .nfdGlass(RoundedCornerShape(0.dp), p.glass),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(totalDp)
+                    .background(
+                        if (lab.titleBarBg == 2) {
+                            Brush.verticalGradient(
+                                0f to p.bgEnd.copy(alpha = 0.30f),
+                                barFrac * 0.65f to p.bgEnd.copy(alpha = 0.16f),
+                                barFrac to p.bgEnd.copy(alpha = 0.07f),
+                                1f to Color.Transparent,
+                            )
+                        } else {
+                            // Strip pudar Mask di bawah bar.
+                            val tint = lab.scaledGlassAlpha(p.glass)
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                barFrac to tint,
+                                1f to Color.Transparent,
+                            )
+                        },
+                    ),
+            )
+        }
     Row(
         modifier = Modifier
             .fillMaxWidth()

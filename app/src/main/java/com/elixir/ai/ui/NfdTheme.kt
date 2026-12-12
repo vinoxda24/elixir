@@ -633,7 +633,7 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                     .fillMaxSize()
                     // v0.2.3: skala 1,08 — tepi blur gambar tidak
                     // memudar ke hitam di tepi layar (strip atas).
-                    .graphicsLayer { scaleX = 1.08f; scaleY = 1.08f }
+                    .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
                     .blur(wallpaperBlur),
             )
         } else if (wallpaper != null) {
@@ -645,7 +645,7 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                     .fillMaxSize()
                     // v0.2.3: skala 1,08 — tepi blur gambar tidak
                     // memudar ke hitam di tepi layar (strip atas).
-                    .graphicsLayer { scaleX = 1.08f; scaleY = 1.08f }
+                    .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
                     .blur(wallpaperBlur),
             )
         }
@@ -704,7 +704,7 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 alpha = if (custom != null) 0.50f else 0.40f,
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { scaleX = 1.08f; scaleY = 1.08f }
+                    .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
                     .blur(wallpaperBlur * 0.5f),
             )
         }
