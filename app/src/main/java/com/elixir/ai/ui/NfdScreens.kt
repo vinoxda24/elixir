@@ -183,7 +183,11 @@ fun NfdHome(
     var chatQuery by remember { mutableStateOf("") }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val drawerWidthDp = minOf(screenWidthDp * ElixirSpec.DrawerWidthFraction, 184f)
+    // v0.2.5 (verdict Bos: "Keliatan garisnya?"): slot +10dp
+    // supaya panel drawer punya celah kanan 10dp dari batas
+    // konten — tepi panel tidak lagi segaris dengan tepi
+    // konten (garis vertikal kelihatan). Lebar isi panel sama.
+    val drawerWidthDp = minOf(screenWidthDp * ElixirSpec.DrawerWidthFraction, 184f) + 10f
     val progress by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (drawerOpen) 1f else 0f,
         animationSpec = androidx.compose.animation.core.tween(
@@ -369,11 +373,23 @@ fun NfdHome(
                 }
             }
             // Scrim konten saat drawer terbuka (ketuk = tutup).
+            // v0.2.5 (verdict Bos: "Keliatan garisnya?"): scrim
+            // rata dulu berhenti persis di tepi kiri konten =
+            // garis vertikal lurus full-height di batas
+            // drawer-konten. Kini gradasi memudar dari transparan
+            // di tepi kiri — batas menyambung mulus ke latar.
             if (progress > 0.01f) {
+                val scrim = Color(0xFF03070A).copy(alpha = 0.58f * 0.28f * progress)
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0xFF03070A).copy(alpha = 0.58f * 0.28f * progress))
+                        .background(
+                            Brush.horizontalGradient(
+                                0f to Color.Transparent,
+                                0.16f to scrim,
+                                1f to scrim,
+                            ),
+                        )
                         .clickable { drawerOpen = false },
                 )
             }
@@ -405,7 +421,11 @@ private fun ElixirDrawer(
             // Push tetap: slot selebar drawer mendorong isi,
             // panel di dalamnya menyisakan celah tepi.
             .statusBarsPadding()
-            .padding(start = 10.dp, top = 12.dp, bottom = 16.dp)
+            // v0.2.5: celah kanan 10dp juga (dulu 0 — tepi kanan
+            // panel rata persis di batas konten, border-nya jadi
+            // garis lurus kelihatan). Slot dilebarkan 10dp di
+            // pemanggil, lebar isi panel tidak berubah.
+            .padding(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 16.dp)
             .clip(RoundedCornerShape(ElixirSpec.DrawerRadius))
             // v0.2.1: drawer ikut blur beneran — sumber Haze kini
             // latar layar penuh di belakang drawer. Tint spek
@@ -421,8 +441,11 @@ private fun ElixirDrawer(
                     }
                 } else Modifier.background(Color(0xFF101921).copy(alpha = 0.72f))
             )
+            // v0.2.5: border panel ditipiskan 0.14 -> 0.06 —
+            // garis tepi panel tidak lagi kelihatan sebagai
+            // garis lurus, panel menyambung latar ter-blur.
             .border(
-                1.dp, Color.White.copy(alpha = 0.14f),
+                1.dp, Color.White.copy(alpha = 0.06f),
                 RoundedCornerShape(ElixirSpec.DrawerRadius),
             )
             .padding(top = 16.dp, start = 8.dp, end = 8.dp, bottom = 14.dp),
