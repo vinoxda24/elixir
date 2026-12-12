@@ -193,7 +193,7 @@ data class GlassLab(
     // ini dipakai ulang: "Blur latar" kini mengatur blur wallpaper
     // di belakang jendela (blurBehindRadius 0..300 px, lihat
     // NfdTheme) — digeser langsung kelihatan di seluruh app.
-    val glowAlpha: Float = 0.75f, // 0..1 — blur latar/wallpaper
+    val glowAlpha: Float = 0.75f, // 0..2 (0..200%) — blur latar/wallpaper
     val scrimAlpha: Float = 0.42f, // 0..1 — ketebalan scrim gelap
     // v0.1.6: rentang diperlebar 0..1 (dulu 0.30..0.85 — 100% tidak
     // pernah tercapai) + default dinaikkan 0.42 -> 0.60 supaya
@@ -268,7 +268,7 @@ object GlassLabStore {
         return GlassLab(
             blurDp = parts[0].coerceIn(0f, 40f),
             glassAlpha = parts[1].coerceIn(0.30f, 0.90f),
-            glowAlpha = parts[2].coerceIn(0f, 1f),
+            glowAlpha = parts[2].coerceIn(0f, 2f),
             scrimAlpha = parts[3].coerceIn(0f, 1f),
             // Simpanan lama (4 nilai) = default ikut perangkat.
             dynamicTheme = if (parts.size >= 5) parts[4] > 0.5f
