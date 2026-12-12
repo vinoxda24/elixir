@@ -2168,6 +2168,8 @@ private fun GrupPage(
     // "+ Bertiga"/"+ Buat Grup"/FAB — buat grup tetap lewat
     // long-press kartu -> Tambah).
     var filter by remember(pageTitle) { mutableStateOf(initialFilter) } // pribadi | grup | semua
+    // v0.3.8 (Bos): opsi Tampilan grid di halaman Chat.
+    var gridCols by remember(pageTitle) { mutableStateOf(1) }
     val pribadiCount = groups.count { it.privateAccountId != null }
     val grupCount = groups.count { it.privateAccountId == null }
     val visibleGroups = groups.filter {
@@ -2194,6 +2196,46 @@ private fun GrupPage(
                 GroupFilterPill(label = "Semua chat", count = groups.size, on = filter == "semua", onClick = { filter = "semua" })
             }
         }
+        if (pageTitle == "Chat") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Tampilan",
+                    fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color.White.copy(alpha = 0.07f))
+                        .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    listOf(1, 2, 3).forEach { cols ->
+                        val on = cols == gridCols
+                        Box(
+                            modifier = Modifier
+                                .size(width = 36.dp, height = 32.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .then(
+                                    if (on) Modifier.background(p.btn.copy(alpha = 0.92f))
+                                    else Modifier
+                                )
+                                .clickable { gridCols = cols },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            GridGlyph(
+                                cols = cols,
+                                tint = if (on) p.btnInk else p.inkSoft,
+                            )
+                        }
+                    }
+                }
+            }
+        }
         if (visibleGroups.isEmpty()) {
             Text(
                 text = when (filter) {
@@ -2205,8 +2247,11 @@ private fun GrupPage(
                 modifier = Modifier.padding(4.dp),
             )
         }
-        visibleGroups.forEach { group ->
+        visibleGroups.chunked(gridCols).forEach { rowGroups ->
+          Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            rowGroups.forEach { group ->
             GroupCard(
+                modifier = Modifier.weight(1f),
                 group = group,
                 // v0.1.1: urut kronologis dulu (epochMs) baru ambil
                 // pesan terakhir — pratinjau harus pesan terbaru.
@@ -2224,6 +2269,9 @@ private fun GrupPage(
                 onChangeGroupPhoto = onChangeGroupPhoto,
                 onOpenMenu = { menuGroup = group },
             )
+            }
+            repeat(gridCols - rowGroups.size) { Spacer(modifier = Modifier.weight(1f)) }
+          }
         }
         // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
         Spacer(modifier = Modifier.height(28.dp))
@@ -2286,6 +2334,7 @@ private fun GrupPage(
 
 @Composable
 private fun GroupCard(
+    modifier: Modifier = Modifier,
     group: LocalGroup,
     lastMessage: LocalGroupMessage?,
     unreadCount: Int = 0,
@@ -2325,7 +2374,7 @@ private fun GroupCard(
 
     GlassCard(
         // Ketuk kartu = buka chat di posisi pesan terakhir.
-        modifier = Modifier.combinedClickable(
+        modifier = modifier.combinedClickable(
             onClick = { onOpenGroupChat(group, lastMessage?.id) },
             onLongClick = onLongPress,
         ),
