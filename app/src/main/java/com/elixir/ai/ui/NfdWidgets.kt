@@ -191,6 +191,9 @@ fun NfdField(
                 fontSize = 14.sp, color = p.ink,
             ),
             modifier = Modifier.fillMaxWidth(),
+            // v0.3.6 (Bos): kursor bawaan hitam tidak kelihatan
+            // di composer gelap — ikut aksen Dynamic.
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(p.btn),
             decorationBox = { inner ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (leadingIcon != null) {
