@@ -174,6 +174,7 @@ fun AccountAvatar(
     shadowElevation: Dp = 0.dp
 ) {
     val context = LocalContext.current
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     // v1.9.177: baca revision state supaya avatar recompose begitu
     // marker [foto-profil] diterapkan, dan ambil foto tersimpan
     // langsung di sini (uriOverride dari parent bisa basi karena
@@ -208,7 +209,7 @@ fun AccountAvatar(
             .then(
                 if (onClick != null || onLongClick != null) Modifier.combinedClickable(
                     onClick = { onClick?.invoke() },
-                    onLongClick = { onLongClick?.invoke() }
+                    onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onLongClick?.invoke() }
                 ) else Modifier
             ),
         contentAlignment = Alignment.Center
