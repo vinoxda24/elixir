@@ -2268,6 +2268,7 @@ private fun GrupPage(
                 onLongPress = { menuGroup = group },
                 onChangeGroupPhoto = onChangeGroupPhoto,
                 onOpenMenu = { menuGroup = group },
+                gridCols = gridCols,
             )
             }
             repeat(gridCols - rowGroups.size) { Spacer(modifier = Modifier.weight(1f)) }
@@ -2345,6 +2346,7 @@ private fun GroupCard(
     onLongPress: () -> Unit = {},
     onChangeGroupPhoto: (LocalGroup) -> Unit = {},
     onOpenMenu: () -> Unit = {},
+    gridCols: Int = 1,
 ) {
     // v0.1.6: KARTU GRUP DIRAPIHKAN ala Muse Multi (screenshot
     // 19472_87_jkda.jpg + GroupsPage.kt GroupCard) — kartu ringkas:
@@ -2380,6 +2382,69 @@ private fun GroupCard(
         ),
         shape = RoundedCornerShape(20.dp),
     ) {
+      if (gridCols >= 2) {
+        // v0.3.9 (Bos): grid sempit 2/3 kolom — kartu ringkas
+        // vertikal: avatar atas, nama maks 2 baris, tanpa teks
+        // vertikal per huruf; chip mode disembunyikan di 3 kolom.
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            if (groupPhotoUri != null) {
+                AccountAvatar(account = null, label = group.name, size = if (gridCols >= 3) 42.dp else 48.dp,
+                    ringColor = p.gold2, photoKey = "grup-${group.id}",
+                    onClick = { onChangeGroupPhoto(group) }, showRing = false)
+            } else {
+                val first = members.firstOrNull()
+                AccountAvatar(account = first, label = first?.label ?: group.name,
+                    size = if (gridCols >= 3) 42.dp else 48.dp,
+                    ringColor = p.gold2, showRing = false)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                if (group.pinned) Icon(Icons.Rounded.PushPin, contentDescription = "Disematkan", tint = p.gold,
+                    modifier = Modifier.size(12.dp).padding(end = 2.dp))
+                Text(text = group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = if (gridCols >= 3) 13.sp else 14.5.sp, color = p.ink,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+            Text(text = "$memberCount anggota", fontFamily = NeueEinstellung,
+                fontSize = 11.sp, color = p.inkSoft, maxLines = 1, softWrap = false,
+                overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            Text(text = lastMessage?.let { "${it.senderLabel}: ${BridgeQuote.displayText(it.text)}" } ?: "Belum ada pesan",
+                fontFamily = NeueEinstellung, fontSize = 11.5.sp, color = p.ink,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            if (gridCols < 3) {
+                Box(modifier = Modifier.clip(RoundedCornerShape(999.dp))
+                    .nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 9.dp, vertical = 3.dp)) {
+                    Text(text = when {
+                            relayRunning -> "Rotasi jalan"
+                            autoRunning -> "Otomatis jalan"
+                            group.transportMode == "bridge" -> "Bridge aktif"
+                            group.transportMode == "realtime" -> "SKY aktif"
+                            group.qaMode -> "Tanya Jawab"
+                            group.relayEnabled -> "Rotasi siap"
+                            else -> "Grup lokal"
+                        }, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                        fontSize = 10.5.sp, color = p.ok, maxLines = 1, softWrap = false)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (lastTime.isNotEmpty()) Text(text = lastTime, fontFamily = NeueEinstellung,
+                    fontWeight = FontWeight.SemiBold, fontSize = 11.sp,
+                    color = p.inkSoft.copy(alpha = 0.75f), maxLines = 1, softWrap = false)
+                if (unreadCount > 0) Box(modifier = Modifier.sizeIn(minWidth = 20.dp, minHeight = 20.dp)
+                    .clip(RoundedCornerShape(999.dp)).background(p.btn)
+                    .padding(horizontal = 6.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
+                    Text(text = if (unreadCount > 99) "99+" else "$unreadCount",
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp, color = p.btnInk, maxLines = 1, softWrap = false)
+                }
+            }
+        }
+      } else {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2498,6 +2563,7 @@ private fun GroupCard(
                 }
             }
         }
+      }
     }
 }
 
