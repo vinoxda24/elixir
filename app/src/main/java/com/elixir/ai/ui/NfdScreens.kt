@@ -2017,10 +2017,13 @@ private fun GrupPage(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         PageHead(title = pageTitle, sub = if (pageTitle == "Chat") "${groups.size} chat" else "${groups.count { it.privateAccountId == null }} grup · SKY")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GroupFilterPill(label = "Chat pribadi", count = pribadiCount, on = filter == "pribadi", onClick = { filter = "pribadi" })
-            GroupFilterPill(label = "Grup", count = grupCount, on = filter == "grup", onClick = { filter = "grup" })
-            GroupFilterPill(label = "Semua", count = groups.size, on = filter == "semua", onClick = { filter = "semua" })
+        // v0.3.1 (Bos): tab Chat isinya Chat pribadi + Semua chat;
+        // tab Grup daftar grup saja tanpa pil filter.
+        if (pageTitle == "Chat") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GroupFilterPill(label = "Chat pribadi", count = pribadiCount, on = filter == "pribadi", onClick = { filter = "pribadi" })
+                GroupFilterPill(label = "Semua chat", count = groups.size, on = filter == "semua", onClick = { filter = "semua" })
+            }
         }
         if (visibleGroups.isEmpty()) {
             Text(
