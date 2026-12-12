@@ -854,6 +854,8 @@ private fun PengaturanPage(
     var supaMember by remember { mutableStateOf(bridgeInit.memberName) }
     var supaToken by remember { mutableStateOf(bridgeInit.token) }
     var cfUrl by remember { mutableStateOf(serverPrefs.getString("cf_url", "") ?: "") }
+    var solareUrl by remember { mutableStateOf(serverPrefs.getString("solare_url", "") ?: "") }
+    var solareToken by remember { mutableStateOf(serverPrefs.getString("solare_token", "") ?: "") }
     var cfToken by remember { mutableStateOf(serverPrefs.getString("cf_token", "") ?: "") }
     var chatId by remember { mutableStateOf(serverPrefs.getString("tg_chat", "") ?: "") }
     var botToken by remember { mutableStateOf(serverPrefs.getString("tg_token", "") ?: "") }
@@ -1014,7 +1016,7 @@ private fun PengaturanPage(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Supabase", "Cloudflare", "Telegram").forEach { type ->
+                    listOf("Supabase", "Cloudflare", "Telegram", "Solare").forEach { type ->
                         val on = type == serverType
                         Box(
                             modifier = Modifier
@@ -1055,6 +1057,11 @@ private fun PengaturanPage(
                     ServerField(label = "URL Worker", value = cfUrl, onChange = { cfUrl = it })
                     Spacer(modifier = Modifier.height(8.dp))
                     ServerField(label = "Token", value = cfToken, onChange = { cfToken = it }, password = !tokenVisible)
+                } else if (serverType == "Solare") {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ServerField(label = "URL Server Solare", value = solareUrl, onChange = { solareUrl = it })
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ServerField(label = "Token", value = solareToken, onChange = { solareToken = it }, password = !tokenVisible)
                 } else {
                     Spacer(modifier = Modifier.height(8.dp))
                     ServerField(
@@ -1085,6 +1092,7 @@ private fun PengaturanPage(
                         val sUrl = supaUrl; val sAnon = supaAnon
                         val sMember = supaMember; val sToken = supaToken
                         val cUrl = cfUrl; val cToken = cfToken
+                        val soUrl = solareUrl; val soToken = solareToken
                         val tChat = chatId; val tToken = botToken
                         Thread {
                             val result = runCatching {
@@ -1131,6 +1139,18 @@ private fun PengaturanPage(
                                         }
                                         "Terhubung · Cloudflare"
                                     }
+                                    "Solare" -> {
+                                        require(soUrl.isNotBlank()) { "Isi URL Server Solare" }
+                                        val code = httpGet(
+                                            soUrl.trim(),
+                                            if (soToken.isBlank()) emptyMap()
+                                            else mapOf("Authorization" to "Bearer " + soToken.trim()),
+                                        )
+                                        require(code != 401 && code != 403) {
+                                            "Solare menolak token ($code)"
+                                        }
+                                        "Terhubung · Solare"
+                                    }
                                     else -> {
                                         require(tToken.isNotBlank()) { "Isi Token Bot" }
                                         val code = httpGet(
@@ -1151,6 +1171,8 @@ private fun PengaturanPage(
                                 .putString("cf_token", cToken)
                                 .putString("tg_chat", tChat)
                                 .putString("tg_token", tToken)
+                                .putString("solare_url", soUrl)
+                                .putString("solare_token", soToken)
                                 .apply()
                             android.os.Handler(android.os.Looper.getMainLooper()).post {
                                 serverBusy = false
@@ -1177,6 +1199,7 @@ private fun PengaturanPage(
                         serverName = ""; chatId = ""; botToken = ""
                         supaUrl = ""; supaAnon = ""; supaMember = ""; supaToken = ""
                         cfUrl = ""; cfToken = ""
+                        solareUrl = ""; solareToken = ""
                         com.elixir.ai.BridgeSettingsStore.save(
                             context, com.elixir.ai.BridgeSettings(),
                         )
