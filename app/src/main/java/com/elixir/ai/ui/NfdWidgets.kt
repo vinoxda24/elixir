@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -441,7 +442,11 @@ fun MessageBubble(
     }
     Box(
         modifier = modifier
-            .fillMaxWidth(0.82f)
+            // v0.3.1 (Bos: "space di gambar kosong buang"): bubble
+            // membungkus isi persis (wrap content), bukan selalu
+            // 82% lebar layar — gambar kecil tidak lagi menyisakan
+            // ruang kosong besar di kanan/bawah. Maks 340dp.
+            .widthIn(max = 340.dp)
             .then(
                 // v0.1.12: bubble ikut Glass Lab (blur + opasitas) —
                 // dulu warnanya mentah dari palet tanpa Haze, jadi
@@ -482,7 +487,7 @@ fun MessageBubble(
                 val quoteAccent = if (me) meText else p.btn
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .widthIn(max = 312.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(
                             if (me) meText.copy(alpha = 0.14f)
@@ -538,7 +543,7 @@ fun MessageBubble(
                 BubbleAttachments(attachments, me)
                 if (displayText.isNotBlank()) Spacer(modifier = Modifier.height(6.dp))
             }
-            Text(
+            if (displayText.isNotBlank()) Text(
                 // v0.2.6: tag @all ditandai tebal berwarna di
                 // bubble — kelihatan sebagai tag semua anggota.
                 text = buildAnnotatedString {
