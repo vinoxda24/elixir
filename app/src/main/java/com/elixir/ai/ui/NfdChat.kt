@@ -689,9 +689,20 @@ fun NfdGroupChat(
         messages.groupBy { it.senderLabel }
             .mapValues { (_, msgs) -> msgs.maxOf { it.epochMs } }
     }
-    // Peran agen per label akun (misal "senior"/Koordinator).
-    val roleByLabel = remember(agents) {
-        agents.associate { it.accountLabel to it.role }
+    // v0.3.5 (Bos mau mengubah gelar anggota): gelar per label
+    // anggota disimpan lokal, menimpa peran agen di chip.
+    val titlePrefs = remember { context.getSharedPreferences("elixir_titles", android.content.Context.MODE_PRIVATE) }
+    var titles by remember {
+        mutableStateOf(
+            titlePrefs.all.entries
+                .filter { it.value is String }
+                .associate { it.key to (it.value as String) }
+        )
+    }
+    // Peran agen per label akun (misal "senior"/Koordinator),
+    // ditimpa gelar yang Bos tetapkan sendiri.
+    val roleByLabel = remember(agents, titles) {
+        agents.associate { it.accountLabel to it.role } + titles
     }
     // Label Bos sendiri: pesannya tersimpan sebagai "Kamu" — tampil
     // sebagai label akun agen NFD (bila ada), kalau tidak "Bos".
@@ -923,10 +934,9 @@ fun NfdGroupChat(
                                 } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft), RoundedCornerShape(999.dp))
                             )
                             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                            .clickable {
-                                val mention = "@$label "
-                                input = if (input.isBlank()) mention else "$input$mention"
-                            }
+                            // v0.3.5: ketuk chip = kartu profil
+                            // (ubah gelar di sana); Mention ada di kartu.
+                            .clickable { profileLabel = label }
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -1638,6 +1648,47 @@ fun NfdGroupChat(
                             text = account?.let { "Akun Muse" } ?: "Anggota grup",
                             fontFamily = NeueEinstellung, fontSize = 12.8.sp, color = p.inkSoft,
                         )
+                        // v0.3.5: ubah gelar anggota — kolom +
+                        // Simpan, tampil di chip anggota.
+                        var titleDraft by remember(label) {
+                            mutableStateOf(roleByLabel[label] ?: "")
+                        }
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = "Gelar",
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp, color = p.inkSoft,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        NfdField(
+                            value = titleDraft,
+                            onValueChange = { titleDraft = it },
+                            placeholder = "mis. Koordinator",
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(p.btn.copy(alpha = 0.92f))
+                                .clickable {
+                                    val gelar = titleDraft.trim()
+                                    titlePrefs.edit().putString(label, gelar).apply()
+                                    titles = titles + (label to gelar)
+                                    Toast.makeText(context, "Gelar disimpan", Toast.LENGTH_SHORT).show()
+                                    profileLabel = null
+                                }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "Simpan gelar",
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp, color = p.btnInk,
+                            )
+                        }
                         account?.usageQuota?.let { q ->
                             Spacer(modifier = Modifier.height(14.dp))
                             ProfileQuotaRow("Weekly", q.weeklyUsedPercent)
