@@ -222,7 +222,10 @@ fun NfdHome(
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = (drawerWidthDp * progress).dp)
-                .clip(RoundedCornerShape((28f * progress).dp))
+                // v0.2.1 (koreksi Bos: "Sambugin ajah jangan di
+                // round", "Atas sam bawah itu"): panel konten TANPA
+                // lengkungan sudut atas/bawah — rata menyambung ke
+                // tepi layar saat drawer terbuka.
                 // Lembar konten: tint gelap tipis di atas latar
                 // bertekstur — kartu kaca mem-blur latar asli yang
                 // lebih terang, jadi blur-nya kelihatan kontras.
