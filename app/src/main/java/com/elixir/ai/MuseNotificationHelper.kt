@@ -181,11 +181,14 @@ object MuseNotificationHelper {
             context, ("bc_$broadcastId").hashCode(), intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        // v0.3.19 (Bos): format notifikasi sama seperti chat/pratinjau,
+        // marker [kutip: Nama|isi] tidak tampil mentah.
+        val cleanText = BridgeQuote.displayText(text)
         val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
             .setSmallIcon(R.drawable.ic_stat_elixir)
             .setContentTitle("Broadcast • $sender")
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentText(cleanText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(cleanText))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pending)
@@ -205,7 +208,8 @@ object MuseNotificationHelper {
         if (!canPostNotifications(context)) return
         ensureChannels(context)
 
-        val contentText = preview.trim().ifEmpty { "Ada pesan baru di akun $accountLabel" }
+        val contentText = BridgeQuote.displayText(preview).trim()
+            .ifEmpty { "Ada pesan baru di akun $accountLabel" }
         val pendingIntent = buildAccountPendingIntent(context, accountId, requestCodeOffset = 100)
 
         val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
@@ -274,7 +278,8 @@ object MuseNotificationHelper {
 
         val history = relayHistories.getOrPut(groupId) { mutableListOf() }
         messages.forEach { (senderLabel, replyText) ->
-            val text = replyText.trim().take(800).ifEmpty { "mengirim chat di grup $groupName" }
+            val text = BridgeQuote.displayText(replyText).trim().take(800)
+                .ifEmpty { "mengirim chat di grup $groupName" }
             history.add(RelayTurn(senderLabel, text, System.currentTimeMillis()))
         }
         while (history.size > MAX_RELAY_HISTORY) history.removeAt(0)
@@ -385,11 +390,12 @@ object MuseNotificationHelper {
             context, ("mention_$localMessageId").hashCode(), intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val cleanText = BridgeQuote.displayText(text)
         val notification = NotificationCompat.Builder(context, CHANNEL_MENTIONS)
             .setSmallIcon(R.drawable.ic_stat_elixir)
             .setContentTitle("$sender men-tag kamu • $groupName")
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentText(cleanText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(cleanText))
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
