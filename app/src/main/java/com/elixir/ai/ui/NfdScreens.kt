@@ -500,10 +500,8 @@ private fun ElixirDrawer(
                     .size(38.dp)
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop,
-                // Bos: logo support warna dynamic — tint ikut
-                // aksen Dynamic tema (p.btn = aksen Material You
-                // saat Dynamic menyala).
-                colorFilter = ColorFilter.tint(p.btn),
+                // Bos: logo drawer gambar lingkaran teal wajah
+                // putih apa adanya, tanpa tint Dynamic.
             )
             Column {
                 Text(
