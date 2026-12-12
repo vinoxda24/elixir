@@ -2474,7 +2474,7 @@ fun GlassDialog(
     ) {
         GlassCard(
             shape = RoundedCornerShape(28.dp),
-            showBorder = false,
+            showBorder = true,
             modifier = Modifier
                 .fillMaxWidth(0.85f)
                 .padding(horizontal = 24.dp, vertical = 24.dp)
@@ -2583,7 +2583,7 @@ fun GroupMenuDialog(
     ) {
         GlassCard(
             shape = RoundedCornerShape(28.dp),
-            showBorder = false,
+            showBorder = true,
             modifier = Modifier
                 .fillMaxWidth(0.85f)
                 .padding(horizontal = 24.dp, vertical = 24.dp)
