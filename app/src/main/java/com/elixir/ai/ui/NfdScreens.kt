@@ -226,7 +226,7 @@ fun NfdHome(
                 // Lembar konten: tint gelap tipis di atas latar
                 // bertekstur — kartu kaca mem-blur latar asli yang
                 // lebih terang, jadi blur-nya kelihatan kontras.
-                .background(p.bgEnd.copy(alpha = 0.30f + 0.30f * progress))
+                .background(p.bgEnd.copy(alpha = 0.15f + 0.25f * progress))
                 // Seret dari tepi kiri (≤30dp) membuka, seret balik menutup.
                 .pointerInput(drawerOpen) {
                     detectHorizontalDragGestures(

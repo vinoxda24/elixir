@@ -895,6 +895,13 @@ class MainActivity : ComponentActivity() {
         // blur jendela di NfdTheme (300 px di 100%); nilai ini hanya
         // sementara sebelum komposisi pertama mengambil alih.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // v0.2.1 (verdict Bos: "Background blakang juga ngga
+            // berfungsi"): blurBehindRadius TIDAK bekerja tanpa
+            // FLAG_BLUR_BEHIND — radius terpasang tapi sistem tidak
+            // pernah mem-blur wallpaper di belakang jendela. Flag
+            // ini yang menghidupkannya; slider "Blur latar"
+            // mengatur radiusnya di NfdTheme.
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
             window.attributes = window.attributes.apply { blurBehindRadius = 120 }
         }
         if (isHome) {

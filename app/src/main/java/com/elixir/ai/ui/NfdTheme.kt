@@ -328,8 +328,12 @@ fun NfdTheme(content: @Composable () -> Unit) {
     val activity = context as? Activity
     LaunchedEffect(lab.glowAlpha) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // v0.1.12: blur jendela +50% (200 -> 300 px), sejalan
-            // dengan wallpaperBlur di NfdBackground (25 -> 37.5 dp).
+            // v0.2.1: FLAG_BLUR_BEHIND wajib — tanpa flag ini
+            // blurBehindRadius diabaikan sistem dan slider "Blur
+            // latar" tidak mengubah apa pun (verdict Bos).
+            activity?.window?.addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND,
+            )
             activity?.window?.attributes = activity.window.attributes.apply {
                 blurBehindRadius = (lab.glowAlpha * 300).toInt()
             }
@@ -427,7 +431,28 @@ object WallpaperBitmap {
         loaded = true
         bitmap = withContext(Dispatchers.IO) {
             runCatching {
-                val drawable = WallpaperManager.getInstance(context).getDrawable()
+                val wm = WallpaperManager.getInstance(context)
+                // v0.2.1: getDrawable() tanpa izin wallpaper
+                // mengembalikan wallpaper bawaan/null di banyak HP
+                // (pola wallpaper Bos tidak pernah masuk hierarki;
+                // yang kelihatan di drawer itu wallpaper jendela).
+                // Coba file wallpaper sistem dulu, lalu peekDrawable,
+                // terakhir getDrawable.
+                val fromFile = runCatching {
+                    wm.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)?.use { pfd ->
+                        android.graphics.BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)
+                    }
+                }.getOrNull()
+                if (fromFile != null) {
+                    val scale = 1080f / fromFile.width.coerceAtLeast(1)
+                    return@runCatching if (scale < 1f) Bitmap.createScaledBitmap(
+                        fromFile,
+                        (fromFile.width * scale).toInt(),
+                        (fromFile.height * scale).toInt(),
+                        true,
+                    ) else fromFile
+                }
+                val drawable = wm.peekDrawable() ?: wm.getDrawable()
                     ?: return@runCatching null
                 val src: Bitmap? = if (drawable is BitmapDrawable) {
                     drawable.bitmap
@@ -492,10 +517,23 @@ fun NfdBackground(modifier: Modifier = Modifier) {
         // wallpaper HP, radial amber 78%/8%, teal 8%/30%, biru
         // 88%/88%, scrim, gema wallpaper lebih kuat. Tekstur ini
         // yang di-blur kaca di semua tab.
+        // v0.2.1 (verdict Bos: "Bukanya blur malah abu-abu
+        // keputihan"): lapisan dasar TIDAK opak lagi — gradasi
+        // tembus 45% supaya wallpaper HP asli (di-blur sistem via
+        // FLAG_BLUR_BEHIND + slider Blur latar) hidup di belakang
+        // semua halaman dengan warna aslinya, bukan dicuci putih.
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Brush.linearGradient(listOf(p.bgStart, p.bgMid, p.bgEnd))),
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            p.bgStart.copy(alpha = 0.45f),
+                            p.bgMid.copy(alpha = 0.45f),
+                            p.bgEnd.copy(alpha = 0.45f),
+                        ),
+                    ),
+                ),
         )
         if (wallpaper != null) {
             Image(
@@ -531,53 +569,30 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                     .background(Brush.radialGradient(listOf(p.glow3, Color.Transparent))),
             )
         }
-        // Scrim gelap — keterbacaan nomor satu.
+        // Scrim gelap tipis — keterbacaan, tanpa menenggelamkan
+        // wallpaper (slider tetap mengatur, diskala 0.55 supaya
+        // nilai tersimpan 42% di HP Bos tidak jadi tembok gelap).
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(p.bgEnd.copy(alpha = lab.scrimAlpha)),
+                .background(p.bgEnd.copy(alpha = lab.scrimAlpha * 0.55f)),
         )
-        // Gema wallpaper di ATAS scrim, lebih kuat (0.35 -> 0.55)
-        // dan blur-nya separuh: pola wallpaper Bos tetap hidup di
-        // belakang kartu walau scrim 42% (nilai tersimpan di HP
-        // Bos), jadi blur kaca kelihatan bekerja. Slider "Blur
-        // latar" tetap mengubahnya nyata.
+        // Gema wallpaper di ATAS scrim bila bitmap berhasil
+        // dimuat: pola Bos tetap hidup untuk di-blur kaca.
         if (wallpaper != null) {
             Image(
                 bitmap = wallpaper.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = 0.55f,
+                alpha = 0.40f,
                 modifier = Modifier
                     .fillMaxSize()
                     .blur(wallpaperBlur * 0.5f),
             )
         }
-        // v0.1.7 (koreksi): SELUBUNG KACA DIPERKUAT supaya background
-        // utama benar-benar kelihatan seperti kaca buram yang MERATA
-        // di seluruh layar — bukan gelap polos. Selubung milky ini
-        // yang memberi kesan frosted glass yang konsisten di mana
-        // pun (termasuk area wallpaper gelap), tanpa cahaya/glow.
-        // Blur NYATA-nya dari window (blurBehindRadius di
-        // MainActivity); wallpaper tetap tembus samar di balik kaca.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            // Elixir v0.2.0: selubung milky diturunkan
-                            // (0.16/0.12/0.15 -> 0.06/0.04/0.05) —
-                            // selubung tebal menenggelamkan tekstur
-                            // wallpaper sehingga blur Haze tidak
-                            // kelihatan berubah (saga blur NFD).
-                            Color.White.copy(alpha = 0.06f),
-                            Color.White.copy(alpha = 0.04f),
-                            Color.White.copy(alpha = 0.05f),
-                        ),
-                    ),
-                ),
-        )
+        // v0.2.1: selubung milky keputihan DIBUANG TOTAL — itu
+        // yang bikin background abu-abu keputihan, bukan blur
+        // (verdict Bos). Tidak ada lapisan putih di latar lagi.
     }
 }
 
