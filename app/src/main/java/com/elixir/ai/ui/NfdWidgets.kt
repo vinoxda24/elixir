@@ -476,12 +476,10 @@ fun MessageBubble(
                 when {
                     highlighted -> Modifier.border(2.dp, p.gold, shape)
                     !me -> Modifier.border(1.dp, p.edgeSoft, shape)
-                    // v0.3.0 (Bos: "Yg sekarang kasih Border
-                    // ditebelin ajah biar lebih keliatan"): border
-                    // bubble sendiri ditebalkan 2,5dp warna ink
-                    // tema supaya jelas kelihatan. Warna teks dan
-                    // background tidak diubah.
-                    else -> Modifier.border(2.5.dp, p.ink.copy(alpha = 0.85f), shape)
+                    // v0.3.1 (keputusan Bos): border bubble sendiri
+                    // DIBUANG — bubble teal pekat simulasi tanpa
+                    // border, teks gelap terbaca di atasnya.
+                    else -> Modifier
                 }
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
