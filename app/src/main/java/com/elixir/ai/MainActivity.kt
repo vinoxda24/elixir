@@ -645,6 +645,7 @@ class MainActivity : ComponentActivity() {
                             onChangeGroupPhoto = { target -> pickProfilePhoto(PhotoTarget.Group(target.id)) },
                             onChangeSenderPhoto = { name -> pickProfilePhoto(PhotoTarget.Sender(name)) },
                             onEditMessage = { message, text -> editGroupMessage(currentOpenGroup, message, text) },
+                            onDeleteMessage = { message -> deleteGroupMessage(currentOpenGroup, message) },
                             onStopRelay = { stopRelay() },
                             scrollToMessageId = openGroupMessageId,
                             onScrollToMessageConsumed = { openGroupMessageId = null },
@@ -1307,6 +1308,13 @@ class MainActivity : ComponentActivity() {
         groupMessages = groupMessages.map {
             if (it.id == message.id && it.groupId == group.id) it.copy(text = clean) else it
         }
+        groupRepository.saveMessages(groupMessages)
+        saveTranscriptFile(group)
+    }
+
+    private fun deleteGroupMessage(group: LocalGroup, message: LocalGroupMessage) {
+        if (message.senderId != "user") return
+        groupMessages = groupMessages.filterNot { it.id == message.id && it.groupId == group.id }
         groupRepository.saveMessages(groupMessages)
         saveTranscriptFile(group)
     }

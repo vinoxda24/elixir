@@ -46,6 +46,13 @@ import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.automirrored.rounded.Reply
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -549,6 +556,7 @@ fun NfdGroupChat(
     onChangeGroupPhoto: (LocalGroup) -> Unit = {},
     onChangeSenderPhoto: (String) -> Unit = {},
     onEditMessage: (LocalGroupMessage, String) -> Unit = { _, _ -> },
+    onDeleteMessage: (LocalGroupMessage) -> Unit = {},
     onStopRelay: () -> Unit,
     /** v0.1.8: kirim marker fitur tim (pin/polling) — MainActivity
      *  merutekan ke Bridge bila diatur + realtime bila mode SKY,
@@ -607,6 +615,24 @@ fun NfdGroupChat(
     }
     // Menu long-press gelembung: Salin (+ Edit untuk pesan sendiri).
     var msgMenu by remember { mutableStateOf<LocalGroupMessage?>(null) }
+    // v0.2.4: reaksi emoji ala Telegram — persisten per grup+pesan.
+    val reactionPrefs = remember { context.getSharedPreferences("elixir_reactions", android.content.Context.MODE_PRIVATE) }
+    val reactions = remember(group.id) {
+        androidx.compose.runtime.mutableStateMapOf<String, String>().apply {
+            reactionPrefs.all.forEach { (k, v) ->
+                if (k.startsWith(group.id + ":") && v is String) put(k.removePrefix(group.id + ":"), v)
+            }
+        }
+    }
+    fun setReaction(msgId: String, emoji: String) {
+        if (reactions[msgId] == emoji) {
+            reactions.remove(msgId)
+            reactionPrefs.edit().remove(group.id + ":" + msgId).apply()
+        } else {
+            reactions[msgId] = emoji
+            reactionPrefs.edit().putString(group.id + ":" + msgId, emoji).apply()
+        }
+    }
     var editMsg by remember { mutableStateOf<LocalGroupMessage?>(null) }
     var editText by remember { mutableStateOf("") }
     // v0.1.1: menu long-press ala Muse Multi (MessageActionMenu) —
@@ -1202,12 +1228,13 @@ fun NfdGroupChat(
                             highlighted = msg.id == highlightId || msg.id in selectedIds,
                             replyToLabel = msg.replyToLabel,
                             replyToText = msg.replyToText,
+                            reaction = reactions[msg.id],
                             onQuoteClick = {
                                 // v0.1.8: kutipan diklik HARUS lompat ke
                                 // pesan asal; kalau tidak ketemu, beri
                                 // tahu (jangan diam saja).
-                                val targetId = findQuotedMessageId(messages, msg.replyToLabel, msg.replyToText)
-                                if (targetId != null) jumpTarget = targetId
+                                val targetId = findQuotedMessageId(messages, msg.replyToLabel, msg.replyToText, excludeId = msg.id)
+                                if (targetId != null) { chatSearchOpen = false; chatQuery = ""; jumpTarget = targetId }
                                 else Toast.makeText(context, "Pesan asal tidak ditemukan", Toast.LENGTH_SHORT).show()
                             },
                             modifier = Modifier
@@ -1242,12 +1269,13 @@ fun NfdGroupChat(
                             highlighted = msg.id == highlightId || msg.id in selectedIds,
                             replyToLabel = msg.replyToLabel,
                             replyToText = msg.replyToText,
+                            reaction = reactions[msg.id],
                             onQuoteClick = {
                                 // v0.1.8: kutipan diklik HARUS lompat ke
                                 // pesan asal; kalau tidak ketemu, beri
                                 // tahu (jangan diam saja).
-                                val targetId = findQuotedMessageId(messages, msg.replyToLabel, msg.replyToText)
-                                if (targetId != null) jumpTarget = targetId
+                                val targetId = findQuotedMessageId(messages, msg.replyToLabel, msg.replyToText, excludeId = msg.id)
+                                if (targetId != null) { chatSearchOpen = false; chatQuery = ""; jumpTarget = targetId }
                                 else Toast.makeText(context, "Pesan asal tidak ditemukan", Toast.LENGTH_SHORT).show()
                             },
                             modifier = Modifier
@@ -1559,14 +1587,12 @@ fun NfdGroupChat(
                 }
             }
         }
-        // Menu long-press pesan ala Muse Multi (MessageActionMenu):
-        // Balas, Salin, Pin, Pilih, Edit (pesan sendiri saja).
-        // v0.1.8: popup KECIL dan background KACA — dulu AlertDialog
-        // bawaan yang memenuhi sebagian besar layar, lalu Dialog
-        // window terpisah yang tidak bisa blur. Kini overlay INLINE
-        // di window yang sama (seperti GlassLabDialog) + GlassCard:
-        // translusen + blur Haze nyata, hanya membungkus isi menu.
+        // v0.2.4: menu tekan lama ala Telegram (video Bos) —
+        // baris reaksi emoji di atas, menu ringkas berikon di
+        // bawahnya, kaca blur inline. Pesan orang lain: Balas,
+        // Salin, Pilih, Bagikan. Pesan sendiri: Edit, Hapus, Pin.
         msgMenu?.let { msg ->
+            val mine = msg.senderId == "user"
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1574,108 +1600,130 @@ fun NfdGroupChat(
                     .clickable(onClick = { msgMenu = null }),
                 contentAlignment = Alignment.Center,
             ) {
-                GlassCard(
-                    shape = RoundedCornerShape(18.dp),
-                    // v0.2.4 (Bos: "Ini juga kegedean"): menu ringkas
-                    // lebar sempit seperlunya, baris rapat.
-                    modifier = Modifier.width(196.dp),
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.clickable(onClick = {}),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                    Text("Pesan", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
-                    Text(
-                        text = "Balas",
-                        fontFamily = NeueEinstellung, fontSize = 13.5.sp, color = p.ink,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                replyTarget = msg
-                                // Tag/mention pengirim di composer
-                                // (kecuali pesan sendiri).
-                                if (msg.senderId != "user" && !input.startsWith("@")) {
-                                    input = "@${msg.senderLabel} $input"
+                    // Baris reaksi emoji.
+                    GlassCard(shape = RoundedCornerShape(999.dp)) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            listOf("👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "🎉", "👏").forEach { emoji ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .then(
+                                            if (reactions[msg.id] == emoji)
+                                                Modifier.background(p.gold.copy(alpha = 0.30f))
+                                            else Modifier
+                                        )
+                                        .clickable {
+                                            setReaction(msg.id, emoji)
+                                            msgMenu = null
+                                        }
+                                        .padding(horizontal = 5.dp, vertical = 4.dp),
+                                ) {
+                                    Text(text = emoji, fontSize = 21.sp)
                                 }
-                                msgMenu = null
                             }
-                            .padding(vertical = 6.dp),
-                    )
-                    Text(
-                        text = "Salin",
-                        fontFamily = NeueEinstellung, fontSize = 13.5.sp, color = p.ink,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                copyMessages(listOf(msg))
-                                msgMenu = null
+                        }
+                    }
+                    // Menu ringkas berikon.
+                    GlassCard(
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.width(212.dp),
+                    ) {
+                        Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                            @Composable
+                            fun item(
+                                icon: androidx.compose.ui.graphics.vector.ImageVector,
+                                label: String,
+                                danger: Boolean = false,
+                                action: () -> Unit,
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { action() }
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = label,
+                                        tint = if (danger) Color(0xFFF87171) else p.inkSoft,
+                                        modifier = Modifier.size(19.dp),
+                                    )
+                                    Text(
+                                        text = label,
+                                        fontFamily = NeueEinstellung,
+                                        fontSize = 14.5.sp,
+                                        color = if (danger) Color(0xFFF87171) else p.ink,
+                                    )
+                                }
                             }
-                            .padding(vertical = 6.dp),
-                    )
-                    Text(
-                        text = "Pin",
-                        fontFamily = NeueEinstellung, fontSize = 13.5.sp, color = p.ink,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                // v0.1.8: pin Bos JUGA terkirim ke anggota
-                                // lain — marker dirutekan MainActivity ke
-                                // Bridge + realtime (mode SKY), bukan cuma
-                                // Bridge seperti sebelumnya.
-                                onSendMarkerText(TeamStore.pinMessage(
-                                    context, group.id, group.name, msg.id, msg.senderLabel,
-                                    BridgeQuote.displayText(msg.text)))
-                                onSendMarkerText(
-                                    "📌 Pesan dipin oleh Bos: ${msg.senderLabel}: ${BridgeQuote.displayText(msg.text).take(200)}")
-                                pinTick++
-                                Toast.makeText(context, "Pesan dipin", Toast.LENGTH_SHORT).show()
-                                msgMenu = null
-                            }
-                            .padding(vertical = 6.dp),
-                    )
-                    Text(
-                        text = "Pilih",
-                        fontFamily = NeueEinstellung, fontSize = 13.5.sp, color = p.ink,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                selectedIds = setOf(msg.id)
-                                msgMenu = null
-                            }
-                            .padding(vertical = 6.dp),
-                    )
-                    if (msg.senderId == "user") {
-                        Text(
-                            text = "Edit pesan",
-                            fontFamily = NeueEinstellung, fontSize = 13.5.sp, color = p.ink,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
+                            if (mine) {
+                                item(Icons.Rounded.Edit, "Edit") {
                                     editText = msg.text
                                     editMsg = msg
                                     msgMenu = null
                                 }
-                                .padding(vertical = 6.dp),
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        Text(
-                            text = "Tutup",
-                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp, color = p.gold2,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { msgMenu = null }
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                        )
-                    }
+                                item(Icons.Rounded.Delete, "Hapus", danger = true) {
+                                    onDeleteMessage(msg)
+                                    msgMenu = null
+                                    Toast.makeText(context, "Pesan dihapus", Toast.LENGTH_SHORT).show()
+                                }
+                                item(Icons.Rounded.PushPin, "Pin") {
+                                    onSendMarkerText(TeamStore.pinMessage(
+                                        context, group.id, group.name, msg.id, msg.senderLabel,
+                                        BridgeQuote.displayText(msg.text)))
+                                    onSendMarkerText(
+                                        "📌 Pesan dipin oleh Bos: ${msg.senderLabel}: ${BridgeQuote.displayText(msg.text).take(200)}")
+                                    pinTick++
+                                    Toast.makeText(context, "Pesan dipin", Toast.LENGTH_SHORT).show()
+                                    msgMenu = null
+                                }
+                            } else {
+                                item(Icons.AutoMirrored.Rounded.Reply, "Balas") {
+                                    replyTarget = msg
+                                    if (!input.startsWith("@")) {
+                                        input = "@${msg.senderLabel} $input"
+                                    }
+                                    msgMenu = null
+                                }
+                                item(Icons.Rounded.ContentCopy, "Salin") {
+                                    copyMessages(listOf(msg))
+                                    msgMenu = null
+                                }
+                                item(Icons.Rounded.CheckCircle, "Pilih") {
+                                    selectedIds = setOf(msg.id)
+                                    msgMenu = null
+                                }
+                                item(Icons.Rounded.Share, "Bagikan") {
+                                    val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(
+                                            android.content.Intent.EXTRA_TEXT,
+                                            BridgeQuote.displayText(msg.text),
+                                        )
+                                    }
+                                    context.startActivity(
+                                        android.content.Intent.createChooser(share, "Bagikan pesan"),
+                                    )
+                                    msgMenu = null
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
+
         // v0.1.8: MENU LAMPIRAN (tombol "+" di composer) — overlay
         // INLINE kaca kecil di atas composer: Kamera, Foto, Video,
         // Audio, File, Polling. Ketuk di luar = tutup.

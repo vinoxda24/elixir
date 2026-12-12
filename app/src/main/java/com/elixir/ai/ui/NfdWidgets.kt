@@ -382,6 +382,8 @@ fun MessageBubble(
     replyToLabel: String? = null,
     replyToText: String? = null,
     onQuoteClick: (() -> Unit)? = null,
+    /** v0.2.4: reaksi emoji menempel di pesan (ala Telegram). */
+    reaction: String? = null,
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
@@ -472,6 +474,18 @@ fun MessageBubble(
                 lineHeight = 21.6.sp,
                 color = if (me) Color(0xFF04241F) else p.ink,
             )
+            if (!reaction.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(5.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(lab.scaledGlassAlpha(p.glassSoft))
+                        .border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                ) {
+                    Text(text = reaction, fontSize = 13.sp)
+                }
+            }
         }
     }
 }
@@ -487,6 +501,7 @@ fun findQuotedMessageId(
     messages: List<LocalGroupMessage>,
     label: String?,
     quoted: String?,
+    excludeId: String? = null,
 ): String? {
     if (label.isNullOrBlank() || quoted.isNullOrBlank()) return null
     // v0.1.8: normalisasi spasi di KEDUA sisi — BridgeQuote.encode
@@ -499,6 +514,7 @@ fun findQuotedMessageId(
     // 1) label + teks cocok (paling baru dulu).
     for (i in messages.indices.reversed()) {
         val m = messages[i]
+        if (m.id == excludeId) continue
         if (!m.senderLabel.equals(label, ignoreCase = true)) continue
         val clean = norm(com.elixir.ai.BridgeQuote.displayText(m.text))
         if (clean == q) return m.id
@@ -507,6 +523,7 @@ fun findQuotedMessageId(
     // 2) Fallback: teks saja (label bisa beda sebutan antar akun,
     // misal "Kamu" vs "Bos" vs nama akun) — teks kutipan cukup unik.
     for (i in messages.indices.reversed()) {
+        if (messages[i].id == excludeId) continue
         val clean = norm(com.elixir.ai.BridgeQuote.displayText(messages[i].text))
         if (clean == q) return messages[i].id
         if (q.length >= 8 && (clean.startsWith(q) || q.startsWith(clean))) return messages[i].id
