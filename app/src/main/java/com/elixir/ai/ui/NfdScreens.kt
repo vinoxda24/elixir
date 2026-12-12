@@ -77,6 +77,7 @@ import java.util.Date
 import java.util.Locale
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
+import kotlinx.coroutines.launch
 
 // ======================================================================
 // LAYAR UTAMA NFD — tata letak persis file desain Baru 6:
@@ -387,9 +388,11 @@ private fun ElixirDrawer(
             // latar layar penuh di belakang drawer. Tint spek
             // rgba(16,25,33,.72), blur ikut slider Besar blur.
             .then(
-                if (hazeState != null) {
+                if (lab.materialBlur() == null) {
+                    Modifier.background(Color(0xFF101921).copy(alpha = 0.96f))
+                } else if (hazeState != null) {
                     Modifier.hazeChild(state = hazeState) {
-                        blurRadius = lab.blurDpEfektif.dp
+                        blurRadius = lab.materialBlur()!!.dp
                         backgroundColor = Color(0xFF101921).copy(alpha = 0.72f)
                         noiseFactor = 0f
                     }
@@ -519,10 +522,25 @@ private fun ElixirTopBar(
     onSearchChange: (String) -> Unit,
 ) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
     val isChat = selectedTab == NfdTab.AKUN
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // Jenis latar bilah judul (Salt): Mask = bilah kaca
+            // blur rata; Progresif = gradasi gelap memudar ke
+            // bawah; Tidak ada = transparan.
+            .then(
+                when (lab.titleBarBg) {
+                    1 -> Modifier.nfdGlass(RoundedCornerShape(0.dp), p.glass)
+                    2 -> Modifier.background(
+                        Brush.verticalGradient(
+                            listOf(p.bgEnd.copy(alpha = 0.65f), Color.Transparent),
+                        ),
+                    )
+                    else -> Modifier
+                }
+            )
             .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -680,6 +698,90 @@ private fun PengaturanPage(
                 )
             }
         }
+        // --- Wallpaper Antarmuka Utama (cara Salt) ---
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val pickWallpaper = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.GetContent(),
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    val ok = CustomWallpaper.set(context, uri)
+                    Toast.makeText(
+                        context,
+                        if (ok) "Wallpaper latar terpasang" else "Gagal memasang gambar",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+        }
+        GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
+                Text(
+                    text = "Wallpaper Antarmuka Utama",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.2.sp, color = p.ink,
+                )
+                Text(
+                    text = if (CustomWallpaper.bitmap != null) {
+                        "Gambar pilihan sendiri jadi latar, ter-blur slider Blur latar."
+                    } else {
+                        "Belum ada gambar — latar gelap + wallpaper HP. Pilih gambar supaya blur kaca kelihatan."
+                    },
+                    fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                WideButton(
+                    text = "Pilih Gambar",
+                    primary = false,
+                    onClick = { pickWallpaper.launch("image/*") },
+                )
+                if (CustomWallpaper.bitmap != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    WideButton(
+                        text = "Hapus Gambar",
+                        primary = false,
+                        onClick = { CustomWallpaper.clear(context) },
+                    )
+                }
+            }
+        }
+        // --- Material (cara Salt) ---
+        GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
+                Text(
+                    text = "Material",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.2.sp, color = p.ink,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                listOf("Warna Solid", "Pemburaman", "Kaca Standar", "Kaca Transparan")
+                    .forEachIndexed { index, label ->
+                        SettingRadioRow(
+                            label = label,
+                            selected = lab.materialMode == index,
+                            onClick = {
+                                GlassLabState.update(context, lab.copy(materialMode = index))
+                            },
+                        )
+                    }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Jenis latar belakang bilah judul",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.4.sp, color = p.ink,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                listOf("Tidak ada", "Mask", "Progresif").forEachIndexed { index, label ->
+                    SettingRadioRow(
+                        label = label,
+                        selected = lab.titleBarBg == index,
+                        onClick = {
+                            GlassLabState.update(context, lab.copy(titleBarBg = index))
+                        },
+                    )
+                }
+            }
+        }
         // --- Glass Lab ---
         GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
@@ -813,6 +915,41 @@ private fun PengaturanPage(
             }
         }
         Spacer(modifier = Modifier.height(28.dp))
+    }
+}
+
+@Composable
+private fun SettingRadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    val p = NfdColors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .clip(CircleShape)
+                .border(2.dp, if (selected) ElixirSpec.Teal else p.edge, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(ElixirSpec.Teal),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = label,
+            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+            fontSize = 14.4.sp, color = p.ink,
+        )
     }
 }
 

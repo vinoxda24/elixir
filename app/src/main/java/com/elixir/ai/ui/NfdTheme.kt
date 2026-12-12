@@ -212,6 +212,12 @@ data class GlassLab(
     /** Saklar Sistem — menyala mengikuti tema HP dan mengunci
      *  saklar Hitam/Putih. Awal mati. */
     val followSystem: Boolean = false,
+    /** Material ala Salt (referensi Bos): 0 Warna Solid,
+     *  1 Pemburaman, 2 Kaca Standar (awal), 3 Kaca Transparan. */
+    val materialMode: Int = 2,
+    /** Jenis latar bilah judul ala Salt: 0 Tidak ada (awal),
+     *  1 Mask, 2 Progresif. */
+    val titleBarBg: Int = 0,
 ) {
     companion object { val Default = GlassLab() }
 
@@ -228,6 +234,24 @@ data class GlassLab(
     // mengubah radius blur nyata: 0->4dp, 25->29dp, 40->44dp.
     val blurDpEfektif: Float get() = blurDp + 4f
     val bottomBlurDpEfektif: Float get() = bottomBlurDp + 4f
+
+    /** Material Salt: radius blur permukaan kaca. Null = Warna
+     *  Solid (opak, tanpa blur). Pemburaman = blur kuat supaya
+     *  langsung kelihatan; Transparan = blur lebih ringan. */
+    fun materialBlur(base: Float = blurDpEfektif): Float? = when (materialMode) {
+        0 -> null
+        1 -> maxOf(base * 1.8f, 40f)
+        3 -> base * 0.7f
+        else -> base
+    }
+
+    /** Faktor opasitas tint per Material. */
+    val materialTintFactor: Float
+        get() = when (materialMode) {
+            1 -> 1.6f
+            3 -> 0.35f
+            else -> 1f
+        }
 }
 
 private const val GLASS_LAB_PREFS = "nfd_prefs"
@@ -253,6 +277,8 @@ object GlassLabStore {
             else GlassLab.Default.bottomBlurDp,
             darkMode = if (parts.size >= 7) parts[6] > 0.5f else true,
             followSystem = if (parts.size >= 8) parts[7] > 0.5f else false,
+            materialMode = if (parts.size >= 9) parts[8].toInt().coerceIn(0, 3) else 2,
+            titleBarBg = if (parts.size >= 10) parts[9].toInt().coerceIn(0, 2) else 0,
         )
     }
 
@@ -260,7 +286,7 @@ object GlassLabStore {
         context.applicationContext
             .getSharedPreferences(GLASS_LAB_PREFS, android.content.Context.MODE_PRIVATE)
             .edit()
-            .putString(GLASS_LAB_KEY, "${lab.blurDp},${lab.glassAlpha},${lab.glowAlpha},${lab.scrimAlpha},${if (lab.dynamicTheme) 1f else 0f},${lab.bottomBlurDp},${if (lab.darkMode) 1f else 0f},${if (lab.followSystem) 1f else 0f}")
+            .putString(GLASS_LAB_KEY, "${lab.blurDp},${lab.glassAlpha},${lab.glowAlpha},${lab.scrimAlpha},${if (lab.dynamicTheme) 1f else 0f},${lab.bottomBlurDp},${if (lab.darkMode) 1f else 0f},${if (lab.followSystem) 1f else 0f},${lab.materialMode},${lab.titleBarBg}")
             .apply()
     }
 }
@@ -490,12 +516,65 @@ object WallpaperBitmap {
  * bukan gelap polos. Kaca + blur saja, tanpa cahaya apa pun;
  * teks tetap terbaca karena scrim gelap.
  */
+/**
+ * Wallpaper antarmuka pilihan Bos sendiri (cara Salt, referensi
+ * Bos): gambar dipilih di Pengaturan, disimpan persisten di
+ * filesDir, jadi background utama ter-blur slider "Blur latar"
+ * dan sumber tekstur blur kaca semua tab. Tanpa gambar: latar
+ * gelap rapi + wallpaper sistem tembus.
+ */
+object CustomWallpaper {
+    var bitmap by mutableStateOf<Bitmap?>(null)
+        private set
+    private var loaded = false
+
+    private fun file(context: Context) =
+        java.io.File(context.applicationContext.filesDir, "elixir_wallpaper.jpg")
+
+    fun load(context: Context) {
+        if (loaded) return
+        loaded = true
+        bitmap = runCatching {
+            val f = file(context)
+            if (f.exists()) android.graphics.BitmapFactory.decodeFile(f.absolutePath)
+            else null
+        }.getOrNull()
+    }
+
+    suspend fun set(context: Context, uri: android.net.Uri): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val src = context.contentResolver.openInputStream(uri)?.use {
+                    android.graphics.BitmapFactory.decodeStream(it)
+                } ?: return@runCatching false
+                val scale = 1440f / src.width.coerceAtLeast(1)
+                val scaled = if (scale < 1f) Bitmap.createScaledBitmap(
+                    src, (src.width * scale).toInt(),
+                    (src.height * scale).toInt(), true,
+                ) else src
+                file(context).outputStream().use {
+                    scaled.compress(Bitmap.CompressFormat.JPEG, 90, it)
+                }
+                bitmap = scaled
+                true
+            }.getOrDefault(false)
+        }
+
+    fun clear(context: Context) {
+        runCatching { file(context).delete() }
+        bitmap = null
+    }
+}
+
 @Composable
 fun NfdBackground(modifier: Modifier = Modifier) {
     val p = NfdColors
     val lab = LocalGlassLab.current
     val context = LocalContext.current
-    LaunchedEffect(Unit) { WallpaperBitmap.load(context) }
+    LaunchedEffect(Unit) {
+        WallpaperBitmap.load(context)
+        CustomWallpaper.load(context)
+    }
     // v0.1.8: "Blur latar" (glowAlpha) blur wallpaper DI DALAM
     // hierarki — langsung kelihatan saat slider digeser, di semua
     // halaman, tidak tergantung blurBehindRadius OEM. 0% = tajam,
@@ -506,7 +585,8 @@ fun NfdBackground(modifier: Modifier = Modifier) {
     // 25 dp -> 37.5 dp — di nilai slider yang sama, background
     // utama 50% lebih blur. Gema wallpaper tetap 0.20.
     val wallpaperBlur = (lab.glowAlpha * 37.5f).dp
-    val wallpaper = WallpaperBitmap.bitmap
+    val custom = CustomWallpaper.bitmap
+    val wallpaper = if (custom != null) null else WallpaperBitmap.bitmap
     Box(modifier = modifier.fillMaxSize()) {
         // Elixir v0.2.1 (verdict Bos: blur tidak berfungsi di semua
         // tab kecuali panel Lab Kaca): latar lama nyaris rata gelap
@@ -535,7 +615,19 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                     ),
                 ),
         )
-        if (wallpaper != null) {
+        // Gambar wallpaper pilihan Bos (cara Salt): latar utama
+        // penuh, ter-blur slider "Blur latar" — tekstur nyata di
+        // belakang kaca semua tab. Tanpa gambar: wallpaper sistem.
+        if (custom != null) {
+            Image(
+                bitmap = custom.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(wallpaperBlur),
+            )
+        } else if (wallpaper != null) {
             Image(
                 bitmap = wallpaper.asImageBitmap(),
                 contentDescription = null,
@@ -640,11 +732,15 @@ fun GlassCard(
     val p = NfdColors
     val lab = LocalGlassLab.current
     val hazeState = LocalHazeState.current
-    val glassModifier = if (hazeState != null) {
+    val materialBlur = lab.materialBlur(blurDpOverride ?: lab.blurDpEfektif)
+    val glassModifier = if (materialBlur == null) {
+        // Material Warna Solid: permukaan opak, tanpa blur.
+        Modifier.background(p.glassStrong.copy(alpha = 0.96f), shape)
+    } else if (hazeState != null) {
         Modifier
             .clip(shape)
             .hazeChild(state = hazeState) {
-                blurRadius = (blurDpOverride ?: lab.blurDpEfektif).dp
+                blurRadius = materialBlur.dp
                 backgroundColor = lab.scaledGlassAlpha(p.glass)
                 noiseFactor = 0f
             }
@@ -682,7 +778,8 @@ fun glassShape(radius: Dp = 22.dp): Shape = RoundedCornerShape(radius)
  * Pada nilai slider default, hasilnya IDENTIK dengan sebelumnya.
  */
 fun GlassLab.scaledGlassAlpha(base: Color): Color {
-    val factor = (glassAlpha / GlassLab.Default.glassAlpha).coerceIn(0f, 1.25f)
+    val factor = (glassAlpha / GlassLab.Default.glassAlpha).coerceIn(0f, 1.25f) *
+        materialTintFactor
     return base.copy(alpha = (base.alpha * factor).coerceIn(0f, 1f))
 }
 
@@ -690,14 +787,18 @@ fun GlassLab.scaledGlassAlpha(base: Color): Color {
  *  opasitasnya ngikut "Opasitas kaca". Tanpa Haze = tint saja. */
 @Composable
 fun Modifier.nfdGlass(shape: Shape, tint: Color): Modifier {
+    val p = NfdColors
     val lab = LocalGlassLab.current
     val hazeState = LocalHazeState.current
+    val materialBlur = lab.materialBlur()
     return then(
-        if (hazeState != null) {
+        if (materialBlur == null) {
+            Modifier.background(p.glassStrong.copy(alpha = 0.96f), shape)
+        } else if (hazeState != null) {
             Modifier
                 .clip(shape)
                 .hazeChild(state = hazeState) {
-                    blurRadius = lab.blurDpEfektif.dp
+                    blurRadius = materialBlur.dp
                     backgroundColor = lab.scaledGlassAlpha(tint)
                     noiseFactor = 0f
                 }

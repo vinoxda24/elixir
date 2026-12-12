@@ -129,9 +129,11 @@ fun GlassCircleButton(
             .size(size)
             .clip(CircleShape)
             .then(
-                if (hazeState != null) {
+                if (lab.materialBlur() == null) {
+                    Modifier.background(p.glassStrong.copy(alpha = 0.96f), CircleShape)
+                } else if (hazeState != null) {
                     Modifier.hazeChild(state = hazeState) {
-                        blurRadius = lab.blurDpEfektif.dp
+                        blurRadius = lab.materialBlur()!!.dp
                         backgroundColor = lab.scaledGlassAlpha(p.glass)
                         noiseFactor = 0f
                     }
