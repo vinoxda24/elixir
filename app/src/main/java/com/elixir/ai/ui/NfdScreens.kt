@@ -183,7 +183,7 @@ fun NfdHome(
     var chatQuery by remember { mutableStateOf("") }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val drawerWidthDp = minOf(screenWidthDp * ElixirSpec.DrawerWidthFraction, 168f)
+    val drawerWidthDp = minOf(screenWidthDp * ElixirSpec.DrawerWidthFraction, 184f)
     val progress by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (drawerOpen) 1f else 0f,
         animationSpec = androidx.compose.animation.core.tween(
@@ -399,8 +399,14 @@ private fun ElixirDrawer(
     Column(
         modifier = Modifier
             .width(widthDp.dp)
-            .fillMaxSize()
-            .clip(RoundedCornerShape(topEnd = ElixirSpec.DrawerRadius, bottomEnd = ElixirSpec.DrawerRadius))
+            // v0.2.4 (verdict Bos "Ketinggian"): drawer panel
+            // MELAYANG ala Salt — margin kiri/atas/bawah, tinggi
+            // mengikuti isi, tidak membentang penuh layar.
+            // Push tetap: slot selebar drawer mendorong isi,
+            // panel di dalamnya menyisakan celah tepi.
+            .statusBarsPadding()
+            .padding(start = 10.dp, top = 12.dp, bottom = 16.dp)
+            .clip(RoundedCornerShape(ElixirSpec.DrawerRadius))
             // v0.2.1: drawer ikut blur beneran — sumber Haze kini
             // latar layar penuh di belakang drawer. Tint spek
             // rgba(16,25,33,.72), blur ikut slider Besar blur.
@@ -417,10 +423,9 @@ private fun ElixirDrawer(
             )
             .border(
                 1.dp, Color.White.copy(alpha = 0.14f),
-                RoundedCornerShape(topEnd = ElixirSpec.DrawerRadius, bottomEnd = ElixirSpec.DrawerRadius),
+                RoundedCornerShape(ElixirSpec.DrawerRadius),
             )
-            .statusBarsPadding()
-            .padding(top = 52.dp, start = 10.dp, end = 10.dp, bottom = 22.dp),
+            .padding(top = 16.dp, start = 8.dp, end = 8.dp, bottom = 14.dp),
     ) {
         // Head drawer: avatar + nama + sub.
         Row(
@@ -487,7 +492,7 @@ private fun ElixirDrawer(
                     .fillMaxWidth()
                     .nfdGlass(RoundedCornerShape(20.dp), p.glass)
                     .border(1.dp, p.edge, RoundedCornerShape(20.dp))
-                    .padding(6.dp),
+                    .padding(4.dp),
             ) {
                 group.forEachIndexed { index, item ->
                     val selected = item.tab == selectedTab ||
@@ -512,13 +517,13 @@ private fun ElixirDrawer(
                                 else Modifier
                             )
                             .clickable { onSelect(item.tab) }
-                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(if (isTools) 7.dp else 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (isTools) 6.dp else 8.dp),
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(30.dp)
+                                .size(28.dp)
                                 .clip(RoundedCornerShape(9.dp))
                                 .background(item.color.copy(alpha = 0.20f)),
                             contentAlignment = Alignment.Center,

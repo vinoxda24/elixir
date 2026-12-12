@@ -35,16 +35,18 @@ import dev.chrisbanes.haze.hazeChild
 // ======================================================================
 
 object ElixirSpec {
-    val DrawerWidthFraction = 0.44f
-    val DrawerMaxWidth = 168.dp
-    val DrawerRadius = 30.dp
+    // v0.2.4 (verdict Bos "Ketinggian" + teks Tools kepotong):
+    // drawer panel melayang ala Salt, sedikit lebih lebar.
+    val DrawerWidthFraction = 0.48f
+    val DrawerMaxWidth = 184.dp
+    val DrawerRadius = 28.dp
     val GlassCircle = 34.dp
     val FlameIcon = 18.dp
     val TopIcon = 16.dp
     val PageTitle = 20.48.sp
     val PageSub = 13.12.sp
     val MenuText = 13.44.sp
-    val ToolsMenuText = 11.2.sp
+    val ToolsMenuText = 10.4.sp
     val MenuRowMinHeight = 48.dp
     val CardRadius = 24.dp
     val BubbleRadius = 20.dp
