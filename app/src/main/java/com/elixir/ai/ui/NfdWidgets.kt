@@ -389,14 +389,12 @@ fun MessageBubble(
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
-    // v0.3.0 (Bos, contoh bubble lavender terisi): "Chat gw
-    // kasih kegini tapi bg transparannya kurangi, textnya warna
-    // sesuai background" — bubble sendiri terisi aksen Dynamic
-    // (lavender di HP Bos) tapi lebih tembus/kaca, dan warna
-    // teksnya mengikuti background bubble = p.btnInk, pasangan
-    // kontras resmi p.btn (onPrimary Dynamic). Label KAMU, isi,
-    // kutipan, @all, chip reaksi semua ikut meText ini.
-    val meText = p.btnInk
+    // v0.2.9 (Bos: "Text warna buat seperti yg lainnya keliatan
+    // beda banget"): warna teks pesan sendiri sama seperti pesan
+    // anggota lain = ink utama tema (putih di tema gelap, gelap
+    // di tema putih). Bukan hijau stabilo, bukan lavender.
+    // Bubble tidak diubah sama sekali.
+    val meText = p.ink
     if (sys) {
         Text(
             text = text,
@@ -432,16 +430,16 @@ fun MessageBubble(
                 // dulu warnanya mentah dari palet tanpa Haze, jadi
                 // slider tidak pernah mengubah bubble. Sorot emas
                 // (highlight) tetap solid seperti sebelumnya.
-                // v0.3.0 (Bos, contoh bubble lavender): bubble
-                // sendiri terisi aksen Dynamic seperti contoh,
-                // tapi transparansi background-nya dikurangi
-                // (lebih tembus/kaca): lantai alpha 0,88 -> 0,50,
-                // jadi lavender-nya tetap jelas terisi namun latar
-                // ter-blur ikut tembus. Teks p.btnInk menyesuaikan
-                // background aksen itu.
+                // v0.2.6 (Bos: "Warna textnya bjir"): bubble sendiri
+                // = aksen pekat (p.btn, lantai alpha 0,88) + teks
+                // p.btnInk — pasangan kontras yang sama dengan tombol
+                // utama, ikut Dynamic (accent/onPrimary). Sebelumnya
+                // tint teal diskala Material Kaca Transparan jadi
+                // alpha ~0,30 di atas latar gelap sementara teks
+                // hard-code #04241F nyaris hitam = tidak terbaca.
                 if (highlighted) Modifier.background(
                     p.gold2.copy(alpha = if (me) 0.80f else 0.45f), shape)
-                else if (me) Modifier.nfdGlass(shape, p.btn, minTintAlpha = 0.50f)
+                else if (me) Modifier.nfdGlass(shape, p.btn, minTintAlpha = 0.88f)
                 else Modifier.nfdGlass(shape, p.bubbleThem)
             )
             .then(
