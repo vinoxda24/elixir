@@ -1323,7 +1323,7 @@ private fun AgenPage(
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                listOf(1, 2, 3) // Bos: 4x4 sesak, maks 3 kolom.forEach { cols ->
+                listOf(1, 2, 3).forEach { cols ->
                     val on = cols == gridCols
                     Box(
                         modifier = Modifier
@@ -1741,7 +1741,7 @@ private fun AkunPage(
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                listOf(1, 2, 3) // Bos: 4x4 sesak, maks 3 kolom.forEach { cols ->
+                listOf(1, 2, 3).forEach { cols ->
                     val on = cols == gridCols
                     Box(
                         modifier = Modifier
