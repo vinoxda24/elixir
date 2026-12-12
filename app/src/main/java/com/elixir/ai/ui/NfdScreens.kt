@@ -1596,6 +1596,7 @@ private fun AgenPage(
     deleteTarget?.let { agent ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleteTarget = null },
+            containerColor = p.solidSurface,
             title = { Text("Hapus agen ${agent.name}?", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold) },
             confirmButton = {
                 NfdButton(text = "Hapus", solid = true, onClick = {
@@ -1767,7 +1768,7 @@ fun AccountDropdown(
             onDismissRequest = { expanded = false },
             // v0.1.12: menu popup (window terpisah — Haze tidak bisa
             // blur di sana), opasitasnya ikut "Opasitas kaca".
-            containerColor = p.glassStrong.copy(alpha = 0.98f),
+            containerColor = p.solidSurface,
         ) {
             accounts.forEach { account ->
                 DropdownMenuItem(
@@ -2061,7 +2062,7 @@ private fun ProxyDialog(onDismiss: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         // v0.1.12: dialog (window terpisah) — opasitas ikut Lab Kaca.
-        containerColor = p.glassStrong.copy(alpha = 0.98f),
+        containerColor = p.solidSurface,
         title = {
             Text("Proxy", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2279,7 +2280,7 @@ private fun GrupPage(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleteTarget = null },
             // v0.1.12: dialog (window terpisah) — opasitas ikut Lab Kaca.
-            containerColor = p.glassStrong.copy(alpha = 0.98f),
+            containerColor = p.solidSurface,
             title = { Text("Hapus grup ${group.name}?", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink) },
             text = { Text("Grup dan riwayat pesannya dihapus dari daftar.", fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft) },
             confirmButton = {

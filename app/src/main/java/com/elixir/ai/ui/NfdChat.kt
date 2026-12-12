@@ -1660,7 +1660,7 @@ fun NfdGroupChat(
                 .sortedByDescending { it.epochMs }
             AlertDialog(
                 onDismissRequest = { showTaskDialog = false },
-                containerColor = p.glassStrong.copy(alpha = 0.98f),
+                containerColor = p.solidSurface,
                 title = { Text("Tugas lagi dikerjakan", color = p.ink) },
                 text = {
                     Column(
@@ -1709,7 +1709,7 @@ fun NfdGroupChat(
                                 androidx.compose.material3.DropdownMenu(
                                     expanded = taskMenuFor?.id == message.id,
                                     onDismissRequest = { taskMenuFor = null },
-                                    containerColor = p.glassStrong.copy(alpha = 0.98f),
+                                    containerColor = p.solidSurface,
                                 ) {
                                     // v0.3.6 (Bos): opsi tugas ditekan
                                     // sama Muse Multi — Ingatkan,
@@ -2085,11 +2085,11 @@ fun NfdGroupChat(
                         // ketutup keyboard): panel muncul KE ATAS
                         // dari composer dan naik mengikuti keyboard
                         // (offset IME), jadi tidak pernah ketutup
-                        // keyboard. Latar pekat glassStrong di bawah
+                        // keyboard. Latar pekat solid Salt di bawah
                         // kaca supaya teks chat di belakang tidak
-                        // tembus tumpang tindih.
+                        // tembus tumpang tindih (v0.3.7: bukan teal).
                         .padding(bottom = 96.dp + with(density) { imeBottomPx.toDp() })
-                        .background(p.glassStrong.copy(alpha = 0.94f), RoundedCornerShape(22.dp))
+                        .background(p.solidSurface, RoundedCornerShape(22.dp))
                         .clickable(enabled = true, onClick = {}),
                 ) {
                     // v0.3.1 (Bos: "Di simulasi ngga gini perasaan"):
@@ -2222,7 +2222,7 @@ fun NfdGroupChat(
         editMsg?.let { msg ->
             AlertDialog(
                 onDismissRequest = { editMsg = null },
-                containerColor = p.glassStrong.copy(alpha = 0.98f),
+                containerColor = p.solidSurface,
                 title = {
                     Text("Edit pesan", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
                 },
@@ -2259,7 +2259,7 @@ fun AddAccountDialog(
     var accentId by remember { mutableStateOf(AccentPreset.GOLD.id) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong.copy(alpha = 0.98f),
+        containerColor = p.solidSurface,
         title = {
             Text("Tambah akun", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2312,7 +2312,7 @@ fun GroupMenuDialog(
     val p = NfdColors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong.copy(alpha = 0.98f),
+        containerColor = p.solidSurface,
         title = {
             Text(group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2356,7 +2356,7 @@ fun RenameGroupDialog(
     var name by remember { mutableStateOf(group.name) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong.copy(alpha = 0.98f),
+        containerColor = p.solidSurface,
         title = {
             Text("Edit grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2386,7 +2386,7 @@ fun AgentMenuDialog(
     val p = NfdColors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong.copy(alpha = 0.98f),
+        containerColor = p.solidSurface,
         title = {
             Text(agent.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2425,7 +2425,7 @@ fun AccountMenuDialog(
     val p = NfdColors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong.copy(alpha = 0.98f),
+        containerColor = p.solidSurface,
         title = {
             Text(account.label, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2461,7 +2461,7 @@ fun RenameAccountDialog(
     var label by remember { mutableStateOf(account.label) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong.copy(alpha = 0.98f),
+        containerColor = p.solidSurface,
         title = {
             Text("Ganti nama", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },
@@ -2491,7 +2491,7 @@ fun CreateGroupDialog(
     val selected = remember { mutableStateListOf<String>() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = p.glassStrong.copy(alpha = 0.98f),
+        containerColor = p.solidSurface,
         title = {
             Text("Buat grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
         },

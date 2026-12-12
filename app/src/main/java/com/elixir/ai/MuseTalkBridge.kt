@@ -417,11 +417,17 @@ object MuseTalkBridgeClient {
     }
 }
 
-/** v0.3.6 (Bos): badge belum-dibaca grup hitungan beneran —
- *  epoch pesan terakhir yang sudah dilihat per grup. Pertama
- *  kali grup muncul di daftar, riwayat lama dianggap sudah
- *  dibaca (tidak membanjiri badge); pesan baru sesudah itu
- *  terhitung sampai grup dibuka. */
+/** v0.3.6 (Bos): badge belum-dibaca grup hitungan beneran.
+ *  v0.3.7: akar badge 99+ — seed lama memakai epoch pesan
+ *  terbesar saat daftar pertama dirender, padahal riwayat
+ *  belum termuat penuh, jadi sisa riwayat terhitung semua.
+ *  Kini patokannya waktu pertama grup terlihat (first_seen):
+ *  pesan ber-epoch sebelum itu = riwayat lama, tidak pernah
+ *  dihitung walau baru termuat belakangan. Migrasi sekali:
+ *  grup tanpa first_seen dianggap riwayatnya sudah dibaca
+ *  sampai sekarang, badge 99+ lama langsung bersih. Pesan
+ *  baru sesudah patokan terhitung sampai grup dibuka
+ *  (markRead menaikkan last_read). */
 object GroupReadStore {
     private const val PREFS = "elixir_group_read"
 
@@ -431,14 +437,21 @@ object GroupReadStore {
         messages: List<com.elixir.ai.ui.LocalGroupMessage>,
     ): Int {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val key = "last_read_$groupId"
-        if (!prefs.contains(key)) {
-            val maxEpoch = messages.maxOfOrNull { it.epochMs } ?: 0L
-            prefs.edit().putLong(key, maxEpoch).apply()
+        val seenKey = "first_seen_$groupId"
+        val readKey = "last_read_$groupId"
+        if (!prefs.contains(seenKey)) {
+            val now = System.currentTimeMillis()
+            prefs.edit()
+                .putLong(seenKey, now)
+                .putLong(readKey, maxOf(prefs.getLong(readKey, 0L), now))
+                .apply()
             return 0
         }
-        val lastRead = prefs.getLong(key, 0L)
-        return messages.count { it.epochMs > lastRead && it.senderId != "user" }
+        val threshold = maxOf(
+            prefs.getLong(seenKey, 0L),
+            prefs.getLong(readKey, 0L),
+        )
+        return messages.count { it.epochMs > threshold && it.senderId != "user" }
     }
 
     fun markRead(context: Context, groupId: String, epochMs: Long) {
