@@ -64,6 +64,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
@@ -620,13 +624,30 @@ private fun ElixirDrawer(
                                     }
                                 }
                                 .clip(RoundedCornerShape(14.dp))
-                                .then(
-                                    when {
-                                        dragging -> Modifier.background(p.gold.copy(alpha = 0.28f))
-                                        selected -> Modifier.background(p.gold.copy(alpha = 0.18f))
-                                        else -> Modifier
+                                // v0.3.23 (Bos): background/pil aktif
+                                // item drawer dikecilin — pil lebih
+                                // ramping (inset 6dp tiap sisi),
+                                // teks+ikon tetap, area ketuk/seret
+                                // tetap sebesar baris.
+                                .drawBehind {
+                                    val pillColor = when {
+                                        dragging -> p.gold.copy(alpha = 0.28f)
+                                        selected -> p.gold.copy(alpha = 0.18f)
+                                        else -> null
                                     }
-                                )
+                                    if (pillColor != null) {
+                                        val inset = 6.dp.toPx()
+                                        drawRoundRect(
+                                            color = pillColor,
+                                            topLeft = Offset(inset, inset),
+                                            size = Size(
+                                                size.width - inset * 2,
+                                                size.height - inset * 2,
+                                            ),
+                                            cornerRadius = CornerRadius(12.dp.toPx()),
+                                        )
+                                    }
+                                }
                                 .pointerInput(tab) {
                                     detectDragGesturesAfterLongPress(
                                         onDragStart = {
