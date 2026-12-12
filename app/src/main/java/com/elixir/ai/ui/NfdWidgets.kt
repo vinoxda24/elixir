@@ -535,7 +535,11 @@ fun MessageBubble(
                 }
                 Spacer(modifier = Modifier.height(6.dp))
             }
-            if (from != null) {
+            // v0.3.14 (Bos: teks "KAMU" buang, bubble presisikan):
+            // label pengirim hanya untuk pesan anggota lain. Bubble
+            // sendiri tanpa label + tanpa spacer bekasnya, jadi
+            // tingginya rapat mengikuti isi (padding 14/10 tetap).
+            if (from != null && !me) {
                 Text(
                     text = from.uppercase(),
                     fontFamily = NeueEinstellung,
