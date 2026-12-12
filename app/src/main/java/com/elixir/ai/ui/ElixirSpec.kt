@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.painterResource
+import com.elixir.ai.R
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,54 +69,22 @@ object ElixirSpec {
 }
 
 /**
- * Logo api top bar: glyph kecil 18dp di dalam lingkaran kaca 34dp
- * (background lingkaran TIDAK ikut mengecil — koreksi Bos berulang).
- * Gradien #EA580C → #F97316 55% → #FBBF24, lidah dalam #FDE68A.
- * Drawer terbuka: rotate −8°, scale 1.12.
+ * Ikon menu pembuka drawer (file ic_menu dari Bos, v0.2.4:
+ * "Logo api ganti") — vector drawable res/drawable/ic_menu.xml,
+ * glyph di dalam lingkaran kaca bilah atas, background tetap.
+ * Drawer terbuka: scale 1.12.
  */
 @Composable
 fun FlameGlyph(open: Boolean, modifier: Modifier = Modifier) {
-    val rot by animateFloatAsState(if (open) -8f else 0f, tween(420), label = "flameRot")
-    val scl by animateFloatAsState(if (open) 1.12f else 1f, tween(420), label = "flameScale")
-    Canvas(
+    val scl by animateFloatAsState(if (open) 1.12f else 1f, tween(420), label = "menuScale")
+    Icon(
+        painter = painterResource(R.drawable.ic_menu),
+        contentDescription = "Menu",
+        tint = ElixirSpec.TopIconTint,
         modifier = modifier
             .size(ElixirSpec.FlameIcon)
-            .rotate(rot)
             .scale(scl),
-    ) {
-        val w = size.width
-        val h = size.height
-        // Lidah luar api.
-        val outer = Path().apply {
-            moveTo(w * 0.50f, h * 0.02f)
-            cubicTo(w * 0.56f, h * 0.22f, w * 0.78f, h * 0.34f, w * 0.84f, h * 0.55f)
-            cubicTo(w * 0.90f, h * 0.78f, w * 0.72f, h * 0.98f, w * 0.50f, h * 0.98f)
-            cubicTo(w * 0.28f, h * 0.98f, w * 0.10f, h * 0.78f, w * 0.16f, h * 0.55f)
-            cubicTo(w * 0.20f, h * 0.40f, w * 0.30f, h * 0.32f, w * 0.36f, h * 0.24f)
-            cubicTo(w * 0.38f, h * 0.34f, w * 0.44f, h * 0.38f, w * 0.47f, h * 0.36f)
-            cubicTo(w * 0.46f, h * 0.24f, w * 0.47f, h * 0.12f, w * 0.50f, h * 0.02f)
-            close()
-        }
-        drawPath(
-            path = outer,
-            brush = Brush.verticalGradient(
-                0f to Color(0xFFEA580C),
-                0.55f to Color(0xFFF97316),
-                1f to Color(0xFFFBBF24),
-            ),
-            style = Fill,
-        )
-        // Lidah dalam.
-        val inner = Path().apply {
-            moveTo(w * 0.50f, h * 0.52f)
-            cubicTo(w * 0.58f, h * 0.64f, w * 0.66f, h * 0.70f, w * 0.64f, h * 0.82f)
-            cubicTo(w * 0.62f, h * 0.92f, w * 0.56f, h * 0.96f, w * 0.50f, h * 0.96f)
-            cubicTo(w * 0.44f, h * 0.96f, w * 0.38f, h * 0.92f, w * 0.36f, h * 0.82f)
-            cubicTo(w * 0.34f, h * 0.70f, w * 0.42f, h * 0.64f, w * 0.50f, h * 0.52f)
-            close()
-        }
-        drawPath(path = inner, color = Color(0xFFFDE68A), style = Fill)
-    }
+    )
 }
 
 /** Lingkaran kaca 34dp seragam top bar/header (api, sinkron,
