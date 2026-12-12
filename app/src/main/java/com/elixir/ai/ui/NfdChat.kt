@@ -603,6 +603,15 @@ fun NfdGroupChat(
     // dibuka lewat ikon gerigi di header (sejajar avatar grup),
     // ketuk lagi untuk tutup. Pesan dapat ruang layar utama.
     var controlsOpen by remember { mutableStateOf(false) }
+    // v0.3.6 (Bos): panel tugas ala Muse Multi dari titik header.
+    var showTaskDialog by remember { mutableStateOf(false) }
+    var taskMenuFor by remember { mutableStateOf<LocalGroupMessage?>(null) }
+    var hiddenTaskIds by remember {
+        mutableStateOf(
+            context.getSharedPreferences("elixir_hidden_tasks", android.content.Context.MODE_PRIVATE)
+                .getStringSet("ids", emptySet())?.toSet() ?: emptySet()
+        )
+    }
     // Elixir v0.2.0: ketuk avatar/nama anggota = kartu profil.
     var profileLabel by remember { mutableStateOf<String?>(null) }
     // v0.1.8: pencarian di chat grup (ala video M-muse Velix) —
@@ -859,21 +868,11 @@ fun NfdGroupChat(
                 latestTask.text.contains("jadi:", ignoreCase = true) -> Color(0xFF22C55E)
                 else -> Color(0xFFF6B531)
             }
-            val dotLabel = when {
-                relayRunning -> "Tugas jalan"
-                latestTask == null -> "Belum ada tugas"
-                latestTask.text.contains("gagal:", ignoreCase = true) -> "Tugas gagal"
-                latestTask.text.contains("stuck:", ignoreCase = true) -> "Tugas stuck"
-                latestTask.text.contains("jadi:", ignoreCase = true) -> "Tugas jadi"
-                else -> "Tugas jalan"
-            }
             Box(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .clickable {
-                        Toast.makeText(context, dotLabel, Toast.LENGTH_SHORT).show()
-                    },
+                    .clickable { showTaskDialog = true },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -1634,6 +1633,132 @@ fun NfdGroupChat(
             } // Column dalam Box geser
         } // Box geser (isi chat)
         } // Column luar
+
+        // v0.3.6 (Bos): panel "Tugas lagi dikerjakan" sama
+        // Muse Multi — daftar tugas terakhir per anggota,
+        // legenda berjalan/stuk/selesai/gagal, tekan lama
+        // tugas = opsi Hapus / Tag trigger.
+        if (showTaskDialog) {
+            val taskMessages = messages.filter { message ->
+                message.senderId.startsWith("bridge:") &&
+                    (message.text.contains("progres:", ignoreCase = true) ||
+                        message.text.contains("jadi:", ignoreCase = true) ||
+                        message.text.contains("stuck:", ignoreCase = true) ||
+                        message.text.contains("gagal:", ignoreCase = true))
+            }
+            val latestPerMember = taskMessages
+                .filter { it.id !in hiddenTaskIds }
+                .groupBy { it.senderLabel }
+                .values.map { it.last() }
+                .sortedByDescending { it.epochMs }
+            AlertDialog(
+                onDismissRequest = { showTaskDialog = false },
+                containerColor = p.glassStrong.copy(alpha = 0.98f),
+                title = { Text("Tugas lagi dikerjakan", color = p.ink) },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 420.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (latestPerMember.isEmpty()) {
+                            Text("Belum ada tugas yang dilaporkan.", color = p.inkSoft)
+                        }
+                        latestPerMember.forEach { message ->
+                            val lower = message.text.lowercase()
+                            val taskColor = when {
+                                lower.contains("gagal:") -> Color.Black
+                                lower.contains("stuck:") -> Color(0xFFEF4444)
+                                lower.contains("jadi:") -> Color(0xFF22C55E)
+                                else -> Color(0xFFF6B531)
+                            }
+                            Box {
+                                Row(
+                                    verticalAlignment = Alignment.Top,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth().combinedClickable(
+                                        onClick = {},
+                                        onLongClick = { taskMenuFor = message },
+                                    ),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(top = 4.dp)
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(taskColor)
+                                            .border(0.5.dp, p.inkSoft, CircleShape),
+                                    )
+                                    Column {
+                                        Text(
+                                            text = message.senderLabel,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (lower.contains("gagal:")) p.inkSoft else taskColor,
+                                        )
+                                        Text(message.text, color = p.inkSoft, fontSize = 13.sp)
+                                    }
+                                }
+                                androidx.compose.material3.DropdownMenu(
+                                    expanded = taskMenuFor?.id == message.id,
+                                    onDismissRequest = { taskMenuFor = null },
+                                    containerColor = p.glassStrong.copy(alpha = 0.98f),
+                                ) {
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text("Hapus", color = p.ink) },
+                                        onClick = {
+                                            val updated = hiddenTaskIds + message.id
+                                            hiddenTaskIds = updated
+                                            context.getSharedPreferences("elixir_hidden_tasks", android.content.Context.MODE_PRIVATE)
+                                                .edit().putStringSet("ids", updated).apply()
+                                            taskMenuFor = null
+                                        },
+                                    )
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text("Tag trigger", color = p.ink) },
+                                        onClick = {
+                                            taskMenuFor = null
+                                            showTaskDialog = false
+                                            onSend("@${message.senderLabel} udah nyampe mana prosesnya", null)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(44.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            listOf(
+                                Triple("berjalan", Color(0xFFF6B531), Color(0xFFF6B531)),
+                                Triple("stuk", Color(0xFFEF4444), Color(0xFFEF4444)),
+                                Triple("selesai", Color(0xFF22C55E), Color(0xFF22C55E)),
+                                Triple("gagal", Color.Black, p.ink),
+                            ).forEach { (label, legendDot, legendText) ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier.size(8.dp).clip(CircleShape)
+                                            .background(legendDot)
+                                            .border(0.5.dp, p.inkSoft, CircleShape),
+                                    )
+                                    Text(text = label, color = legendText, fontSize = 11.sp)
+                                }
+                            }
+                            Spacer(modifier = Modifier.weight(1f))
+                            androidx.compose.material3.TextButton(
+                                onClick = { showTaskDialog = false },
+                            ) { Text("Tutup", color = p.btn) }
+                        }
+                    }
+                },
+                confirmButton = {},
+            )
+        }
 
         // Elixir v0.2.0: kartu profil anggota (spek drawer) —
         // avatar 72, nama, peran, kuota Weekly/Additional,
