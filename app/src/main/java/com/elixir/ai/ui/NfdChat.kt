@@ -619,6 +619,32 @@ fun NfdGroupChat(
                 .getStringSet("ids", emptySet())?.toSet() ?: emptySet()
         )
     }
+    // v0.3.22 (Bos): anggota yang tugas terakhirnya masih
+    // berjalan (progres:, belum jadi/stuck/gagal — pemetaan
+    // sama persis panel tugas, tugas disembunyikan tidak
+    // dihitung) -> border bubble chatnya berdenyut kuning.
+    val runningTaskLabels = remember(messages, hiddenTaskIds) {
+        messages
+            .filter { message ->
+                message.senderId.startsWith("bridge:") &&
+                    message.id !in hiddenTaskIds &&
+                    (message.text.contains("progres:", ignoreCase = true) ||
+                        message.text.contains("jadi:", ignoreCase = true) ||
+                        message.text.contains("stuck:", ignoreCase = true) ||
+                        message.text.contains("gagal:", ignoreCase = true))
+            }
+            .groupBy { it.senderLabel }
+            .values.map { it.last() }
+            .filter { message ->
+                val lower = message.text.lowercase()
+                lower.contains("progres:") &&
+                    !lower.contains("jadi:") &&
+                    !lower.contains("stuck:") &&
+                    !lower.contains("gagal:")
+            }
+            .map { it.senderLabel }
+            .toSet()
+    }
     // Elixir v0.2.0: ketuk avatar/nama anggota = kartu profil.
     var profileLabel by remember { mutableStateOf<String?>(null) }
     // v0.1.8: pencarian di chat grup (ala video M-muse Velix) —
@@ -1380,6 +1406,15 @@ fun NfdGroupChat(
                             reaction = reactions[msg.id],
                             attachments = msg.effectiveAttachments(),
                             textSelectable = textSelectMsgId == msg.id,
+                            // v0.3.22 (Bos): border berdenyut
+                            // kuning selama tugas anggota ini
+                            // berjalan; status lain tanpa border
+                            // khusus supaya tidak mengganggu.
+                            taskPulseColor = if (msg.senderLabel in runningTaskLabels) {
+                                Color(0xFFF6B531)
+                            } else {
+                                null
+                            },
                             onQuoteClick = {
                                 // v0.1.8: kutipan diklik HARUS lompat ke
                                 // pesan asal; kalau tidak ketemu, beri

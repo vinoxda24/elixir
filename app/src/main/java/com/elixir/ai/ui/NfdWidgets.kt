@@ -37,6 +37,8 @@ import java.net.URL
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -408,6 +410,9 @@ fun MessageBubble(
     /** v0.3.5 (Bos): seleksi teks ala Telegram — teks bubble
      *  bisa diseleksi sebagian dengan penanda geser lalu disalin. */
     textSelectable: Boolean = false,
+    /** v0.3.22 (Bos): anggota lagi tugas berjalan — border
+     *  bubble berdenyut warna status tugasnya. Null = normal. */
+    taskPulseColor: Color? = null,
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
@@ -445,6 +450,30 @@ fun MessageBubble(
         RoundedCornerShape(20.dp, 20.dp, 7.dp, 20.dp)
     } else {
         RoundedCornerShape(20.dp, 20.dp, 20.dp, 7.dp)
+    }
+    // v0.3.22 (Bos): denyut border tugas — alpha naik-turun
+    // ~1,3 detik per siklus. Nilai animasi dibaca di fase draw
+    // (drawWithContent) supaya bubble tidak recompose tiap
+    // frame dan scroll tetap ringan; hanya bubble anggota
+    // yang tugasnya berjalan yang punya animasi ini.
+    val pulseAlpha = if (taskPulseColor != null && !me && !highlighted) {
+        val transition = androidx.compose.animation.core.rememberInfiniteTransition(
+            label = "taskPulse",
+        )
+        transition.animateFloat(
+            initialValue = 0.20f,
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = androidx.compose.animation.core.tween(
+                    durationMillis = 650,
+                    easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                ),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "taskPulseAlpha",
+        )
+    } else {
+        null
     }
     Box(
         modifier = modifier
@@ -486,6 +515,20 @@ fun MessageBubble(
                     // DIBUANG — bubble teal pekat simulasi tanpa
                     // border, teks gelap terbaca di atasnya.
                     else -> Modifier
+                }
+            )
+            .then(
+                if (pulseAlpha != null && taskPulseColor != null) {
+                    Modifier.drawWithContent {
+                        drawContent()
+                        drawOutline(
+                            outline = shape.createOutline(size, layoutDirection, this),
+                            color = taskPulseColor.copy(alpha = pulseAlpha.value),
+                            style = Stroke(width = 2.dp.toPx()),
+                        )
+                    }
+                } else {
+                    Modifier
                 }
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
