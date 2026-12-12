@@ -431,9 +431,20 @@ fun MessageBubble(
                 // tint teal diskala Material Kaca Transparan jadi
                 // alpha ~0,30 di atas latar gelap sementara teks
                 // hard-code #04241F nyaris hitam = tidak terbaca.
+                // v0.2.8 (Bos: "Text gw lavender ya ngga keliatan"):
+                // bubble sendiri TIDAK lagi lewat Haze. backgroundColor
+                // Haze digambar di BELAKANG hasil blur latar gelap,
+                // jadi tint aksen pekat v0.2.6 tidak pernah kelihatan:
+                // bubble tampil nyaris tembus gelap sementara teks
+                // btnInk (ungu gelap onPrimary Dynamic) tenggelam di
+                // atasnya. Kini bubble sendiri = isian aksen SOLID
+                // p.btn + teks p.btnInk, pasangan kontras Material
+                // yang dijamin terbaca di tema/Dynamic/Material apa
+                // pun (lavender pekat + teks ungu gelap di gelap,
+                // aksen gelap + teks putih di terang).
                 if (highlighted) Modifier.background(
-                    p.gold2.copy(alpha = if (me) 0.80f else 0.45f), shape)
-                else if (me) Modifier.nfdGlass(shape, p.btn, minTintAlpha = 0.88f)
+                    if (me) p.btn.copy(alpha = 1f) else p.gold2.copy(alpha = 0.45f), shape)
+                else if (me) Modifier.background(p.btn.copy(alpha = 1f), shape)
                 else Modifier.nfdGlass(shape, p.bubbleThem)
             )
             .then(
@@ -483,7 +494,7 @@ fun MessageBubble(
                         Text(
                             text = quoteText,
                             fontFamily = NeueEinstellung, fontSize = 12.sp,
-                            color = if (me) p.btnInk.copy(alpha = 0.80f) else p.inkSoft,
+                            color = if (me) p.btnInk.copy(alpha = 0.92f) else p.inkSoft,
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -498,7 +509,7 @@ fun MessageBubble(
                     fontSize = 10.sp,
                     // v0.2.6: label pengirim di bubble sendiri ikut
                     // btnInk (inkSoft abu di atas aksen pekat pudar).
-                    color = if (me) p.btnInk.copy(alpha = 0.75f)
+                    color = if (me) p.btnInk.copy(alpha = 0.90f)
                         else fromColor ?: p.inkSoft,
                     letterSpacing = 0.14.sp,
                     maxLines = 1,
