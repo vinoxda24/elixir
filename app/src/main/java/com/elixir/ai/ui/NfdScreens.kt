@@ -62,6 +62,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -616,11 +617,12 @@ private fun ElixirTopBar(
     var barHeightPx by remember { mutableStateOf(0) }
     val density = LocalDensity.current
     val fadeDp = 44.dp
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .onSizeChanged { barHeightPx = it.height },
-    ) {
+    // v0.2.7 DARURAT: tinggi bar diukur dari Row saja, BUKAN Box
+    // luar. v0.2.6 mengukur Box luar yang ikut memuat strip pudar
+    // setinggi bar+44dp -> barHeightPx membesar 44dp tiap
+    // recomposition (umpan balik) sampai bilah judul menelan
+    // seluruh layar dan konten halaman hilang kosong.
+    Box(modifier = Modifier.fillMaxWidth()) {
         if (lab.titleBarBg != 0 && barHeightPx > 0) {
             val barDp = with(density) { barHeightPx.toDp() }
             val totalDp = barDp + fadeDp
@@ -637,7 +639,18 @@ private fun ElixirTopBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(totalDp)
+                    // Strip pudar digambar bar+44dp tapi dilaporkan
+                    // setinggi bar saja supaya tidak mendorong/
+                    // menelan konten di bawah bilah judul.
+                    .layout { measurable, constraints ->
+                        val totalPx = totalDp.roundToPx()
+                        val placeable = measurable.measure(
+                            constraints.copy(minHeight = totalPx, maxHeight = totalPx),
+                        )
+                        layout(placeable.width, barHeightPx) {
+                            placeable.placeRelative(0, 0)
+                        }
+                    }
                     .background(
                         if (lab.titleBarBg == 2) {
                             Brush.verticalGradient(
@@ -661,6 +674,7 @@ private fun ElixirTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .onSizeChanged { if (it.height != barHeightPx) barHeightPx = it.height }
             .statusBarsPadding()
             .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
