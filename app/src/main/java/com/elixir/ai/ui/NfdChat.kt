@@ -1637,7 +1637,7 @@ fun NfdGroupChat(
         // v0.3.6 (Bos): panel "Tugas lagi dikerjakan" sama
         // Muse Multi — daftar tugas terakhir per anggota,
         // legenda berjalan/stuk/selesai/gagal, tekan lama
-        // tugas = opsi Hapus / Tag trigger.
+        // tugas = opsi Ingatkan / Selesai / Hapus.
         if (showTaskDialog) {
             val taskMessages = messages.filter { message ->
                 message.senderId.startsWith("bridge:") &&
@@ -1704,8 +1704,19 @@ fun NfdGroupChat(
                                     onDismissRequest = { taskMenuFor = null },
                                     containerColor = p.glassStrong.copy(alpha = 0.98f),
                                 ) {
+                                    // v0.3.6 (Bos): opsi tugas ditekan
+                                    // sama Muse Multi — Ingatkan,
+                                    // Selesai, Hapus.
                                     androidx.compose.material3.DropdownMenuItem(
-                                        text = { Text("Hapus", color = p.ink) },
+                                        text = { Text("Ingatkan", color = p.ink) },
+                                        onClick = {
+                                            taskMenuFor = null
+                                            showTaskDialog = false
+                                            onSend("@${message.senderLabel} udah nyampe mana prosesnya", null)
+                                        },
+                                    )
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text("Selesai", color = p.ink) },
                                         onClick = {
                                             val updated = hiddenTaskIds + message.id
                                             hiddenTaskIds = updated
@@ -1715,11 +1726,13 @@ fun NfdGroupChat(
                                         },
                                     )
                                     androidx.compose.material3.DropdownMenuItem(
-                                        text = { Text("Tag trigger", color = p.ink) },
+                                        text = { Text("Hapus", color = p.ink) },
                                         onClick = {
+                                            val updated = hiddenTaskIds + message.id
+                                            hiddenTaskIds = updated
+                                            context.getSharedPreferences("elixir_hidden_tasks", android.content.Context.MODE_PRIVATE)
+                                                .edit().putStringSet("ids", updated).apply()
                                             taskMenuFor = null
-                                            showTaskDialog = false
-                                            onSend("@${message.senderLabel} udah nyampe mana prosesnya", null)
                                         },
                                     )
                                 }
