@@ -54,7 +54,6 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
@@ -2319,15 +2318,9 @@ fun NfdGroupChat(
             }
         }
         editMsg?.let { msg ->
-            AlertDialog(
-                onDismissRequest = { editMsg = null },
-                containerColor = p.solidSurface,
-                title = {
-                    Text("Edit pesan", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
-                },
-                text = {
-                    NfdField(value = editText, onValueChange = { editText = it }, placeholder = "Isi pesan")
-                },
+            GlassDialog(
+                onDismiss = { editMsg = null },
+                title = "Edit pesan",
                 confirmButton = {
                     NfdButton(text = "Simpan", solid = true, onClick = {
                         if (editText.isBlank()) return@NfdButton
@@ -2338,7 +2331,10 @@ fun NfdGroupChat(
                 dismissButton = {
                     NfdButton(text = "Batal", onClick = { editMsg = null })
                 },
-            )
+            ) {
+                    NfdField(value = editText, onValueChange = { editText = it }, placeholder = "Isi pesan")
+                
+            }
         }
     }
 }
@@ -2346,6 +2342,67 @@ fun NfdGroupChat(
 // ======================================================================
 // DIALOG
 // ======================================================================
+
+/**
+ * v0.3.23 (Bos: "Ini ngga di bikin glash?"): dialog kaca
+ * netral pola panel tugas/menu tekan lama v0.3.21 — panel
+ * inline GlassCard + scrim ketuk-tutup, bukan AlertDialog
+ * solid. Mode kaca = kaca netral tidak ikut Dynamic;
+ * mode Warna Solid = balik solid (GlassCard yang mengatur).
+ * Kaca ya kaca, solid ya solid.
+ */
+@Composable
+fun GlassDialog(
+    onDismiss: () -> Unit,
+    title: String? = null,
+    confirmButton: (@Composable () -> Unit)? = null,
+    dismissButton: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit = {},
+) {
+    val p = NfdColors
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable(onClick = onDismiss),
+        contentAlignment = Alignment.Center,
+    ) {
+        GlassCard(
+            shape = RoundedCornerShape(28.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 24.dp)
+                .clickable { },
+        ) {
+            Column(modifier = Modifier.padding(22.dp)) {
+                if (title != null) {
+                    Text(
+                        title,
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                        fontSize = 19.sp, color = p.ink,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                Box(modifier = Modifier.heightIn(max = 440.dp)) {
+                    content()
+                }
+                if (confirmButton != null || dismissButton != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        dismissButton?.invoke()
+                        if (dismissButton != null && confirmButton != null) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        confirmButton?.invoke()
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun AddAccountDialog(
@@ -2356,13 +2413,19 @@ fun AddAccountDialog(
     val p = NfdColors
     var label by remember { mutableStateOf(suggestedLabel) }
     var accentId by remember { mutableStateOf(AccentPreset.GOLD.id) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = p.solidSurface,
-        title = {
-            Text("Tambah akun", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = "Tambah akun",
+        confirmButton = {
+            NfdButton(text = "Buat & buka", solid = true, onClick = {
+                if (label.isBlank()) return@NfdButton
+                onCreate(label.trim(), accentId)
+            })
         },
-        text = {
+        dismissButton = {
+            NfdButton(text = "Batal", onClick = onDismiss)
+        },
+    ) {
             Column {
                 NfdField(value = label, onValueChange = { if (it.length <= 24) label = it }, placeholder = "Nama akun")
                 Spacer(modifier = Modifier.height(12.dp))
@@ -2385,17 +2448,8 @@ fun AddAccountDialog(
                     }
                 }
             }
-        },
-        confirmButton = {
-            NfdButton(text = "Buat & buka", solid = true, onClick = {
-                if (label.isBlank()) return@NfdButton
-                onCreate(label.trim(), accentId)
-            })
-        },
-        dismissButton = {
-            NfdButton(text = "Batal", onClick = onDismiss)
-        },
-    )
+        
+    }
 }
 
 @Composable
@@ -2472,15 +2526,9 @@ fun RenameGroupDialog(
 ) {
     val p = NfdColors
     var name by remember { mutableStateOf(group.name) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = p.solidSurface,
-        title = {
-            Text("Edit grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
-        },
-        text = {
-            NfdField(value = name, onValueChange = { if (it.length <= 32) name = it }, placeholder = "Nama grup")
-        },
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = "Edit grup",
         confirmButton = {
             NfdButton(text = "Simpan", solid = true, onClick = {
                 if (name.isBlank()) return@NfdButton
@@ -2490,7 +2538,10 @@ fun RenameGroupDialog(
         dismissButton = {
             NfdButton(text = "Batal", onClick = onDismiss)
         },
-    )
+    ) {
+            NfdField(value = name, onValueChange = { if (it.length <= 32) name = it }, placeholder = "Nama grup")
+        
+    }
 }
 
 @Composable
@@ -2502,13 +2553,13 @@ fun AgentMenuDialog(
     onAdd: () -> Unit,
 ) {
     val p = NfdColors
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = p.solidSurface,
-        title = {
-            Text(agent.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = agent.name,
+        confirmButton = {
+            NfdButton(text = "Tutup", onClick = onDismiss)
         },
-        text = {
+    ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 // Menu long-press kartu agen: Edit, Hapus, Tambah.
                 listOf("Edit agen" to onEdit, "Hapus agen" to onDelete, "Tambah agen" to onAdd).forEach { (label, action) ->
@@ -2523,11 +2574,8 @@ fun AgentMenuDialog(
                     )
                 }
             }
-        },
-        confirmButton = {
-            NfdButton(text = "Tutup", onClick = onDismiss)
-        },
-    )
+        
+    }
 }
 
 @Composable
@@ -2541,13 +2589,13 @@ fun AccountMenuDialog(
     onAdd: () -> Unit = {},
 ) {
     val p = NfdColors
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = p.solidSurface,
-        title = {
-            Text(account.label, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = account.label,
+        confirmButton = {
+            NfdButton(text = "Tutup", onClick = onDismiss)
         },
-        text = {
+    ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 // Menu long-press akun: Edit, Hapus, Tambah (standar Muse Multi).
                 listOf("Buka" to onOpen, "Edit" to onRename, "Hapus" to onDelete, "Tambah" to onAdd, "Reset sesi" to onReset).forEach { (label, action) ->
@@ -2562,11 +2610,8 @@ fun AccountMenuDialog(
                     )
                 }
             }
-        },
-        confirmButton = {
-            NfdButton(text = "Tutup", onClick = onDismiss)
-        },
-    )
+        
+    }
 }
 
 @Composable
@@ -2577,15 +2622,9 @@ fun RenameAccountDialog(
 ) {
     val p = NfdColors
     var label by remember { mutableStateOf(account.label) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = p.solidSurface,
-        title = {
-            Text("Ganti nama", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
-        },
-        text = {
-            NfdField(value = label, onValueChange = { if (it.length <= 24) label = it }, placeholder = "Nama akun")
-        },
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = "Ganti nama",
         confirmButton = {
             NfdButton(text = "Simpan", solid = true, onClick = {
                 if (label.isBlank()) return@NfdButton
@@ -2595,7 +2634,10 @@ fun RenameAccountDialog(
         dismissButton = {
             NfdButton(text = "Batal", onClick = onDismiss)
         },
-    )
+    ) {
+            NfdField(value = label, onValueChange = { if (it.length <= 24) label = it }, placeholder = "Nama akun")
+        
+    }
 }
 
 @Composable
@@ -2607,13 +2649,19 @@ fun CreateGroupDialog(
     val p = NfdColors
     var name by remember { mutableStateOf("") }
     val selected = remember { mutableStateListOf<String>() }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = p.solidSurface,
-        title = {
-            Text("Buat grup", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = "Buat grup",
+        confirmButton = {
+            NfdButton(text = "Buat grup", solid = true, onClick = {
+                if (name.isBlank() || selected.isEmpty()) return@NfdButton
+                onCreate(name.trim(), selected.toList())
+            })
         },
-        text = {
+        dismissButton = {
+            NfdButton(text = "Batal", onClick = onDismiss)
+        },
+    ) {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
@@ -2649,17 +2697,8 @@ fun CreateGroupDialog(
                     }
                 }
             }
-        },
-        confirmButton = {
-            NfdButton(text = "Buat grup", solid = true, onClick = {
-                if (name.isBlank() || selected.isEmpty()) return@NfdButton
-                onCreate(name.trim(), selected.toList())
-            })
-        },
-        dismissButton = {
-            NfdButton(text = "Batal", onClick = onDismiss)
-        },
-    )
+        
+    }
 }
 
 @Composable

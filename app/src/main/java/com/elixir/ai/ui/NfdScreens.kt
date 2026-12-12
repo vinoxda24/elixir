@@ -1735,10 +1735,9 @@ private fun AgenPage(
     }
 
     deleteTarget?.let { agent ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            containerColor = p.solidSurface,
-            title = { Text("Hapus agen ${agent.name}?", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold) },
+        GlassDialog(
+            onDismiss = { deleteTarget = null },
+            title = "Hapus agen ${agent.name}?",
             confirmButton = {
                 NfdButton(text = "Hapus", solid = true, onClick = {
                     onAgentsChanged(agents.filterNot { it.id == agent.id })
@@ -1748,7 +1747,8 @@ private fun AgenPage(
             dismissButton = {
                 NfdButton(text = "Batal", onClick = { deleteTarget = null })
             },
-        )
+        ) {
+        }
     }
 
     menuAgent?.let { agent ->
@@ -2273,14 +2273,30 @@ private fun ProxyDialog(onDismiss: () -> Unit) {
     var host by remember { mutableStateOf(ProxyManager.savedHost(context)) }
     var port by remember { mutableStateOf(ProxyManager.savedPort(context)) }
     var enabled by remember { mutableStateOf(ProxyManager.isEnabled(context)) }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        // v0.1.12: dialog (window terpisah) — opasitas ikut Lab Kaca.
-        containerColor = p.solidSurface,
-        title = {
-            Text("Proxy", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = "Proxy",
+        confirmButton = {
+            NfdButton(text = "Terapkan", solid = true, onClick = {
+                if (enabled) {
+                    val ok = ProxyManager.apply(context, host.trim(), port.trim())
+                    Toast.makeText(
+                        context,
+                        if (ok) "Proxy diterapkan" else "Proxy gagal — cek host & port",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    if (ok) onDismiss()
+                } else {
+                    ProxyManager.clear(context)
+                    Toast.makeText(context, "Proxy dimatikan", Toast.LENGTH_SHORT).show()
+                    onDismiss()
+                }
+            })
         },
-        text = {
+        dismissButton = {
+            NfdButton(text = "Batal", onClick = onDismiss)
+        },
+    ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "Proxy global untuk semua WebView akun.",
@@ -2303,28 +2319,8 @@ private fun ProxyDialog(onDismiss: () -> Unit) {
                     )
                 }
             }
-        },
-        confirmButton = {
-            NfdButton(text = "Terapkan", solid = true, onClick = {
-                if (enabled) {
-                    val ok = ProxyManager.apply(context, host.trim(), port.trim())
-                    Toast.makeText(
-                        context,
-                        if (ok) "Proxy diterapkan" else "Proxy gagal — cek host & port",
-                        Toast.LENGTH_LONG,
-                    ).show()
-                    if (ok) onDismiss()
-                } else {
-                    ProxyManager.clear(context)
-                    Toast.makeText(context, "Proxy dimatikan", Toast.LENGTH_SHORT).show()
-                    onDismiss()
-                }
-            })
-        },
-        dismissButton = {
-            NfdButton(text = "Batal", onClick = onDismiss)
-        },
-    )
+        
+    }
 }
 
 @Composable
@@ -2547,12 +2543,9 @@ private fun GrupPage(
         )
     }
     deleteTarget?.let { group ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            // v0.1.12: dialog (window terpisah) — opasitas ikut Lab Kaca.
-            containerColor = p.solidSurface,
-            title = { Text("Hapus grup ${group.name}?", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink) },
-            text = { Text("Grup dan riwayat pesannya dihapus dari daftar.", fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft) },
+        GlassDialog(
+            onDismiss = { deleteTarget = null },
+            title = "Hapus grup ${group.name}?",
             confirmButton = {
                 NfdButton(text = "Hapus", solid = true, onClick = {
                     onDeleteGroup(group)
@@ -2562,7 +2555,9 @@ private fun GrupPage(
             dismissButton = {
                 NfdButton(text = "Batal", onClick = { deleteTarget = null })
             },
-        )
+        ) {
+ Text("Grup dan riwayat pesannya dihapus dari daftar.", fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft) 
+        }
     }
 }
 
