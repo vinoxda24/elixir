@@ -706,7 +706,7 @@ private fun ElixirTopBar(
             .fillMaxWidth()
             .onSizeChanged { if (it.height != barHeightPx) barHeightPx = it.height }
             .statusBarsPadding()
-            .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 10.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -721,9 +721,11 @@ private fun ElixirTopBar(
             fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
             fontSize = 23.2.sp, color = p.ink, maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            // v0.3.8 (Bos): weight fill=true + tanpa Spacer —
+            // fill=false menyisakan ruang kosong di kanan bar
+            // sehingga ikon pencarian/sinkron tidak rapat tepi.
+            modifier = Modifier.weight(1f),
         )
-        Spacer(modifier = Modifier.weight(1f))
         if (isChat) {
             // Chat: pencarian mengembang di samping ikonnya.
             if (searchOpen) {
