@@ -840,22 +840,49 @@ fun NfdGroupChat(
             // nonaktif = p.gold 55% saat dynamic, p.inkSoft saat mati.
             val dynamicIcons = lab.dynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             val iconTintIdle = if (dynamicIcons) p.gold.copy(alpha = 0.55f) else p.inkSoft
-            // v0.1.8: DOT STATUS grup di samping ikon pencarian (ala
-            // dot kuning M-muse Velix): SKY/realtime = emas, Bridge =
-            // hijau, WebView = abu; relay berjalan = hijau.
+            // v0.3.6 (Bos): titik indikator header grup sama
+            // seperti Muse Multi — 14dp, status tugas terakhir:
+            // kuning jalan, hijau jadi, merah stuck, hitam
+            // gagal, abu belum ada tugas. Ketuk = keterangan.
+            val latestTask = messages.lastOrNull { message ->
+                message.senderId.startsWith("bridge:") &&
+                    (message.text.contains("progres:", ignoreCase = true) ||
+                        message.text.contains("jadi:", ignoreCase = true) ||
+                        message.text.contains("stuck:", ignoreCase = true) ||
+                        message.text.contains("gagal:", ignoreCase = true))
+            }
             val dotColor = when {
-                relayRunning -> p.ok
-                group.transportMode == "realtime" -> p.gold
-                group.transportMode == "bridge" -> p.ok
-                else -> p.inkSoft
+                relayRunning -> Color(0xFFF6B531)
+                latestTask == null -> p.inkSoft
+                latestTask.text.contains("gagal:", ignoreCase = true) -> Color.Black
+                latestTask.text.contains("stuck:", ignoreCase = true) -> Color(0xFFEF4444)
+                latestTask.text.contains("jadi:", ignoreCase = true) -> Color(0xFF22C55E)
+                else -> Color(0xFFF6B531)
+            }
+            val dotLabel = when {
+                relayRunning -> "Tugas jalan"
+                latestTask == null -> "Belum ada tugas"
+                latestTask.text.contains("gagal:", ignoreCase = true) -> "Tugas gagal"
+                latestTask.text.contains("stuck:", ignoreCase = true) -> "Tugas stuck"
+                latestTask.text.contains("jadi:", ignoreCase = true) -> "Tugas jadi"
+                else -> "Tugas jalan"
             }
             Box(
                 modifier = Modifier
-                    .size(10.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
-                    .background(dotColor)
-                    .border(1.dp, p.edge, CircleShape),
-            )
+                    .clickable {
+                        Toast.makeText(context, dotLabel, Toast.LENGTH_SHORT).show()
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(dotColor),
+                )
+            }
             Spacer(modifier = Modifier.width(6.dp))
             // v0.1.8: ikon PENCARIAN di header chat grup (ala video
             // M-muse Velix) — ketuk untuk membuka kolom pencarian
