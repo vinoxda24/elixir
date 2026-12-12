@@ -620,11 +620,24 @@ fun NfdGroupChat(
                 .getStringSet("ids", emptySet())?.toSet() ?: emptySet()
         )
     }
+    // v0.3.26 (Bos): tugas progres yang sudah lama (lebih
+    // 30 menit sejak pesan tugasnya) dianggap selesai
+    // otomatis — indikator tidak kuning/berkedip selamanya
+    // karena tugas lama tidak pernah ditandai selesai.
+    var taskNowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            taskNowMs = System.currentTimeMillis()
+        }
+    }
+    fun taskStale(epochMs: Long): Boolean =
+        epochMs <= 0L || taskNowMs - epochMs > 30L * 60L * 1000L
     // v0.3.22 (Bos): anggota yang tugas terakhirnya masih
     // berjalan (progres:, belum jadi/stuck/gagal — pemetaan
     // sama persis panel tugas, tugas disembunyikan tidak
     // dihitung) -> border bubble chatnya berdenyut kuning.
-    val runningTaskLabels = remember(messages, hiddenTaskIds) {
+    val runningTaskLabels = remember(messages, hiddenTaskIds, taskNowMs) {
         messages
             .filter { message ->
                 message.senderId.startsWith("bridge:") &&
@@ -641,7 +654,8 @@ fun NfdGroupChat(
                 lower.contains("progres:") &&
                     !lower.contains("jadi:") &&
                     !lower.contains("stuck:") &&
-                    !lower.contains("gagal:")
+                    !lower.contains("gagal:") &&
+                    !taskStale(message.epochMs)
             }
             .map { it.senderLabel }
             .toSet()
@@ -884,10 +898,13 @@ fun NfdGroupChat(
             }
             val dotColor = when {
                 relayRunning -> Color(0xFFF6B531)
-                latestTask == null -> p.inkSoft
+                // v0.3.26 (Bos): ngga ada tugas = warna Dynamic.
+                latestTask == null -> p.btn
                 latestTask.text.contains("gagal:", ignoreCase = true) -> Color.Black
                 latestTask.text.contains("stuck:", ignoreCase = true) -> Color(0xFFEF4444)
                 latestTask.text.contains("jadi:", ignoreCase = true) -> Color(0xFF22C55E)
+                // Progres lama = selesai otomatis (hijau).
+                taskStale(latestTask.epochMs) -> Color(0xFF22C55E)
                 else -> Color(0xFFF6B531)
             }
             // v0.3.22 (Bos): indikator berkedip saat tugas
@@ -898,7 +915,8 @@ fun NfdGroupChat(
                     latestTask.text.contains("progres:", ignoreCase = true) &&
                     !latestTask.text.contains("jadi:", ignoreCase = true) &&
                     !latestTask.text.contains("stuck:", ignoreCase = true) &&
-                    !latestTask.text.contains("gagal:", ignoreCase = true))
+                    !latestTask.text.contains("gagal:", ignoreCase = true) &&
+                    !taskStale(latestTask.epochMs))
             val dotPulse = if (taskRunning) {
                 val transition = androidx.compose.animation.core.rememberInfiniteTransition(
                     label = "taskDotPulse",
@@ -1761,8 +1779,10 @@ fun NfdGroupChat(
                     shape = RoundedCornerShape(28.dp),
                     showBorder = false,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 24.dp)
+                        // v0.3.26 (Bos): panel tugas dikecilin,
+                        // maks 85% lebar layar, tetap tengah.
+                        .fillMaxWidth(0.85f)
+                        .padding(vertical = 24.dp)
                         .clickable { },
                 ) {
                     Column(modifier = Modifier.padding(22.dp)) {
@@ -1789,6 +1809,8 @@ fun NfdGroupChat(
                                 lower.contains("gagal:") -> Color.Black
                                 lower.contains("stuck:") -> Color(0xFFEF4444)
                                 lower.contains("jadi:") -> Color(0xFF22C55E)
+                                // v0.3.26: progres lama = selesai.
+                                taskStale(message.epochMs) -> Color(0xFF22C55E)
                                 else -> Color(0xFFF6B531)
                             }
                             Box {
