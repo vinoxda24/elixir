@@ -2480,14 +2480,14 @@ fun GlassDialog(
                 .padding(horizontal = 24.dp, vertical = 24.dp)
                 .clickable { },
         ) {
-            Column(modifier = Modifier.padding(22.dp)) {
+            Column(modifier = Modifier.padding(16.dp)) {
                 if (title != null) {
                     Text(
                         title,
                         fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                        fontSize = 19.sp, color = p.ink,
+                        fontSize = 17.sp, color = p.ink,
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
                 Box(modifier = Modifier.heightIn(max = 440.dp)) {
                     content()
@@ -2585,7 +2585,7 @@ fun GroupMenuDialog(
             shape = RoundedCornerShape(28.dp),
             showBorder = false,
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth(0.85f)
                 .padding(horizontal = 24.dp, vertical = 24.dp)
                 .clickable { },
         ) {
@@ -2673,12 +2673,12 @@ fun AgentMenuDialog(
                 listOf("Edit agen" to onEdit, "Hapus agen" to onDelete, "Tambah agen" to onAdd).forEach { (label, action) ->
                     Text(
                         text = label,
-                        fontFamily = NeueEinstellung, fontSize = 16.sp,
+                        fontFamily = NeueEinstellung, fontSize = 15.sp,
                         color = if (label == "Hapus agen") p.bad else p.ink,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = action)
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = 7.dp),
                     )
                 }
             }
@@ -2709,12 +2709,12 @@ fun AccountMenuDialog(
                 listOf("Buka" to onOpen, "Edit" to onRename, "Hapus" to onDelete, "Tambah" to onAdd, "Reset sesi" to onReset).forEach { (label, action) ->
                     Text(
                         text = label,
-                        fontFamily = NeueEinstellung, fontSize = 16.sp,
+                        fontFamily = NeueEinstellung, fontSize = 15.sp,
                         color = if (label == "Hapus") p.bad else p.ink,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = action)
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = 7.dp),
                     )
                 }
             }
