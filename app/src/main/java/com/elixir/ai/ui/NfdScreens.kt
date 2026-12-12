@@ -463,65 +463,98 @@ private fun ElixirDrawer(
                 .background(Color.White.copy(alpha = 0.09f)),
         )
         Spacer(modifier = Modifier.height(8.dp))
-        val menu = listOf(
-            Triple(NfdTab.AKUN, "Chat", accountsCount.takeIf { it > 0 }?.toString()),
-            Triple(NfdTab.GRUP, "Grup", "SKY"),
-            Triple(NfdTab.AGEN, "Agen", null),
-            Triple(NfdTab.AKTIVITAS, "Aktivitas & Tools", null),
-            Triple(NfdTab.PENGATURAN, "Pengaturan", null),
+        // v0.2.3 (perbandingan Bos vs Salt): menu drawer dalam
+        // kartu kaca berkelompok, ikon tiap menu berwarna dalam
+        // chip, jarak antar grup rapi — rasa Salt, urutan tetap.
+        data class DrawerItem(val tab: NfdTab, val label: String, val badge: String?, val color: Color)
+        val groups = listOf(
+            listOf(
+                DrawerItem(NfdTab.AKUN, "Chat", accountsCount.takeIf { it > 0 }?.toString(), ElixirSpec.Teal),
+                DrawerItem(NfdTab.GRUP, "Grup", "SKY", Color(0xFFA78BFA)),
+                DrawerItem(NfdTab.AGEN, "Agen", null, ElixirSpec.Amber),
+            ),
+            listOf(
+                DrawerItem(NfdTab.AKTIVITAS, "Aktivitas & Tools", null, Color(0xFF38BDF8)),
+            ),
+            listOf(
+                DrawerItem(NfdTab.PENGATURAN, "Pengaturan", null, Color(0xFF94A3B8)),
+            ),
         )
-        menu.forEach { (tab, label, badge) ->
-            val selected = tab == selectedTab ||
-                (tab == NfdTab.AKTIVITAS && selectedTab == NfdTab.OBROLAN)
-            val isTools = tab == NfdTab.AKTIVITAS
-            Row(
+        groups.forEachIndexed { groupIndex, group ->
+            if (groupIndex > 0) Spacer(modifier = Modifier.height(12.dp))
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .sizeIn(minHeight = ElixirSpec.MenuRowMinHeight)
-                    .clip(RoundedCornerShape(16.dp))
-                    .then(
-                        if (selected) Modifier.background(p.gold.copy(alpha = 0.18f))
-                        else Modifier
-                    )
-                    .clickable { onSelect(tab) }
-                    .padding(
-                        horizontal = if (isTools) 6.dp else 8.dp,
-                        vertical = 12.dp,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (isTools) 7.dp else 8.dp),
+                    .nfdGlass(RoundedCornerShape(20.dp), p.glass)
+                    .border(1.dp, p.edge, RoundedCornerShape(20.dp))
+                    .padding(6.dp),
             ) {
-                Icon(
-                    imageVector = tab.icon,
-                    contentDescription = label,
-                    tint = if (selected) p.gold2
-                    else Color(0xFFEEF4F6).copy(alpha = 0.85f),
-                    modifier = Modifier.size(if (isTools) 17.dp else 19.dp),
-                )
-                Text(
-                    text = label,
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = if (isTools) ElixirSpec.ToolsMenuText else ElixirSpec.MenuText,
-                    color = if (selected) p.gold2 else Color(0xFFEEF4F6),
-                    maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (badge != null) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(99.dp))
-                            .background(ElixirSpec.Amber.copy(alpha = 0.22f))
-                            .padding(horizontal = 7.dp, vertical = 2.dp),
-                    ) {
-                        Text(
-                            text = badge,
-                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                            fontSize = 11.2.sp, color = ElixirSpec.AmberLight, maxLines = 1,
+                group.forEachIndexed { index, item ->
+                    val selected = item.tab == selectedTab ||
+                        (item.tab == NfdTab.AKTIVITAS && selectedTab == NfdTab.OBROLAN)
+                    val isTools = item.tab == NfdTab.AKTIVITAS
+                    if (index > 0) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 46.dp, end = 8.dp)
+                                .height(1.dp)
+                                .background(Color.White.copy(alpha = 0.07f)),
                         )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .sizeIn(minHeight = ElixirSpec.MenuRowMinHeight)
+                            .clip(RoundedCornerShape(14.dp))
+                            .then(
+                                if (selected) Modifier.background(p.gold.copy(alpha = 0.18f))
+                                else Modifier
+                            )
+                            .clickable { onSelect(item.tab) }
+                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(if (isTools) 7.dp else 8.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(item.color.copy(alpha = 0.20f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = item.tab.icon,
+                                contentDescription = item.label,
+                                tint = item.color,
+                                modifier = Modifier.size(if (isTools) 16.dp else 17.dp),
+                            )
+                        }
+                        Text(
+                            text = item.label,
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                            fontSize = if (isTools) ElixirSpec.ToolsMenuText else ElixirSpec.MenuText,
+                            color = if (selected) p.gold2 else Color(0xFFEEF4F6),
+                            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (item.badge != null) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(99.dp))
+                                    .background(ElixirSpec.Amber.copy(alpha = 0.22f))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp),
+                            ) {
+                                Text(
+                                    text = item.badge,
+                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                                    fontSize = 11.2.sp, color = ElixirSpec.AmberLight, maxLines = 1,
+                                )
+                            }
+                        }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
         }
     }
 }
