@@ -145,10 +145,10 @@ object NfdThemes {
             // aksen teks #A7F3E8, amber #E8B26A/#F3CF9A.
             ink = Color(0xFFEEF4F6),
             inkSoft = Color(0xFF9DB0BA),
-            glass = Color(0xFFFFFFFF).copy(alpha = 0.07f),
+            glass = Color(0xFFFFFFFF).copy(alpha = 0.13f),
             glassStrong = Color(0xFF101A21).copy(alpha = 0.92f),
-            glassSoft = Color(0xFFFFFFFF).copy(alpha = 0.07f),
-            edge = Color(0xFFFFFFFF).copy(alpha = 0.13f),
+            glassSoft = Color(0xFFFFFFFF).copy(alpha = 0.10f),
+            edge = Color(0xFFFFFFFF).copy(alpha = 0.20f),
             edgeSoft = Color(0xFFFFFFFF).copy(alpha = 0.09f),
             shadow = Color(0xFF000000).copy(alpha = 0.60f),
             gold = Color(0xFF2DD4BF),
@@ -383,6 +383,7 @@ fun NfdTheme(content: @Composable () -> Unit) {
             btnInk = accentInk,
             gold = accent,
             gold2 = accent,
+            glow2 = accent.copy(alpha = 0.26f),
         )
     } else basePalette
     val hazeState = remember { HazeState() }
@@ -584,7 +585,11 @@ fun NfdBackground(modifier: Modifier = Modifier) {
     // BLUR, bukan kontras/visibilitas): blur maksimal naik 50%,
     // 25 dp -> 37.5 dp — di nilai slider yang sama, background
     // utama 50% lebih blur. Gema wallpaper tetap 0.20.
-    val wallpaperBlur = (lab.glowAlpha * 37.5f).dp
+    // v0.2.2: blur latar maks 22dp (dulu 37.5) — gambar pilihan
+    // Bos dulu tenggelam jadi nyaris hitam, pola mati; latar
+    // lebih tajam dari blur kaca kartu (29dp) supaya beda blur
+    // kartu vs sekitarnya KELIHATAN mata, seperti Salt.
+    val wallpaperBlur = (lab.glowAlpha * 22f).dp
     val custom = CustomWallpaper.bitmap
     val wallpaper = if (custom != null) null else WallpaperBitmap.bitmap
     Box(modifier = modifier.fillMaxSize()) {
@@ -608,9 +613,9 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            p.bgStart.copy(alpha = 0.45f),
-                            p.bgMid.copy(alpha = 0.45f),
-                            p.bgEnd.copy(alpha = 0.45f),
+                            p.bgStart.copy(alpha = if (custom != null) 0f else 0.45f),
+                            p.bgMid.copy(alpha = if (custom != null) 0f else 0.45f),
+                            p.bgEnd.copy(alpha = if (custom != null) 0f else 0.45f),
                         ),
                     ),
                 ),
@@ -673,19 +678,23 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 .fillMaxSize()
                 .background(
                     p.bgEnd.copy(
-                        alpha = if (custom != null) 0.40f + lab.scrimAlpha * 0.35f
-                        else lab.scrimAlpha * 0.55f,
+                        // v0.2.2: penggelapan gambar pilihan
+                        // dipangkas (dulu 0.40+scrim*0.35 = 55%
+                        // hitam di default, gambar mati).
+                        alpha = if (custom != null) lab.scrimAlpha * 0.38f
+                        else lab.scrimAlpha * 0.45f,
                     ),
                 ),
         )
         // Gema wallpaper di ATAS scrim bila bitmap berhasil
         // dimuat: pola Bos tetap hidup untuk di-blur kaca.
-        if (wallpaper != null) {
+        val echo = custom ?: wallpaper
+        if (echo != null) {
             Image(
-                bitmap = wallpaper.asImageBitmap(),
+                bitmap = echo.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alpha = 0.40f,
+                alpha = if (custom != null) 0.50f else 0.40f,
                 modifier = Modifier
                     .fillMaxSize()
                     .blur(wallpaperBlur * 0.5f),

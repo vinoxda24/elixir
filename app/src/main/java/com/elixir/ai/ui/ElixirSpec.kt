@@ -162,7 +162,7 @@ fun PillSwitch(
             .size(width = 46.dp, height = 27.dp)
             .alpha(if (enabled) 1f else 0.38f)
             .clip(RoundedCornerShape(999.dp))
-            .background(if (checked) ElixirSpec.Teal else Color.White.copy(alpha = 0.16f))
+            .background(if (checked) p.gold else Color.White.copy(alpha = 0.16f))
             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             .clickable(enabled = enabled) { onCheckedChange(!checked) },
     ) {
@@ -171,7 +171,7 @@ fun PillSwitch(
                 .offset(x = knobX.dp, y = 2.dp)
                 .size(21.dp)
                 .clip(CircleShape)
-                .background(if (checked) Color(0xFF04241F) else Color.White.copy(alpha = 0.85f)),
+                .background(if (checked) p.btnInk else Color.White.copy(alpha = 0.85f)),
         )
     }
 }

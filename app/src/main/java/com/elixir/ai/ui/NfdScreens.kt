@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,6 +58,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -206,7 +209,20 @@ fun NfdHome(
         ) {
             NfdBackground()
         }
-        // Drawer di belakang, konten digeser ke kanan (Push).
+        // v0.2.2 GHOSTING (video Bos): drawer dulu selalu
+        // tergambar penuh di belakang lembar konten TEMBUS
+        // (tint alpha 0.15-0.40); selama animasi Push bagian
+        // kanan drawer berada di bawah konten dan teks menu
+        // tembus bertumpuk dengan teks halaman = bayangan dobel.
+        // Kini drawer di-clip persis selebar yang terbuka
+        // (tidak pernah di bawah konten) dan lembar konten
+        // tanpa tint tembus — bersih seperti Salt.
+        Box(
+            modifier = Modifier
+                .width((drawerWidthDp * progress).dp)
+                .fillMaxHeight()
+                .clipToBounds(),
+        ) {
         ElixirDrawer(
             widthDp = drawerWidthDp,
             selectedTab = selectedTab,
@@ -217,20 +233,23 @@ fun NfdHome(
                 drawerOpen = false
             },
         )
+        }
         // Konten utama: geser persis selebar drawer × progress,
         // radius konten maks 28 saat terbuka, scrim tipis.
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .offset(x = (drawerWidthDp * progress).dp)
+                // graphicsLayer: geser tanpa relayout tiap frame
+                // (offset lama + blur Haze = frame berat/smear).
+                .graphicsLayer {
+                    translationX = drawerWidthDp.dp.toPx() * progress
+                }
                 // v0.2.1 (koreksi Bos: "Sambugin ajah jangan di
                 // round", "Atas sam bawah itu"): panel konten TANPA
                 // lengkungan sudut atas/bawah — rata menyambung ke
                 // tepi layar saat drawer terbuka.
-                // Lembar konten: tint gelap tipis di atas latar
-                // bertekstur — kartu kaca mem-blur latar asli yang
-                // lebih terang, jadi blur-nya kelihatan kontras.
-                .background(p.bgEnd.copy(alpha = 0.15f + 0.25f * progress))
+                // Tanpa tint tembus: halaman langsung di atas
+                // latar gambar; kartu kaca mem-blur gambar itu.
                 // Seret dari tepi kiri (≤30dp) membuka, seret balik menutup.
                 .pointerInput(drawerOpen) {
                     detectHorizontalDragGestures(
@@ -393,7 +412,7 @@ private fun ElixirDrawer(
                 } else if (hazeState != null) {
                     Modifier.hazeChild(state = hazeState) {
                         blurRadius = lab.materialBlur()!!.dp
-                        backgroundColor = Color(0xFF101921).copy(alpha = 0.72f)
+                        backgroundColor = Color(0xFF101921).copy(alpha = 0.86f)
                         noiseFactor = 0f
                     }
                 } else Modifier.background(Color(0xFF101921).copy(alpha = 0.72f))
@@ -463,7 +482,7 @@ private fun ElixirDrawer(
                     .sizeIn(minHeight = ElixirSpec.MenuRowMinHeight)
                     .clip(RoundedCornerShape(16.dp))
                     .then(
-                        if (selected) Modifier.background(ElixirSpec.Teal.copy(alpha = 0.16f))
+                        if (selected) Modifier.background(p.gold.copy(alpha = 0.18f))
                         else Modifier
                     )
                     .clickable { onSelect(tab) }
@@ -477,7 +496,7 @@ private fun ElixirDrawer(
                 Icon(
                     imageVector = tab.icon,
                     contentDescription = label,
-                    tint = if (selected) ElixirSpec.AccentText
+                    tint = if (selected) p.gold2
                     else Color(0xFFEEF4F6).copy(alpha = 0.85f),
                     modifier = Modifier.size(if (isTools) 17.dp else 19.dp),
                 )
@@ -485,7 +504,7 @@ private fun ElixirDrawer(
                     text = label,
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                     fontSize = if (isTools) ElixirSpec.ToolsMenuText else ElixirSpec.MenuText,
-                    color = if (selected) ElixirSpec.AccentText else Color(0xFFEEF4F6),
+                    color = if (selected) p.gold2 else Color(0xFFEEF4F6),
                     maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
@@ -991,7 +1010,7 @@ private fun WideButton(text: String, primary: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(999.dp))
             .background(
-                if (primary) ElixirSpec.TealLight.copy(alpha = 0.92f)
+                if (primary) p.btn.copy(alpha = 0.92f)
                 else Color.White.copy(alpha = 0.07f)
             )
             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
