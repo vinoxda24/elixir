@@ -56,7 +56,11 @@ import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import kotlinx.coroutines.delay
 
+private var lastBuzzAt = 0L
 fun buzzLongPress(context: android.content.Context) {
+    val now = android.os.SystemClock.uptimeMillis()
+    if (now - lastBuzzAt < 350) return
+    lastBuzzAt = now
     try {
         val v = if (android.os.Build.VERSION.SDK_INT >= 31) {
             (context.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager).defaultVibrator
