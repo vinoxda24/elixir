@@ -105,7 +105,7 @@ fun GlassCircleButton(
             .clip(CircleShape)
             .then(
                 if (lab.materialBlur() == null) {
-                    Modifier.background(p.glassStrong.copy(alpha = 0.96f), CircleShape)
+                    Modifier.background(p.solidSurface, CircleShape) // v0.3.8 Bos: lingkaran solid Salt, bukan teal
                 } else if (hazeState != null) {
                     Modifier.hazeChild(state = hazeState) {
                         blurRadius = lab.materialBlur()!!.dp
