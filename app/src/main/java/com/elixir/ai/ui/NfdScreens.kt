@@ -1570,7 +1570,6 @@ private fun AgenPage(
     onOpenGlassLab: () -> Unit = {},
     searchQuery: String = "",
 ) {
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val p = NfdColors
     var name by remember { mutableStateOf("") }
     var role by remember { mutableStateOf("") }
@@ -1990,6 +1989,7 @@ private fun AkunPage(
     onOpenGlassLab: () -> Unit = {},
     searchQuery: String = "",
 ) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val p = NfdColors
     val context = LocalContext.current
     var filter by remember { mutableStateOf(NfdAccountFilter.SEMUA) }

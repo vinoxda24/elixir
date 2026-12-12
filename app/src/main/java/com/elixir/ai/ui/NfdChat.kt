@@ -1387,11 +1387,13 @@ fun NfdGroupChat(
                 // WhatsApp; lepas melewati ambang masuk mode balas.
                 // v0.3.5 (Bos): geser ke kanan saja, ke kiri mati.
                 var swipeX by remember(msg.id) { mutableFloatStateOf(0f) }
+                var swipeBuzzed by remember(msg.id) { mutableStateOf(false) }
                 val swipeMod = Modifier
                     .graphicsLayer { translationX = swipeX }
                     .pointerInput(msg.id, selectionMode) {
                         detectHorizontalDragGestures(
                             onDragEnd = {
+                                swipeBuzzed = false
                                 if (swipeX > 56.dp.toPx() &&
                                     msg.senderId != "system" && !selectionMode
                                 ) {
@@ -1401,11 +1403,19 @@ fun NfdGroupChat(
                                 }
                                 swipeX = 0f
                             },
-                            onDragCancel = { swipeX = 0f },
+                            onDragCancel = { swipeX = 0f; swipeBuzzed = false },
                             onHorizontalDrag = { change, dragAmount ->
                                 change.consume()
                                 swipeX = (swipeX + dragAmount)
                                     .coerceIn(0f, 88.dp.toPx())
+                                if (swipeX > 56.dp.toPx() && !swipeBuzzed) {
+                                    swipeBuzzed = true
+                                    haptic.performHapticFeedback(
+                                        androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
+                                    )
+                                } else if (swipeX <= 56.dp.toPx()) {
+                                    swipeBuzzed = false
+                                }
                             },
                         )
                     }
@@ -2466,7 +2476,7 @@ fun GlassDialog(
             shape = RoundedCornerShape(28.dp),
             showBorder = false,
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth(0.85f)
                 .padding(horizontal = 24.dp, vertical = 24.dp)
                 .clickable { },
         ) {
@@ -2579,9 +2589,9 @@ fun GroupMenuDialog(
                 .padding(horizontal = 24.dp, vertical = 24.dp)
                 .clickable { },
         ) {
-            Column(modifier = Modifier.padding(22.dp)) {
-                Text(group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = p.ink)
-                Spacer(modifier = Modifier.height(12.dp))
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = p.ink)
+                Spacer(modifier = Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 // Menu kartu grup (long-press / titik tiga): Sematkan,
                 // Edit, Hapus, Tambah. Sematkan pindah ke sini saat
@@ -2596,12 +2606,12 @@ fun GroupMenuDialog(
                 ).forEach { (label, action) ->
                     Text(
                         text = label,
-                        fontFamily = NeueEinstellung, fontSize = 16.sp,
+                        fontFamily = NeueEinstellung, fontSize = 15.sp,
                         color = if (label == "Hapus") p.bad else p.ink,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = action)
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = 7.dp),
                     )
                 }
             }
