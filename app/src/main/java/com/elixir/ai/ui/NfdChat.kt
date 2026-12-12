@@ -1429,7 +1429,11 @@ fun NfdGroupChat(
         val mentionQuery = if (mentionAt >= 0) input.substring(mentionAt + 1) else ""
         val showMentions = mentionAt >= 0 && mentionQuery.none { it == ' ' || it == '\n' }
         if (showMentions) {
-            val mentionOptions = memberLabels.filter {
+            // v0.2.6 (Bos: "@all buat tag semua anggota"): chip
+            // @all selalu pertama — menandai semua anggota;
+            // terkirim sebagai tag @all (mode SKY/Bridge anggota
+            // merespons, mode relay semua anggota bergiliran).
+            val mentionOptions = (listOf("all") + memberLabels).filter {
                 mentionQuery.isBlank() || it.contains(mentionQuery, ignoreCase = true)
             }
             Row(

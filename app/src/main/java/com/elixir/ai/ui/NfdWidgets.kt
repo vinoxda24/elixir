@@ -487,7 +487,23 @@ fun MessageBubble(
                 Spacer(modifier = Modifier.height(4.dp))
             }
             Text(
-                text = text,
+                // v0.2.6: tag @all ditandai tebal berwarna di
+                // bubble — kelihatan sebagai tag semua anggota.
+                text = buildAnnotatedString {
+                    val regex = Regex("(?i)(?<![A-Za-z0-9_.-])@all(?![A-Za-z0-9_.-])")
+                    var last = 0
+                    regex.findAll(text).forEach { match ->
+                        append(text.substring(last, match.range.first))
+                        withStyle(
+                            SpanStyle(
+                                color = if (me) p.btnInk else p.gold2,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                        ) { append(match.value) }
+                        last = match.range.last + 1
+                    }
+                    append(text.substring(last))
+                },
                 fontFamily = NeueEinstellung,
                 fontWeight = if (me) FontWeight.SemiBold else FontWeight.Normal,
                 fontSize = 14.4.sp,

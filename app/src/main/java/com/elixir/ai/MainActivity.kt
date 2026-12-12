@@ -1278,7 +1278,15 @@ class MainActivity : ComponentActivity() {
             sendRealtimeMessage(group, realtimeText, attachments)
             return
         }
-        if (group.relayEnabled || group.privateAccountId != null) {
+        // v0.2.6 (Bos: "@all buat tag semua anggota"): @all di
+        // mode relay/WebView memaksa rotasi jalan walau saklar
+        // relay mati — semua anggota merespons, bukan cuma teks.
+        // Mode Bridge/SKY: teks @all terkirim apa adanya, anggota
+        // ruangan mengenalinya sebagai tag semua (notifikasi
+        // mention @all sudah ada di MuseNotificationHelper).
+        val mentionsAll = Regex("(?i)(?<![A-Za-z0-9_.-])@all(?![A-Za-z0-9_.-])")
+            .containsMatchIn(clean)
+        if (group.relayEnabled || group.privateAccountId != null || mentionsAll) {
             val quotePrefix = replyTo?.let {
                 "[membalas ${it.senderLabel}: ${BridgeQuote.displayText(it.text).take(200)}] "
             } ?: ""
