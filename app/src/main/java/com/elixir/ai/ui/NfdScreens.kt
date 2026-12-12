@@ -1636,6 +1636,9 @@ private fun AkunPage(
     var showProxy by remember { mutableStateOf(false) }
     var menuAccount by remember { mutableStateOf<MuseAccount?>(null) }
     var renameTarget by remember { mutableStateOf<MuseAccount?>(null) }
+    // v0.3.1 (Bos: daftar akun Chat "dibikin tampilan kek agen"):
+    // kontrol tampilan grid sama persis Agen, ikon saja 1-4.
+    var gridCols by remember { mutableStateOf(2) }
 
     val shown = accounts.filter { a ->
         (filter == NfdAccountFilter.SEMUA || accountStatusOf(a) == filter.name.lowercase()) &&
@@ -1691,57 +1694,109 @@ private fun AkunPage(
                 modifier = Modifier.padding(4.dp),
             )
         }
-        shown.forEach { account ->
-            val status = accountStatusOf(account)
-            val plan = account.usageQuota?.planName?.takeIf { it.isNotBlank() } ?: "Muse"
-            GlassCard(
-                modifier = Modifier.combinedClickable(
-                    onClick = { onOpenAccount(account) },
-                    onLongClick = { menuAccount = account },
-                ),
-                shape = RoundedCornerShape(22.dp),
+        // Toolbar tampilan grid — sama persis halaman Agen.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Tampilan",
+                fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.White.copy(alpha = 0.07f))
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        // PP akun (ketuk = ganti foto profil, seperti Muse Multi).
-                        AccountAvatar(
-                            account = account,
-                            label = account.label,
-                            size = 40.dp,
-                            ringColor = account.accentColor,
-                            onClick = { onChangeAccountPhoto(account) },
-                            showRing = false,
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        StatusDot(status)
-                        Spacer(modifier = Modifier.width(9.dp))
-                        Text(
-                            text = account.label,
-                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp, color = p.ink,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = "Muse $plan",
-                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp, color = p.gold, letterSpacing = 0.5.sp,
-                        )
-                        Spacer(modifier = Modifier.width(9.dp))
-                        StatusPill(status)
-                    }
-                    Spacer(modifier = Modifier.height(9.dp))
-                    QuotaRow(label = "Weekly", percent = account.usageQuota?.weeklyUsedPercent)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    QuotaRow(label = "Additional", percent = account.usageQuota?.additionalUsedPercent)
-                    if (!account.lastOpenedText.isNullOrBlank() && account.lastOpenedText != "Belum dibuka") {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = account.lastOpenedText,
-                            fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
+                listOf(1, 2, 3, 4).forEach { cols ->
+                    val on = cols == gridCols
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 32.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .then(
+                                if (on) Modifier.background(ElixirSpec.TealLight.copy(alpha = 0.92f))
+                                else Modifier
+                            )
+                            .clickable { gridCols = cols },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        GridGlyph(
+                            cols = cols,
+                            tint = if (on) Color(0xFF04241F) else p.inkSoft,
                         )
                     }
                 }
+            }
+        }
+        shown.chunked(gridCols).forEach { rowAccounts ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(
+                    when (gridCols) { 1 -> 12.dp; 2 -> 10.dp; 3 -> 9.dp; else -> 8.dp }
+                )
+            ) {
+                rowAccounts.forEach { account ->
+                    val status = accountStatusOf(account)
+                    val plan = account.usageQuota?.planName?.takeIf { it.isNotBlank() } ?: "Muse"
+                    GlassCard(
+                        modifier = Modifier.weight(1f).combinedClickable(
+                            onClick = { onOpenAccount(account) },
+                            onLongClick = { menuAccount = account },
+                        ),
+                        shape = RoundedCornerShape(22.dp),
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AccountAvatar(
+                                    account = account,
+                                    label = account.label,
+                                    size = if (gridCols >= 3) 32.dp else 40.dp,
+                                    ringColor = account.accentColor,
+                                    onClick = { onChangeAccountPhoto(account) },
+                                    showRing = false,
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                StatusDot(status)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = account.label,
+                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                    fontSize = if (gridCols >= 3) 13.sp else 15.sp, color = p.ink,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(7.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "Muse $plan",
+                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp, color = p.gold, letterSpacing = 0.5.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                StatusPill(status)
+                            }
+                            Spacer(modifier = Modifier.height(9.dp))
+                            QuotaRow(label = "Weekly", percent = account.usageQuota?.weeklyUsedPercent)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            QuotaRow(label = "Additional", percent = account.usageQuota?.additionalUsedPercent)
+                            if (!account.lastOpenedText.isNullOrBlank() && account.lastOpenedText != "Belum dibuka") {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = account.lastOpenedText,
+                                    fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+                repeat(gridCols - rowAccounts.size) { Spacer(modifier = Modifier.weight(1f)) }
             }
         }
         // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
