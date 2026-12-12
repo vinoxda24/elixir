@@ -413,17 +413,15 @@ fun NfdHome(
             // drawer-konten. Kini gradasi memudar dari transparan
             // di tepi kiri — batas menyambung mulus ke latar.
             if (progress > 0.01f) {
-                val scrim = Color(0xFF03070A).copy(alpha = 0.58f * 0.28f * progress)
+                // v0.3.1 (Bos: garis batas drawer/konten masih
+                // kelihatan, kotak merah atas + tepi kanan drawer):
+                // scrim penggelap DIBUANG total — gradasi pun tetap
+                // menyisakan tepi vertikal di batas drawer/konten
+                // (area drawer tanpa scrim vs konten tergelapkan).
+                // Tinggal penangkap ketuk transparan untuk tutup.
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                0f to Color.Transparent,
-                                0.16f to scrim,
-                                1f to scrim,
-                            ),
-                        )
                         .clickable { drawerOpen = false },
                 )
             }
@@ -470,7 +468,7 @@ private fun ElixirDrawer(
                 } else if (hazeState != null) {
                     Modifier.hazeChild(state = hazeState) {
                         blurRadius = lab.materialBlur()!!.dp
-                        backgroundColor = Color(0xFF101921).copy(alpha = 0.86f)
+                        backgroundColor = Color(0xFF101921).copy(alpha = 0.62f)
                         noiseFactor = 0f
                     }
                 } else Modifier.background(Color(0xFF101921).copy(alpha = 0.72f))
