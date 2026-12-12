@@ -2415,6 +2415,34 @@ private fun GrupPage(
     }
 }
 
+/** v0.3.17 (Bos): badge angka belum-dibaca BULAT — lingkaran
+ *  diameter tetap 24dp untuk 1, 10, sampai 99+, tidak memanjang
+ *  jadi pil mengikuti digit; font mengecil supaya angka muat.
+ *  Warna Dynamic tetap: latar p.btn, teks p.btnInk. */
+@Composable
+private fun UnreadBadge(count: Int) {
+    val p = NfdColors
+    val label = if (count > 99) "99+" else "$count"
+    Box(
+        modifier = Modifier
+            .size(24.dp)
+            .clip(CircleShape)
+            .background(p.btn),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+            fontSize = when (label.length) {
+                1 -> 12.sp
+                2 -> 11.sp
+                else -> 9.sp
+            },
+            color = p.btnInk, maxLines = 1, softWrap = false,
+        )
+    }
+}
+
 @Composable
 private fun GroupCard(
     modifier: Modifier = Modifier,
@@ -2518,13 +2546,7 @@ private fun GroupCard(
                 if (lastTime.isNotEmpty()) Text(text = lastTime, fontFamily = NeueEinstellung,
                     fontWeight = FontWeight.SemiBold, fontSize = 11.sp,
                     color = p.inkSoft.copy(alpha = 0.75f), maxLines = 1, softWrap = false)
-                if (unreadCount > 0) Box(modifier = Modifier.sizeIn(minWidth = 20.dp, minHeight = 20.dp)
-                    .clip(RoundedCornerShape(999.dp)).background(p.btn)
-                    .padding(horizontal = 6.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
-                    Text(text = if (unreadCount > 99) "99+" else "$unreadCount",
-                        fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp, color = p.btnInk, maxLines = 1, softWrap = false)
-                }
+                if (unreadCount > 0) UnreadBadge(unreadCount)
             }
         }
       } else {
@@ -2601,23 +2623,7 @@ private fun GroupCard(
                         maxLines = 1,
                     )
                 }
-                if (unread > 0) {
-                    Box(
-                        modifier = Modifier
-                            .sizeIn(minWidth = 20.dp, minHeight = 20.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(p.btn)
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = if (unread > 99) "99+" else "$unread",
-                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                            fontSize = 11.2.sp, color = p.btnInk,
-                            maxLines = 1,
-                        )
-                    }
-                }
+                if (unread > 0) UnreadBadge(unread)
             }
         }
       }
