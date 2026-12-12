@@ -1218,15 +1218,16 @@ fun NfdGroupChat(
                 val senderColor = agents.firstOrNull {
                     accounts.any { a -> a.label == msg.senderLabel && a.label == it.accountLabel }
                 }?.let { hexColor(it.colorHex) }
-                // v0.2.4 (Bos): geser bubble kanan/kiri = auto kutip
-                // ala WhatsApp; lepas melewati ambang masuk mode balas.
+                // v0.2.4 (Bos): geser bubble = auto kutip ala
+                // WhatsApp; lepas melewati ambang masuk mode balas.
+                // v0.3.5 (Bos): geser ke kanan saja, ke kiri mati.
                 var swipeX by remember(msg.id) { mutableFloatStateOf(0f) }
                 val swipeMod = Modifier
                     .graphicsLayer { translationX = swipeX }
                     .pointerInput(msg.id, selectionMode) {
                         detectHorizontalDragGestures(
                             onDragEnd = {
-                                if (kotlin.math.abs(swipeX) > 56.dp.toPx() &&
+                                if (swipeX > 56.dp.toPx() &&
                                     msg.senderId != "system" && !selectionMode
                                 ) {
                                     replyTarget = msg
@@ -1240,7 +1241,7 @@ fun NfdGroupChat(
                             onHorizontalDrag = { change, dragAmount ->
                                 change.consume()
                                 swipeX = (swipeX + dragAmount)
-                                    .coerceIn(-88.dp.toPx(), 88.dp.toPx())
+                                    .coerceIn(0f, 88.dp.toPx())
                             },
                         )
                     }
