@@ -1575,17 +1575,19 @@ fun NfdGroupChat(
                 contentAlignment = Alignment.Center,
             ) {
                 GlassCard(
-                    shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier.fillMaxWidth(0.82f),
+                    shape = RoundedCornerShape(18.dp),
+                    // v0.2.4 (Bos: "Ini juga kegedean"): menu ringkas
+                    // lebar sempit seperlunya, baris rapat.
+                    modifier = Modifier.width(196.dp),
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                    Text("Pesan", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = p.ink)
+                    Text("Pesan", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
                     Text(
                         text = "Balas",
-                        fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink,
+                        fontFamily = NeueEinstellung, fontSize = 13.5.sp, color = p.ink,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -1597,22 +1599,22 @@ fun NfdGroupChat(
                                 }
                                 msgMenu = null
                             }
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = 6.dp),
                     )
                     Text(
                         text = "Salin",
-                        fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink,
+                        fontFamily = NeueEinstellung, fontSize = 13.5.sp, color = p.ink,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
                                 copyMessages(listOf(msg))
                                 msgMenu = null
                             }
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = 6.dp),
                     )
                     Text(
                         text = "Pin",
-                        fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink,
+                        fontFamily = NeueEinstellung, fontSize = 13.5.sp, color = p.ink,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -1629,23 +1631,23 @@ fun NfdGroupChat(
                                 Toast.makeText(context, "Pesan dipin", Toast.LENGTH_SHORT).show()
                                 msgMenu = null
                             }
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = 6.dp),
                     )
                     Text(
                         text = "Pilih",
-                        fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink,
+                        fontFamily = NeueEinstellung, fontSize = 13.5.sp, color = p.ink,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
                                 selectedIds = setOf(msg.id)
                                 msgMenu = null
                             }
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = 6.dp),
                     )
                     if (msg.senderId == "user") {
                         Text(
                             text = "Edit pesan",
-                            fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink,
+                            fontFamily = NeueEinstellung, fontSize = 13.5.sp, color = p.ink,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
@@ -1653,14 +1655,22 @@ fun NfdGroupChat(
                                     editMsg = msg
                                     msgMenu = null
                                 }
-                                .padding(vertical = 8.dp),
+                                .padding(vertical = 6.dp),
                         )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        NfdButton(text = "Tutup", onClick = { msgMenu = null })
+                        Text(
+                            text = "Tutup",
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp, color = p.gold2,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { msgMenu = null }
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
                     }
                     }
                 }
