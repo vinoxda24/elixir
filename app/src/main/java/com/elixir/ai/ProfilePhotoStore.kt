@@ -133,7 +133,7 @@ object ProfilePhotoStore {
                     instanceFollowRedirects = true
                     setRequestProperty(
                         "User-Agent",
-                        "Mozilla/5.0 (Linux; Android) MuseMulti"
+                        "Mozilla/5.0 (Linux; Android) Elixir"
                     )
                     setRequestProperty("Accept", "image/*")
                 }

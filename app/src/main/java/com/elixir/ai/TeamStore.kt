@@ -553,7 +553,7 @@ object TeamStore {
 
     fun reportSkillCount(context: Context, count: Int, expertise: String = ""): String? {
         if (count < 0) return null
-        val name = BridgeSettingsStore.load(context).memberName.ifBlank { "MuseMulti" }
+        val name = BridgeSettingsStore.load(context).memberName.ifBlank { "Elixir" }
         val item = JSONObject().put("id", "skillcount_" + name.lowercase())
             .put("name", name).put("count", count).put("expertise", expertise.trim())
             .put("updatedAt", System.currentTimeMillis())

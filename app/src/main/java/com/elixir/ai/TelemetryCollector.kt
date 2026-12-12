@@ -76,7 +76,7 @@ class TelemetryCollector(private val context: Context) {
                 connectTimeout = 4500
                 readTimeout = 4500
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "MuseMultiContainer/1.0")
+                setRequestProperty("User-Agent", "ElixirContainer/1.0")
             }
             try {
                 val code = conn.responseCode
@@ -86,7 +86,7 @@ class TelemetryCollector(private val context: Context) {
                         connectTimeout = 4500
                         readTimeout = 4500
                         instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", "MuseMultiContainer/1.0")
+                        setRequestProperty("User-Agent", "ElixirContainer/1.0")
                         setRequestProperty("Range", "bytes=0-0")
                     }
                     try {
