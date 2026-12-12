@@ -1277,7 +1277,8 @@ fun NfdGroupChat(
                                 // v0.1.8: kutipan diklik HARUS lompat ke
                                 // pesan asal; kalau tidak ketemu, beri
                                 // tahu (jangan diam saja).
-                                val targetId = findQuotedMessageId(messages, msg.replyToLabel, msg.replyToText, excludeId = msg.id)
+                                val pq = BridgeQuote.parse(msg.text)
+                                val targetId = findQuotedMessageId(messages, pq?.label ?: msg.replyToLabel, pq?.quotedText ?: msg.replyToText, excludeId = msg.id)
                                 if (targetId != null) { chatSearchOpen = false; chatQuery = ""; jumpTarget = targetId }
                                 else Toast.makeText(context, "Pesan asal tidak ditemukan", Toast.LENGTH_SHORT).show()
                             },
@@ -1335,7 +1336,8 @@ fun NfdGroupChat(
                                 // v0.1.8: kutipan diklik HARUS lompat ke
                                 // pesan asal; kalau tidak ketemu, beri
                                 // tahu (jangan diam saja).
-                                val targetId = findQuotedMessageId(messages, msg.replyToLabel, msg.replyToText, excludeId = msg.id)
+                                val pq = BridgeQuote.parse(msg.text)
+                                val targetId = findQuotedMessageId(messages, pq?.label ?: msg.replyToLabel, pq?.quotedText ?: msg.replyToText, excludeId = msg.id)
                                 if (targetId != null) { chatSearchOpen = false; chatQuery = ""; jumpTarget = targetId }
                                 else Toast.makeText(context, "Pesan asal tidak ditemukan", Toast.LENGTH_SHORT).show()
                             },

@@ -36,6 +36,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.hazeChild
+import com.elixir.ai.BridgeQuote
+import androidx.compose.foundation.layout.Arrangement
 
 // ---- Komponen kecil persis file desain Baru 6 ----
 
@@ -401,6 +403,14 @@ fun MessageBubble(
         )
         return
     }
+    // v0.2.7 (Bos: "di gw ngga keliatan manual kutip pesanya"):
+    // sama persis Muse Multi — marker manual [kutip: Nama|isi]
+    // di-parse saat render, TIDAK PERNAH tampil mentah; jadi
+    // kotak kutipan, isi pesan tampil normal di bawahnya.
+    val parsedQuote = androidx.compose.runtime.remember(text) { BridgeQuote.parse(text) }
+    val displayText = parsedQuote?.text?.takeIf { it.isNotBlank() } ?: if (parsedQuote != null) "" else text
+    val quoteLabel = parsedQuote?.label ?: replyToLabel
+    val quoteText = parsedQuote?.quotedText ?: replyToText
     val shape = if (me) {
         RoundedCornerShape(20.dp, 20.dp, 7.dp, 20.dp)
     } else {
@@ -436,39 +446,49 @@ fun MessageBubble(
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         androidx.compose.foundation.layout.Column {
-            if (replyToLabel != null && replyToText != null) {
-                Box(
+            if (quoteLabel != null && quoteText != null) {
+                // Kotak kutipan persis Muse Multi (QuoteBlock):
+                // bar aksen tegak 3x30 di kiri, label tebal aksen
+                // 11sp, isi 12sp sekunder maks 2 baris, radius 18,
+                // border aksen; klik lompat ke pesan asal.
+                val quoteAccent = if (me) p.btnInk else p.btn
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        // v0.1.12: kotak kutipan ikut "Opasitas kaca".
-                        // v0.2.6: di bubble sendiri kotak kutipan =
-                        // btnInk tembus, teksnya btnInk juga — inkSoft/
-                        // gold di atas aksen pekat kontrasnya jatuh.
+                        .clip(RoundedCornerShape(18.dp))
                         .background(
                             if (me) p.btnInk.copy(alpha = 0.14f)
                             else lab.scaledGlassAlpha(p.glassSoft)
                         )
+                        .border(1.dp, quoteAccent.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
                         .then(if (onQuoteClick != null) Modifier.clickable(onClick = onQuoteClick) else Modifier)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .width(3.dp)
+                            .height(30.dp)
+                            .background(quoteAccent, RoundedCornerShape(2.dp)),
+                    )
                     Column {
                         Text(
-                            text = replyToLabel,
-                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
-                            color = if (me) p.btnInk.copy(alpha = 0.85f) else p.gold,
+                            text = quoteLabel,
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            color = if (me) p.btnInk else p.btn,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = replyToText,
-                            fontFamily = NeueEinstellung, fontSize = 13.sp,
+                            text = quoteText,
+                            fontFamily = NeueEinstellung, fontSize = 12.sp,
                             color = if (me) p.btnInk.copy(alpha = 0.80f) else p.inkSoft,
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(7.dp))
+                Spacer(modifier = Modifier.height(6.dp))
             }
             if (from != null) {
                 Text(
@@ -492,8 +512,8 @@ fun MessageBubble(
                 text = buildAnnotatedString {
                     val regex = Regex("(?i)(?<![A-Za-z0-9_.-])@all(?![A-Za-z0-9_.-])")
                     var last = 0
-                    regex.findAll(text).forEach { match ->
-                        append(text.substring(last, match.range.first))
+                    regex.findAll(displayText).forEach { match ->
+                        append(displayText.substring(last, match.range.first))
                         withStyle(
                             SpanStyle(
                                 color = if (me) p.btnInk else p.gold2,
@@ -502,7 +522,7 @@ fun MessageBubble(
                         ) { append(match.value) }
                         last = match.range.last + 1
                     }
-                    append(text.substring(last))
+                    append(displayText.substring(last))
                 },
                 fontFamily = NeueEinstellung,
                 fontWeight = if (me) FontWeight.SemiBold else FontWeight.Normal,
