@@ -1808,7 +1808,7 @@ fun NfdGroupChat(
                 GlassCard(
                     shape = RoundedCornerShape(22.dp),
                     modifier = Modifier
-                        .fillMaxWidth(0.82f)
+                        .fillMaxWidth(0.92f)
                         // v0.3.1 (Bos: panel salah arah ke bawah +
                         // ketutup keyboard): panel muncul KE ATAS
                         // dari composer dan naik mengikuti keyboard
@@ -1820,11 +1820,14 @@ fun NfdGroupChat(
                         .background(p.glassStrong.copy(alpha = 0.94f), RoundedCornerShape(22.dp))
                         .clickable(enabled = true, onClick = {}),
                 ) {
+                    // v0.3.1 (Bos: "Di simulasi ngga gini perasaan"):
+                    // panel lampiran persis simulasi — grid 3 gap 10,
+                    // item radius 18 padding 13/8/11, lingkaran ikon
+                    // 42, urutan Kamera/Foto/Video/Audio/File/Polling.
                     Column(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text("Lampiran", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = p.ink)
                         listOf(
                             Triple("Kamera", Icons.Rounded.PhotoCamera, GroupAttachAction.CAMERA),
                             Triple("Foto", Icons.Rounded.Image, GroupAttachAction.PHOTO),
@@ -1832,34 +1835,51 @@ fun NfdGroupChat(
                             Triple("Audio", Icons.Rounded.Audiotrack, GroupAttachAction.AUDIO),
                             Triple("File", Icons.Rounded.AttachFile, GroupAttachAction.FILE),
                             Triple("Polling", Icons.Rounded.Poll, GroupAttachAction.POLL),
-                        ).forEach { (label, icon, action) ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        attachMenuOpen = false
-                                        if (action == GroupAttachAction.POLL) {
-                                            pollQuestion = ""
-                                            pollOptions.clear()
-                                            pollOptions.add("")
-                                            pollOptions.add("")
-                                            pollDialogOpen = true
-                                        } else {
-                                            onAttachAction(action)
+                        ).chunked(3).forEach { rowItems ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                rowItems.forEach { (label, icon, action) ->
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(p.glassSoft, RoundedCornerShape(18.dp))
+                                            .border(1.dp, p.edgeSoft, RoundedCornerShape(18.dp))
+                                            .clickable {
+                                                attachMenuOpen = false
+                                                if (action == GroupAttachAction.POLL) {
+                                                    pollQuestion = ""
+                                                    pollOptions.clear()
+                                                    pollOptions.add("")
+                                                    pollOptions.add("")
+                                                    pollDialogOpen = true
+                                                } else {
+                                                    onAttachAction(action)
+                                                }
+                                            }
+                                            .padding(top = 13.dp, start = 8.dp, end = 8.dp, bottom = 11.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(42.dp)
+                                                .clip(CircleShape)
+                                                .background(p.gold.copy(alpha = 0.16f), CircleShape)
+                                                .border(1.dp, p.edge, CircleShape),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(imageVector = icon, contentDescription = null, tint = p.gold, modifier = Modifier.size(21.dp))
                                         }
+                                        Text(label, fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.ink, maxLines = 1)
                                     }
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Icon(imageVector = icon, contentDescription = null, tint = p.gold, modifier = Modifier.size(20.dp))
-                                Text(label, fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink)
+                                }
                             }
                         }
                     }
                 }
             }
         }
+
         // v0.1.8: DIALOG BUAT POLLING — pertanyaan + 2..5 pilihan,
         // "Buat polling" menyimpan ke TeamStore dan mengirim marker
         // ke anggota lain (Bridge + realtime mode SKY).
