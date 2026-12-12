@@ -1435,8 +1435,12 @@ fun NfdGroupChat(
             // @all selalu pertama — menandai semua anggota;
             // terkirim sebagai tag @all (mode SKY/Bridge anggota
             // merespons, mode relay semua anggota bergiliran).
+            // v0.3.5 (Bos: "@Anggota itu ikut muncul"): label
+            // "Anggota" bukan nama — jangan tampil di saran
+            // mention; yang ada @all + nama anggota saja.
             val mentionOptions = (listOf("all") + memberLabels).filter {
-                mentionQuery.isBlank() || it.contains(mentionQuery, ignoreCase = true)
+                !it.equals("Anggota", ignoreCase = true) &&
+                    (mentionQuery.isBlank() || it.contains(mentionQuery, ignoreCase = true))
             }
             Row(
                 modifier = Modifier
