@@ -414,8 +414,17 @@ fun MessageBubble(
                 // dulu warnanya mentah dari palet tanpa Haze, jadi
                 // slider tidak pernah mengubah bubble. Sorot emas
                 // (highlight) tetap solid seperti sebelumnya.
-                if (highlighted) Modifier.background(p.gold2.copy(alpha = 0.45f), shape)
-                else Modifier.nfdGlass(shape, if (me) p.bubbleMe else p.bubbleThem)
+                // v0.2.6 (Bos: "Warna textnya bjir"): bubble sendiri
+                // = aksen pekat (p.btn, lantai alpha 0,88) + teks
+                // p.btnInk — pasangan kontras yang sama dengan tombol
+                // utama, ikut Dynamic (accent/onPrimary). Sebelumnya
+                // tint teal diskala Material Kaca Transparan jadi
+                // alpha ~0,30 di atas latar gelap sementara teks
+                // hard-code #04241F nyaris hitam = tidak terbaca.
+                if (highlighted) Modifier.background(
+                    p.gold2.copy(alpha = if (me) 0.80f else 0.45f), shape)
+                else if (me) Modifier.nfdGlass(shape, p.btn, minTintAlpha = 0.88f)
+                else Modifier.nfdGlass(shape, p.bubbleThem)
             )
             .then(
                 when {
@@ -433,7 +442,13 @@ fun MessageBubble(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         // v0.1.12: kotak kutipan ikut "Opasitas kaca".
-                        .background(lab.scaledGlassAlpha(p.glassSoft))
+                        // v0.2.6: di bubble sendiri kotak kutipan =
+                        // btnInk tembus, teksnya btnInk juga — inkSoft/
+                        // gold di atas aksen pekat kontrasnya jatuh.
+                        .background(
+                            if (me) p.btnInk.copy(alpha = 0.14f)
+                            else lab.scaledGlassAlpha(p.glassSoft)
+                        )
                         .then(if (onQuoteClick != null) Modifier.clickable(onClick = onQuoteClick) else Modifier)
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                 ) {
@@ -441,12 +456,14 @@ fun MessageBubble(
                         Text(
                             text = replyToLabel,
                             fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp, color = p.gold,
+                            fontSize = 12.sp,
+                            color = if (me) p.btnInk.copy(alpha = 0.85f) else p.gold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = replyToText,
-                            fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
+                            fontFamily = NeueEinstellung, fontSize = 13.sp,
+                            color = if (me) p.btnInk.copy(alpha = 0.80f) else p.inkSoft,
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -459,7 +476,10 @@ fun MessageBubble(
                     fontFamily = NeueEinstellung,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 10.sp,
-                    color = fromColor ?: p.inkSoft,
+                    // v0.2.6: label pengirim di bubble sendiri ikut
+                    // btnInk (inkSoft abu di atas aksen pekat pudar).
+                    color = if (me) p.btnInk.copy(alpha = 0.75f)
+                        else fromColor ?: p.inkSoft,
                     letterSpacing = 0.14.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -472,15 +492,27 @@ fun MessageBubble(
                 fontWeight = if (me) FontWeight.SemiBold else FontWeight.Normal,
                 fontSize = 14.4.sp,
                 lineHeight = 21.6.sp,
-                color = if (me) Color(0xFF04241F) else p.ink,
+                // v0.2.6: warna teks bubble sendiri = p.btnInk,
+                // pasangan kontras p.btn (ikut Dynamic accent/
+                // onPrimary; gelap #04241F di atas teal terang,
+                // putih di atas aksen tema putih) — bukan lagi
+                // hard-code nyaris hitam di atas tint tembus.
+                color = if (me) p.btnInk else p.ink,
             )
             if (!reaction.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(5.dp))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(lab.scaledGlassAlpha(p.glassSoft))
-                        .border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                        .background(
+                            if (me) p.btnInk.copy(alpha = 0.14f)
+                            else lab.scaledGlassAlpha(p.glassSoft)
+                        )
+                        .border(
+                            1.dp,
+                            if (me) p.btnInk.copy(alpha = 0.25f) else p.edge,
+                            RoundedCornerShape(999.dp),
+                        )
                         .padding(horizontal = 7.dp, vertical = 2.dp),
                 ) {
                     Text(text = reaction, fontSize = 13.sp)

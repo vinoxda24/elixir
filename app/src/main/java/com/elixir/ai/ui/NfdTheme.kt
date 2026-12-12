@@ -803,33 +803,45 @@ fun glassShape(radius: Dp = 22.dp): Shape = RoundedCornerShape(radius)
  * window terpisah seperti dialog/menu — Haze tidak bisa blur di sana).
  * Pada nilai slider default, hasilnya IDENTIK dengan sebelumnya.
  */
-fun GlassLab.scaledGlassAlpha(base: Color): Color {
+fun GlassLab.scaledGlassAlpha(base: Color, minAlpha: Float = 0f): Color {
     val factor = (glassAlpha / GlassLab.Default.glassAlpha).coerceIn(0f, 1.25f) *
         materialTintFactor
-    return base.copy(alpha = (base.alpha * factor).coerceIn(0f, 1f))
+    // v0.2.6: lantai alpha opsional — bubble pesan sendiri tidak
+    // boleh jadi nyaris tembus oleh Material Kaca Transparan
+    // (faktor tint 0,35) sementara teksnya mengasumsikan latar
+    // aksen pekat; itulah akar teks Bos gelap-di-atas-gelap.
+    return base.copy(alpha = maxOf(base.alpha * factor, minAlpha).coerceIn(0f, 1f))
 }
 
 /** Permukaan kaca standar v0.1.12: blur "Besar blur" + tint yang
  *  opasitasnya ngikut "Opasitas kaca". Tanpa Haze = tint saja. */
 @Composable
-fun Modifier.nfdGlass(shape: Shape, tint: Color): Modifier {
+fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modifier {
     val p = NfdColors
     val lab = LocalGlassLab.current
     val hazeState = LocalHazeState.current
     val materialBlur = lab.materialBlur()
     return then(
         if (materialBlur == null) {
-            Modifier.background(p.glassStrong.copy(alpha = 0.96f), shape)
+            // Warna Solid: permukaan ber-lantai alpha (bubble sendiri)
+            // tetap warna aksennya sendiri, bukan glassStrong —
+            // kalau tidak, teks btnInk gelap di atas glassStrong
+            // gelap dan bubble sendiri kehilangan pembeda.
+            if (minTintAlpha > 0f) {
+                Modifier.background(tint.copy(alpha = maxOf(minTintAlpha, 0.96f)), shape)
+            } else {
+                Modifier.background(p.glassStrong.copy(alpha = 0.96f), shape)
+            }
         } else if (hazeState != null) {
             Modifier
                 .clip(shape)
                 .hazeChild(state = hazeState) {
                     blurRadius = materialBlur.dp
-                    backgroundColor = lab.scaledGlassAlpha(tint)
+                    backgroundColor = lab.scaledGlassAlpha(tint, minTintAlpha)
                     noiseFactor = 0f
                 }
         } else {
-            Modifier.background(lab.scaledGlassAlpha(tint), shape)
+            Modifier.background(lab.scaledGlassAlpha(tint, minTintAlpha), shape)
         }
     )
 }
