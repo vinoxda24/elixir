@@ -465,18 +465,21 @@ private fun ElixirDrawer(
             .padding(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 16.dp)
             .clip(RoundedCornerShape(ElixirSpec.DrawerRadius))
             // v0.2.1: drawer ikut blur beneran — sumber Haze kini
-            // latar layar penuh di belakang drawer. Tint spek
-            // rgba(16,25,33,.72), blur ikut slider Besar blur.
+            // latar layar penuh di belakang drawer, blur ikut
+            // slider Besar blur. v0.3.6 (Bos: "Tuh masih ijo"):
+            // tint panel navy-teal #101921 diganti solid Salt
+            // gelap keunguan (solidBackground #15121B) di semua
+            // mode material — drawer tidak hijau/teal lagi.
             .then(
                 if (lab.materialBlur() == null) {
-                    Modifier.background(Color(0xFF101921).copy(alpha = 0.96f))
+                    Modifier.background(p.solidBackground.copy(alpha = 0.96f))
                 } else if (hazeState != null) {
                     Modifier.hazeChild(state = hazeState) {
                         blurRadius = lab.materialBlur()!!.dp
-                        backgroundColor = Color(0xFF101921).copy(alpha = 0.62f)
+                        backgroundColor = p.solidBackground.copy(alpha = 0.62f)
                         noiseFactor = 0f
                     }
-                } else Modifier.background(Color(0xFF101921).copy(alpha = 0.72f))
+                } else Modifier.background(p.solidBackground.copy(alpha = 0.72f))
             )
             // v0.2.6 (Bos: "Garis atas masih keliatan"): border
             // panel DIBUANG total — alpha 0,06 pun masih terbaca
