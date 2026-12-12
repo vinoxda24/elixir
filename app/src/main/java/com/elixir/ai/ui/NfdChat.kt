@@ -144,7 +144,6 @@ fun ObrolanPage(
             .padding(bottom = 150.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PageHead(title = "Obrolan", sub = "${agents.count { it.on }} agen menyala")
         GlassCard(shape = RoundedCornerShape(26.dp)) {
             Column {
                 // Daftar agen (horizontal di HP — file: .chat-side mobile).
@@ -375,7 +374,6 @@ fun AktivitasPage(
     ) {
         // v0.1.7: judul halaman + gerigi Lab Kaca di depannya
         // (perintah Bos) — seperti judul di halaman lain.
-        PageHead(title = "Aktivitas & Tools", sub = "Ringkasan akun")
         // Kartu statistik TETAP ADA di halaman Aktivitas (koreksi Bos):
         // 4 kartu di atas, lalu grafik 7 hari, lalu umpan kejadian.
         // v0.1.6: judul "Aktivitas tujuh hari" + subtitle-nya DIHAPUS

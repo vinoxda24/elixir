@@ -713,13 +713,15 @@ private fun ElixirTopBar(
         GlassCircleButton(onClick = onToggleDrawer) {
             FlameGlyph(open = drawerOpen)
         }
-        if (!isChat) {
-            Text(
-                text = "ELIXIR",
-                fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                fontSize = 23.2.sp, color = p.ink, maxLines = 1,
-            )
-        }
+        // v0.3.3 (Bos): bilah atas teks nama halaman (AGEN dst),
+        // judul besar di bawahnya dihapus di semua halaman.
+        Text(
+            text = selectedTab.label.uppercase(),
+            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+            fontSize = 23.2.sp, color = p.ink, maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
         Spacer(modifier = Modifier.weight(1f))
         if (isChat) {
             // Chat: pencarian mengembang di samping ikonnya.
@@ -832,7 +834,6 @@ private fun PengaturanPage(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PageHead(title = "Pengaturan", sub = "Tema, kaca, server, backup")
         // --- Tema ---
         GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
@@ -1303,7 +1304,6 @@ private fun AgenPage(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PageHead(title = "Agen", sub = "${agents.size} agen")
         // Toolbar tampilan: segmen kaca ikon grid saja (tanpa teks
         // ukuran — perintah Bos), terpilih teal terang.
         Row(
@@ -1682,7 +1682,6 @@ private fun AkunPage(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PageHead(title = "Akun", sub = "${accounts.size} akun")
         // Toolbar filter. v0.2.1: kolom "Cari akun…" yang langsung
         // terbuka DIBUANG (spek: ikon pencarian top bar dulu, klik
         // baru kolom mengembang) — pencarian lewat ikon itu saja.
@@ -2050,7 +2049,6 @@ private fun GrupPage(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        PageHead(title = pageTitle, sub = if (pageTitle == "Chat") "${groups.size} chat" else "${groups.count { it.privateAccountId == null }} grup · SKY")
         // v0.3.1 (Bos): tab Chat isinya Chat pribadi + Semua chat;
         // tab Grup daftar grup saja tanpa pil filter.
         if (pageTitle == "Chat") {
