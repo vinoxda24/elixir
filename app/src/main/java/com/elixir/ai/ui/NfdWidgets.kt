@@ -402,6 +402,9 @@ fun MessageBubble(
     reaction: String? = null,
     /** v0.3.0: lampiran pesan — gambar tampil thumbnail kecil. */
     attachments: List<MessageAttachment> = emptyList(),
+    /** v0.3.5 (Bos): seleksi teks ala Telegram — teks bubble
+     *  bisa diseleksi sebagian dengan penanda geser lalu disalin. */
+    textSelectable: Boolean = false,
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
@@ -549,7 +552,9 @@ fun MessageBubble(
                 BubbleAttachments(attachments, me)
                 if (displayText.isNotBlank()) Spacer(modifier = Modifier.height(6.dp))
             }
-            if (displayText.isNotBlank()) Text(
+            if (displayText.isNotBlank()) {
+                val bubbleText: @Composable () -> Unit = {
+                    Text(
                 // v0.2.6: tag @all ditandai tebal berwarna di
                 // bubble — kelihatan sebagai tag semua anggota.
                 text = buildAnnotatedString {
@@ -577,7 +582,16 @@ fun MessageBubble(
                 // putih di atas aksen tema putih) — bukan lagi
                 // hard-code nyaris hitam di atas tint tembus.
                 color = if (me) meText else p.ink,
-            )
+                    )
+                }
+                if (textSelectable) {
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        bubbleText()
+                    }
+                } else {
+                    bubbleText()
+                }
+            }
             if (!reaction.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(5.dp))
                 Box(

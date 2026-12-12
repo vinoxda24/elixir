@@ -616,6 +616,9 @@ fun NfdGroupChat(
     }
     // Menu long-press gelembung: Salin (+ Edit untuk pesan sendiri).
     var msgMenu by remember { mutableStateOf<LocalGroupMessage?>(null) }
+    // v0.3.5 (Bos): mode Pilih teks ala Telegram — id pesan yang
+    // teksnya sedang bisa diseleksi sebagian.
+    var textSelectMsgId by remember { mutableStateOf<String?>(null) }
     // v0.2.4: reaksi emoji ala Telegram — persisten per grup+pesan.
     val reactionPrefs = remember { context.getSharedPreferences("elixir_reactions", android.content.Context.MODE_PRIVATE) }
     val reactions = remember(group.id) {
@@ -1273,6 +1276,8 @@ fun NfdGroupChat(
                             replyToText = msg.replyToText,
                             reaction = reactions[msg.id],
                             attachments = msg.effectiveAttachments(),
+                            textSelectable = textSelectMsgId == msg.id,
+                            textSelectable = textSelectMsgId == msg.id,
                             onQuoteClick = {
                                 // v0.1.8: kutipan diklik HARUS lompat ke
                                 // pesan asal; kalau tidak ketemu, beri
@@ -1284,14 +1289,14 @@ fun NfdGroupChat(
                             },
                             modifier = Modifier
                                 .align(if (me) Alignment.CenterEnd else Alignment.CenterStart)
-                                .then(if (sys) Modifier else swipeMod)
-                                .combinedClickable(
+                                .then(if (sys || textSelectMsgId == msg.id) Modifier else swipeMod)
+                                .then(if (textSelectMsgId == msg.id) Modifier else Modifier.combinedClickable(
                                     onClick = { if (selectionMode && msg.senderId != "system") toggleSelect(msg) },
                                     onLongClick = {
                                         if (msg.senderId == "system") return@combinedClickable
                                         if (selectionMode) toggleSelect(msg) else msgMenu = msg
                                     },
-                                ),
+                                ))
                         )
                     }
                 } else {
@@ -1343,17 +1348,42 @@ fun NfdGroupChat(
                                 else Toast.makeText(context, "Pesan asal tidak ditemukan", Toast.LENGTH_SHORT).show()
                             },
                             modifier = Modifier
-                                .then(swipeMod)
-                                .combinedClickable(
+                                .then(if (textSelectMsgId == msg.id) Modifier else swipeMod)
+                                .then(if (textSelectMsgId == msg.id) Modifier else Modifier.combinedClickable(
                                     onClick = { if (selectionMode) toggleSelect(msg) },
                                     onLongClick = {
                                         if (selectionMode) toggleSelect(msg) else msgMenu = msg
                                     },
-                                ),
+                                )),
                         )
                         }
                     }
                 }
+            }
+        }
+        // v0.3.5: bar mode Pilih teks — petunjuk + Selesai.
+        if (textSelectMsgId != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(lab.scaledGlassAlpha(p.glassSoft))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "Geser penanda untuk memilih sebagian teks, lalu Salin",
+                    fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "Selesai",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp, color = p.gold,
+                    modifier = Modifier.clickable { textSelectMsgId = null }.padding(6.dp),
+                )
             }
         }
         // Bar balasan (ala Muse Multi): "Membalas Nama" + kutipan.
@@ -1751,6 +1781,10 @@ fun NfdGroupChat(
                                     msgMenu = null
                                     Toast.makeText(context, "Pesan dihapus", Toast.LENGTH_SHORT).show()
                                 }
+                                item(Icons.Rounded.ContentCopy, "Pilih teks") {
+                                    textSelectMsgId = msg.id
+                                    msgMenu = null
+                                }
                                 item(Icons.Rounded.PushPin, "Pin") {
                                     onSendMarkerText(TeamStore.pinMessage(
                                         context, group.id, group.name, msg.id, msg.senderLabel,
@@ -1771,6 +1805,10 @@ fun NfdGroupChat(
                                 }
                                 item(Icons.Rounded.ContentCopy, "Salin") {
                                     copyMessages(listOf(msg))
+                                    msgMenu = null
+                                }
+                                item(Icons.Rounded.ContentCopy, "Pilih teks") {
+                                    textSelectMsgId = msg.id
                                     msgMenu = null
                                 }
                                 item(Icons.Rounded.CheckCircle, "Pilih") {
