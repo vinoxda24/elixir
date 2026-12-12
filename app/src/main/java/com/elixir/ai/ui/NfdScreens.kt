@@ -614,7 +614,7 @@ private fun ElixirTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Logo api: lingkaran kaca 34 tetap, glyph 18 mengecil.
+        // Logo api: lingkaran kaca bilah atas (42), glyph proporsional.
         GlassCircleButton(onClick = onToggleDrawer) {
             FlameGlyph(open = drawerOpen)
         }
@@ -634,7 +634,7 @@ private fun ElixirTopBar(
                 Row(
                     modifier = Modifier
                         .width(minOf(182, (LocalConfiguration.current.screenWidthDp * 0.44f).toInt()).dp)
-                        .height(34.dp)
+                        .height(ElixirSpec.GlassCircle)
                         .clip(RoundedCornerShape(999.dp))
                         .then(
                             if (hazeState != null) {

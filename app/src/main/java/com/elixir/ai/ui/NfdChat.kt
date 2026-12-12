@@ -773,7 +773,7 @@ fun NfdGroupChat(
             GlassCircleButton(onClick = onBack) {
                 FlameGlyph(open = false)
             }
-            Spacer(modifier = Modifier.width(34.dp))
+            Spacer(modifier = Modifier.width(ElixirSpec.GlassCircle))
             Column(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -821,7 +821,7 @@ fun NfdGroupChat(
             // di bawah header; ketuk lagi untuk menutup.
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(ElixirSpec.GlassCircle)
                     // v0.1.12: lingkaran ikon cari ikut Glass Lab.
                     .nfdGlass(CircleShape, p.glassSoft)
                     .border(1.dp, p.edge, CircleShape)
@@ -835,7 +835,7 @@ fun NfdGroupChat(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = if (chatSearchOpen) "Tutup pencarian" else "Cari di grup ini",
                     tint = if (chatSearchOpen) p.gold else iconTintIdle,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
             Spacer(modifier = Modifier.width(6.dp))
@@ -844,7 +844,7 @@ fun NfdGroupChat(
             // grup. Panel kontrol disembunyikan dari layar chat.
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(ElixirSpec.GlassCircle)
                     // v0.1.12: lingkaran gerigi ikut Glass Lab.
                     .nfdGlass(CircleShape, p.glassSoft)
                     .border(1.dp, p.edge, CircleShape)
@@ -855,7 +855,7 @@ fun NfdGroupChat(
                     imageVector = Icons.Rounded.Settings,
                     contentDescription = if (controlsOpen) "Tutup kontrol grup" else "Buka kontrol grup",
                     tint = if (controlsOpen) p.gold else iconTintIdle,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }

@@ -40,9 +40,11 @@ object ElixirSpec {
     val DrawerWidthFraction = 0.48f
     val DrawerMaxWidth = 184.dp
     val DrawerRadius = 28.dp
-    val GlassCircle = 34.dp
-    val FlameIcon = 18.dp
-    val TopIcon = 16.dp
+    // v0.2.4 (Bos: "Besarin"): lingkaran bilah atas 34->42dp,
+    // semua sama besar, ikon ikut proporsional.
+    val GlassCircle = 42.dp
+    val FlameIcon = 22.dp
+    val TopIcon = 20.dp
     val PageTitle = 20.48.sp
     val PageSub = 13.12.sp
     val MenuText = 13.44.sp
