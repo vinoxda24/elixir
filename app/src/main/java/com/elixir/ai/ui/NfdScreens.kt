@@ -411,25 +411,11 @@ fun NfdHome(
                     }
                 }
             }
-            // Scrim konten saat drawer terbuka (ketuk = tutup).
-            // v0.2.5 (verdict Bos: "Keliatan garisnya?"): scrim
-            // rata dulu berhenti persis di tepi kiri konten =
-            // garis vertikal lurus full-height di batas
-            // drawer-konten. Kini gradasi memudar dari transparan
-            // di tepi kiri — batas menyambung mulus ke latar.
-            if (progress > 0.01f) {
-                // v0.3.1 (Bos: garis batas drawer/konten masih
-                // kelihatan, kotak merah atas + tepi kanan drawer):
-                // scrim penggelap DIBUANG total — gradasi pun tetap
-                // menyisakan tepi vertikal di batas drawer/konten
-                // (area drawer tanpa scrim vs konten tergelapkan).
-                // Tinggal penangkap ketuk transparan untuk tutup.
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clickable { drawerOpen = false },
-                )
-            }
+            // v0.3.8 (Bos video): penangkap ketuk transparan
+            // di atas konten DIBUANG — dia memblokir scroll
+            // konten saat drawer terbuka. Konten tetap bisa
+            // di-scroll/diklik; tutup drawer via hamburger,
+            // geser kiri, atau pilih menu.
         }
         if (showGlassLab) {
             GlassLabDialog(onDismiss = { showGlassLab = false })
