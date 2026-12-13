@@ -237,7 +237,7 @@ data class GlassLab(
     /** Jenis latar bilah judul ala Salt: 0 Tidak ada (awal),
      *  1 Mask, 2 Progresif. */
     val titleBarBg: Int = 0,
-    val yellowAlpha: Float = 0.8f,
+    val yellowAlpha: Float = 0f,
 ) {
     companion object { val Default = GlassLab() }
 
@@ -303,7 +303,7 @@ object GlassLabStore {
             followSystem = if (parts.size >= 8) parts[7] > 0.5f else false,
             materialMode = if (parts.size >= 9) parts[8].toInt().coerceIn(0, 5) else 2,
             titleBarBg = if (parts.size >= 10) parts[9].toInt().coerceIn(0, 2) else 0,
-            yellowAlpha = if (parts.size >= 11) parts[10].coerceIn(0f, 1f) else 0.8f,
+            yellowAlpha = 0f,
         )
     }
 
@@ -422,10 +422,10 @@ fun NfdTheme(content: @Composable () -> Unit) {
             sage = accent,
             ok = accent,
             bubbleMe = accent.copy(alpha = 0.85f),
-            glow1 = accent.copy(alpha = 0.07f),
-            glow2 = accent.copy(alpha = 0.06f),
-            glow3 = dyn.secondary.copy(alpha = 0.06f),
-            glow4 = accent.copy(alpha = 0.04f),
+            glow1 = accent.copy(alpha = 0.03f),
+            glow2 = accent.copy(alpha = 0.025f),
+            glow3 = dyn.secondary.copy(alpha = 0.025f),
+            glow4 = accent.copy(alpha = 0.02f),
         )
     } else basePalette
     val paletteNoYellow = palette.copy(

@@ -614,6 +614,7 @@ fun NfdGroupChat(
     // dibuka lewat ikon gerigi di header (sejajar avatar grup),
     // ketuk lagi untuk tutup. Pesan dapat ruang layar utama.
     var controlsOpen by remember { mutableStateOf(false) }
+    var detailOpen by remember { mutableStateOf(false) }
     // v0.3.6 (Bos): grup dibuka = pesan sampai terbaru dianggap
     // dibaca, badge daftar grup ikut turun.
     LaunchedEffect(group.id, messages.maxOfOrNull { it.epochMs } ?: 0L) {
@@ -1046,6 +1047,7 @@ fun NfdGroupChat(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
+                modifier = Modifier.clickable { detailOpen = true },
                 text = group.name,
                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                 fontSize = 15.68.sp, color = p.ink,
@@ -1560,12 +1562,6 @@ fun NfdGroupChat(
                         }
                     }
                 }
-            }
-        }
-        val jumpScope = androidx.compose.runtime.rememberCoroutineScope()
-        if (shownMessages.isNotEmpty() && listState.firstVisibleItemIndex < shownMessages.lastIndex - 2) {
-            Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).size(48.dp).clip(CircleShape).background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, CircleShape).clickable { jumpScope.launch { listState.animateScrollToItem(shownMessages.lastIndex) } }, contentAlignment = Alignment.Center) {
-                Text(text = "↓", fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = p.btnInk)
             }
         }
         }
@@ -2280,7 +2276,7 @@ fun NfdGroupChat(
                 GlassCard(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
-                        .fillMaxWidth(0.92f)
+                        .fillMaxWidth(0.78f)
                         // v0.3.1 (Bos: panel salah arah ke bawah +
                         // ketutup keyboard): panel muncul KE ATAS
                         // dari composer dan naik mengikuti keyboard
@@ -2288,8 +2284,8 @@ fun NfdGroupChat(
                         // keyboard. Latar pekat solid Salt di bawah
                         // kaca supaya teks chat di belakang tidak
                         // tembus tumpang tindih (v0.3.7: bukan teal).
-                        .offset(y = (-imeBottomPx).dp)
-                        .padding(bottom = 96.dp)
+                        .offset(y = (-(imeBottomPx / density.density)).dp)
+                        .padding(bottom = 84.dp)
                         .background(p.solidSurface, RoundedCornerShape(16.dp))
                         .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                         .clickable(enabled = true, onClick = {}),
@@ -2299,7 +2295,7 @@ fun NfdGroupChat(
                     // item radius 18 padding 13/8/11, lingkaran ikon
                     // 42, urutan Kamera/Foto/Video/Audio/File/Polling.
                     Column(
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         listOf(
@@ -2330,13 +2326,13 @@ fun NfdGroupChat(
                                                     onAttachAction(action)
                                                 }
                                             }
-                                            .padding(top = 13.dp, start = 8.dp, end = 8.dp, bottom = 11.dp),
+                                            .padding(top = 10.dp, start = 6.dp, end = 6.dp, bottom = 8.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(7.dp),
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(42.dp)
+                                                .size(36.dp)
                                                 .clip(CircleShape)
                                                 .background(p.gold.copy(alpha = 0.16f), CircleShape)
                                                 .border(1.dp, p.edge, CircleShape),
@@ -2419,6 +2415,14 @@ fun NfdGroupChat(
                             })
                         }
                     }
+                }
+            }
+        }
+        if (detailOpen) {
+            GlassDialog(onDismiss = { detailOpen = false }, title = group.name, confirmButton = { NfdButton(text = "Tutup", solid = true, onClick = { detailOpen = false }) }, dismissButton = {}) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(text = "${group.memberIds.size} anggota · ${when (group.transportMode) { "bridge" -> "Bridge"; "realtime" -> "Realtime"; else -> "Lokal" }}", fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft)
+                    memberLabels.forEach { label -> Text(text = "• $label", fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.ink) }
                 }
             }
         }
@@ -2998,13 +3002,6 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                     value = lab.scrimAlpha,
                     range = 0f..1f,
                     onChange = { GlassLabState.update(context, lab.copy(scrimAlpha = it)) },
-                )
-                GlassLabSlider(
-                    label = "Efek kuning",
-                    valueText = "${(lab.yellowAlpha * 100).toInt()}%",
-                    value = lab.yellowAlpha,
-                    range = 0f..1f,
-                    onChange = { GlassLabState.update(context, lab.copy(yellowAlpha = it)) },
                 )
                 Text(
                     text = "Scrim tebal + kaca pekat = teks tetap terbaca walau wallpaper tembus samar.",

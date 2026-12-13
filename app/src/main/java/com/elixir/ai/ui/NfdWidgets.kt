@@ -428,7 +428,7 @@ fun MessageBubble(
     // Bubble tidak diubah sama sekali.
     // v0.3.0 (keputusan Bos): bubble sendiri persis simulasi
     // drawer — teal pekat rgba(45,212,191,.85), teks #04241F.
-    val meText = p.btnInk
+    val meText = p.ink
     if (sys) {
         Text(
             text = text,
@@ -501,15 +501,7 @@ fun MessageBubble(
                 // hard-code #04241F nyaris hitam = tidak terbaca.
                 if (highlighted) Modifier.background(
                     p.gold2.copy(alpha = if (me) 0.80f else 0.45f), shape)
-                else if (me) Modifier.background(
-                    // v0.3.1 (Bos: "Warna text gw"): background teal
-                    // simulasi WAJIB ter-render pekat. Lewat nfdGlass/
-                    // Haze, blur latar gelap menelan tint teal —
-                    // bubble tampil gelap transparan dan teks gelap
-                    // #04241F tidak kelihatan. Jadi background polos
-                    // teal alpha 0,85, tidak ditembuskan Material/
-                    // slider/blur sama sekali.
-                    p.bubbleMe, shape)
+                else if (me) Modifier.nfdGlass(shape, p.bubbleThem)
                 else Modifier.nfdGlass(shape, p.bubbleThem)
             )
             .then(
@@ -652,7 +644,7 @@ fun MessageBubble(
                 }
             }
             if (me) {
-                Text(text = "✓ terkirim", fontFamily = NeueEinstellung, fontSize = 10.sp, color = meText.copy(alpha = 0.75f), modifier = Modifier.align(Alignment.End).padding(top = 2.dp))
+                Box(modifier = Modifier.align(Alignment.End).padding(top = 4.dp).size(10.dp).clip(CircleShape).background(Color(0xFF22C55E)).border(1.dp, p.edge, CircleShape))
             }
             if (!reaction.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(5.dp))
