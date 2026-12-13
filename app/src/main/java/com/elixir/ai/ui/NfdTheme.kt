@@ -812,7 +812,7 @@ private fun purpleFallback(color: Color): Color {
  *  #221E2D (disampel dari screenshot Salt Bos), bukan teal
  *  gelap. Tema terang tetap solid terang. */
 val NfdPalette.solidSurface: Color
-    get() = Color.White.copy(alpha = 0.14f)
+    get() = btn.copy(alpha = 0.18f)
 
 val NfdPalette.solidBackground: Color
     get() = Color(0xFF14101F)
