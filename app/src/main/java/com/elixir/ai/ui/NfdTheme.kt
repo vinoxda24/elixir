@@ -173,7 +173,7 @@ object NfdThemes {
             gold2 = Color(0xFF5EEAD4),
             sage = Color(0xFF34D399),
             rose = Color(0xFFFDA4AF),
-            field = Color(0xFFFFFFFF).copy(alpha = 0.06f),
+            field = Color(0xFFFFFFFF).copy(alpha = 0.14f),
             track = Color(0xFFFFFFFF).copy(alpha = 0.13f),
             btn = Color(0xFF5EEAD4).copy(alpha = 0.92f),
             btnInk = Color(0xFF04241F),

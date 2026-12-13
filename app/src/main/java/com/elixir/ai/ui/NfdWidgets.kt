@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -141,7 +142,7 @@ fun NfdChip(
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .heightIn(min = 40.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -176,16 +177,16 @@ fun NfdField(
         // pil kaca lainnya — dulu latarnya datar p.field.
         // v0.1.12: opasitasnya juga ngikut "Opasitas kaca".
         modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
+            .clip(RoundedCornerShape(if (singleLine) 999.dp else 16.dp))
             .then(
                 if (hazeState != null) Modifier.hazeChild(state = hazeState) {
                     blurRadius = lab.blurDpEfektif.dp
                     backgroundColor = lab.scaledGlassAlpha(p.field)
                     noiseFactor = 0f
-                } else Modifier.background(lab.scaledGlassAlpha(p.field), RoundedCornerShape(999.dp))
+                } else Modifier.background(lab.scaledGlassAlpha(p.field), RoundedCornerShape(if (singleLine) 999.dp else 16.dp))
             )
-            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .border(1.dp, p.edgeSoft, RoundedCornerShape(if (singleLine) 999.dp else 16.dp))
+            .padding(horizontal = 14.dp, vertical = if (singleLine) 8.dp else 12.dp),
     ) {
         BasicTextField(
             value = value,
@@ -649,6 +650,9 @@ fun MessageBubble(
                 } else {
                     bubbleText()
                 }
+            }
+            if (me) {
+                Text(text = "✓ terkirim", fontFamily = NeueEinstellung, fontSize = 10.sp, color = meText.copy(alpha = 0.75f), modifier = Modifier.align(Alignment.End).padding(top = 2.dp))
             }
             if (!reaction.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(5.dp))

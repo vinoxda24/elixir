@@ -602,7 +602,8 @@ fun NfdGroupChat(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val listState = rememberLazyListState()
-    var input by remember { mutableStateOf("") }
+    var input by remember(group.id) { mutableStateOf(context.getSharedPreferences("elixir_drafts", android.content.Context.MODE_PRIVATE).getString(group.id, "") ?: "") }
+    LaunchedEffect(input, group.id) { context.getSharedPreferences("elixir_drafts", android.content.Context.MODE_PRIVATE).edit().putString(group.id, input).apply() }
     // v0.1.6: topik Tanya Jawab (dulu di kartu daftar grup).
     var qaTopic by remember { mutableStateOf("") }
     // v0.1.8: panel kontrol grup DISEMBUNYIKAN dari layar chat —
@@ -1048,7 +1049,7 @@ fun NfdGroupChat(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Text(
-                text = "${group.memberIds.size} anggota · ${if (group.qaMode) "Tanya Jawab aktif" else "Tanya Jawab mati"}",
+                text = "${group.memberIds.size} anggota · ${when (group.transportMode) { "bridge" -> "Bridge"; "realtime" -> "Realtime"; else -> "Lokal" }} · ${if (group.qaMode) "Tanya Jawab aktif" else "Tanya Jawab mati"}",
                 fontFamily = NeueEinstellung, fontSize = 10.88.sp, color = p.inkSoft,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -1546,10 +1547,10 @@ fun NfdGroupChat(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(36.dp)
+                .height(24.dp)
                 .background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(p.bgEnd, Color.Transparent),
+                        listOf(p.bgEnd.copy(alpha = 0.55f), Color.Transparent),
                     ),
                 ),
         )
@@ -1740,7 +1741,7 @@ fun NfdGroupChat(
             // lampiran (Kamera, Foto, Video, Audio, File, Polling).
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .then(
                         // Composer di bawah layar: slider "Blur
@@ -1759,18 +1760,18 @@ fun NfdGroupChat(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = "Lampiran",
                     tint = p.gold,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(26.dp),
                 )
             }
             NfdField(
                 value = input,
                 onValueChange = { input = it },
                 placeholder = "Tulis pesan ke ${group.name}…",
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             )
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                     .clickable {
@@ -1786,7 +1787,7 @@ fun NfdGroupChat(
                     imageVector = Icons.AutoMirrored.Rounded.Send,
                     contentDescription = "Kirim",
                     tint = p.btnInk,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
@@ -2421,7 +2422,7 @@ fun NfdGroupChat(
                     NfdButton(text = "Batal", onClick = { editMsg = null })
                 },
             ) {
-                    NfdField(value = editText, onValueChange = { editText = it }, placeholder = "Isi pesan")
+                    NfdField(value = editText, onValueChange = { editText = it }, placeholder = "Isi pesan", singleLine = false, modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp, max = 220.dp))
                 
             }
         }
