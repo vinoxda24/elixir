@@ -815,7 +815,7 @@ val NfdPalette.solidSurface: Color
     get() = Color.White.copy(alpha = 0.14f)
 
 val NfdPalette.solidBackground: Color
-    get() = if (ink.red > 0.5f) Color(0xFF0A0A0A) else bgEnd
+    get() = btn.copy(alpha = 0.25f)
 
 /**
  * Kartu kaca: blur latar belakang asli (Haze) + tint kaca + border
