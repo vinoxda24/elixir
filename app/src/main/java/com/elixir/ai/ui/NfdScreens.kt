@@ -1137,7 +1137,7 @@ private fun PengaturanPage(
                     fontSize = 15.2.sp, color = p.ink,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                listOf("Warna Solid", "Pemburaman", "Standar", "Transparan", "Glassmorphism", "Liquid Glass")
+                listOf("Dynamic", "Pemburaman", "Standar", "Transparan", "Glassmorphism", "Liquid Glass")
                     .chunked(2)
                     .forEachIndexed { rowIndex, labels ->
                         Row(modifier = Modifier.fillMaxWidth()) {
