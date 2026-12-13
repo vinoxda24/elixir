@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -97,7 +96,7 @@ private val WebHeaderMuted = Color(0xFF8A948D)
 private val WebHeaderBlue = Color(0xFF4A9EFF)
 private val WebHeaderMenu = Color(0xFF141816)
 private val WebHeaderMint = Color(0xFF7BF1A8)
-private val WebHeaderYellow = Color(0xFFA78BFA)
+private val WebHeaderYellow = Color(0xFFF6B531)
 
 @Composable
 fun WebViewWorkspaceScreen(
@@ -219,7 +218,7 @@ fun WebViewWorkspaceScreen(
             // Ketuk untuk pindah akun (dropdown).
             Box {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = WebHeaderSurface,
                     border = BorderStroke(1.dp, WebHeaderBorder),
                     modifier = Modifier.clickable { switcherMenuExpanded = true }
@@ -268,8 +267,7 @@ fun WebViewWorkspaceScreen(
                 DropdownMenu(
                     expanded = switcherMenuExpanded,
                     onDismissRequest = { switcherMenuExpanded = false },
-                    containerColor = WebHeaderMenu,
-                    modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
+                    containerColor = WebHeaderMenu
                 ) {
                     allAccounts.forEach { account ->
                         val isCurrent = account.id == activeAccount.id
@@ -339,8 +337,7 @@ fun WebViewWorkspaceScreen(
                 DropdownMenu(
                     expanded = overflowMenuExpanded,
                     onDismissRequest = { overflowMenuExpanded = false },
-                    containerColor = WebHeaderMenu,
-                    modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
+                    containerColor = WebHeaderMenu
                 ) {
                     // Menu ⋮ header WebView: fungsi quick-bar lama SAJA.
                     // Menu opsi (Edit, Hapus, Tambah) HANYA di long-press
@@ -501,7 +498,6 @@ fun WebViewWorkspaceScreen(
         AlertDialog(
             onDismissRequest = { showTitleDialog = false },
             containerColor = p.solidSurface,
-            modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp)),
             title = { Text("Kasih titel") },
             text = {
                 OutlinedTextField(

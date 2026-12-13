@@ -6,9 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -175,7 +172,7 @@ object NfdThemes {
             gold2 = Color(0xFF5EEAD4),
             sage = Color(0xFF34D399),
             rose = Color(0xFFFDA4AF),
-            field = Color(0xFFFFFFFF).copy(alpha = 0.14f),
+            field = Color(0xFFFFFFFF).copy(alpha = 0.06f),
             track = Color(0xFFFFFFFF).copy(alpha = 0.13f),
             btn = Color(0xFF5EEAD4).copy(alpha = 0.92f),
             btnInk = Color(0xFF04241F),
@@ -184,9 +181,9 @@ object NfdThemes {
             ok = Color(0xFF34D399),
             warn = Color(0xFFF3CF9A),
             bad = Color(0xFFFDA4AF),
-            bgStart = Color(0xFF111111),
-            bgMid = Color(0xFF0A0A0A),
-            bgEnd = Color(0xFF050505),
+            bgStart = Color(0xFF16222C),
+            bgMid = Color(0xFF0B1218),
+            bgEnd = Color(0xFF0A1117),
             glow1 = Color(0xFFE8B26A).copy(alpha = 0.34f),
             glow2 = Color(0xFF2DD4BF).copy(alpha = 0.26f),
             glow3 = Color(0xFF386EA0).copy(alpha = 0.30f),
@@ -207,14 +204,14 @@ val LocalDrawerShiftDp = compositionLocalOf { 0f }
 
 /** Lab Kaca (seperti Velix): pengaturan efek kaca + background. */
 data class GlassLab(
-    val blurDp: Float = 30f, // 0..40 — besar blur kaca (Haze kartu/top bar; dock pakai bottomBlurDp)
-    val glassAlpha: Float = 0.55f, // 0.30..0.90 — opasitas permukaan kaca
+    val blurDp: Float = 25f, // 0..40 — besar blur kaca (Haze kartu/top bar; dock pakai bottomBlurDp)
+    val glassAlpha: Float = 0.72f, // 0.30..0.90 — opasitas permukaan kaca
     // v0.1.7: lapis cahaya latar DIHAPUS (perintah Bos), tapi field
     // ini dipakai ulang: "Blur latar" kini mengatur blur wallpaper
     // di belakang jendela (blurBehindRadius 0..300 px, lihat
     // NfdTheme) — digeser langsung kelihatan di seluruh app.
     val glowAlpha: Float = 0.75f, // 0..1 (0..100%) — blur latar/wallpaper
-    val scrimAlpha: Float = 0.28f, // 0..1 — ketebalan scrim gelap
+    val scrimAlpha: Float = 0.42f, // 0..1 — ketebalan scrim gelap
     // v0.1.6: rentang diperlebar 0..1 (dulu 0.30..0.85 — 100% tidak
     // pernah tercapai) + default dinaikkan 0.42 -> 0.60 supaya
     // background lebih gelap dan teks lebih terbaca di semua halaman.
@@ -239,7 +236,6 @@ data class GlassLab(
     /** Jenis latar bilah judul ala Salt: 0 Tidak ada (awal),
      *  1 Mask, 2 Progresif. */
     val titleBarBg: Int = 0,
-    val yellowAlpha: Float = 0f,
 ) {
     companion object { val Default = GlassLab() }
 
@@ -264,8 +260,6 @@ data class GlassLab(
         0 -> null
         1 -> maxOf(base * 1.8f, 40f)
         3 -> base * 0.7f
-        4 -> maxOf(base * 1.25f, 34f)
-        5 -> base * 0.85f
         else -> base
     }
 
@@ -274,8 +268,6 @@ data class GlassLab(
         get() = when (materialMode) {
             1 -> 1.6f
             3 -> 0.35f
-            4 -> 0.85f
-            5 -> 0.45f
             else -> 1f
         }
 }
@@ -303,9 +295,8 @@ object GlassLabStore {
             else GlassLab.Default.bottomBlurDp,
             darkMode = if (parts.size >= 7) parts[6] > 0.5f else true,
             followSystem = if (parts.size >= 8) parts[7] > 0.5f else false,
-            materialMode = if (parts.size >= 9) parts[8].toInt().coerceIn(0, 5) else 2,
+            materialMode = if (parts.size >= 9) parts[8].toInt().coerceIn(0, 3) else 2,
             titleBarBg = if (parts.size >= 10) parts[9].toInt().coerceIn(0, 2) else 0,
-            yellowAlpha = 0f,
         )
     }
 
@@ -313,7 +304,7 @@ object GlassLabStore {
         context.applicationContext
             .getSharedPreferences(GLASS_LAB_PREFS, android.content.Context.MODE_PRIVATE)
             .edit()
-            .putString(GLASS_LAB_KEY, "${lab.blurDp},${lab.glassAlpha},${lab.glowAlpha},${lab.scrimAlpha},${if (lab.dynamicTheme) 1f else 0f},${lab.bottomBlurDp},${if (lab.darkMode) 1f else 0f},${if (lab.followSystem) 1f else 0f},${lab.materialMode},${lab.titleBarBg},${lab.yellowAlpha}")
+            .putString(GLASS_LAB_KEY, "${lab.blurDp},${lab.glassAlpha},${lab.glowAlpha},${lab.scrimAlpha},${if (lab.dynamicTheme) 1f else 0f},${lab.bottomBlurDp},${if (lab.darkMode) 1f else 0f},${if (lab.followSystem) 1f else 0f},${lab.materialMode},${lab.titleBarBg}")
             .apply()
     }
 }
@@ -424,32 +415,28 @@ fun NfdTheme(content: @Composable () -> Unit) {
             sage = accent,
             ok = accent,
             bubbleMe = accent.copy(alpha = 0.85f),
-            glow1 = accent.copy(alpha = 0.006f),
-            glow2 = accent.copy(alpha = 0.005f),
-            glow3 = dyn.secondary.copy(alpha = 0.005f),
-            glow4 = accent.copy(alpha = 0.004f),
+            glow1 = accent.copy(alpha = 0.30f),
+            glow2 = accent.copy(alpha = 0.26f),
+            glow3 = dyn.secondary.copy(alpha = 0.26f),
+            glow4 = accent.copy(alpha = 0.18f),
         )
     } else basePalette
-    val paletteNoYellow = palette.copy(
-        glow1 = palette.glow1.copy(alpha = palette.glow1.alpha * lab.yellowAlpha / 0.8f),
-        warn = if (lab.yellowAlpha <= 0.01f) palette.btn else palette.warn,
-    )
     val hazeState = remember { HazeState() }
     val scheme = if (dark) {
         darkColorScheme(
-            primary = paletteNoYellow.gold2, onPrimary = paletteNoYellow.btnInk,
-            background = paletteNoYellow.bgEnd, surface = paletteNoYellow.glassStrong,
-            onBackground = paletteNoYellow.ink, onSurface = paletteNoYellow.ink,
+            primary = palette.gold2, onPrimary = palette.btnInk,
+            background = palette.bgEnd, surface = palette.glassStrong,
+            onBackground = palette.ink, onSurface = palette.ink,
         )
     } else {
         lightColorScheme(
-            primary = palette.gold, onPrimary = paletteNoYellow.btnInk,
-            background = paletteNoYellow.bgEnd, surface = paletteNoYellow.glassStrong,
-            onBackground = paletteNoYellow.ink, onSurface = paletteNoYellow.ink,
+            primary = palette.gold, onPrimary = palette.btnInk,
+            background = palette.bgEnd, surface = palette.glassStrong,
+            onBackground = palette.ink, onSurface = palette.ink,
         )
     }
     CompositionLocalProvider(
-        LocalNfdPalette provides paletteNoYellow,
+        LocalNfdPalette provides palette,
         LocalHazeState provides hazeState,
         LocalGlassLab provides GlassLabState.current,
     ) {
@@ -763,21 +750,14 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 // v0.3.5: gema ikut meredup saat scrim naik —
                 // dulu tetap 50% di atas scrim, background tidak
                 // pernah bisa benar-benar gelap walau mentok.
-                alpha = 0f *
+                alpha = (if (custom != null) 0.50f else 0.40f) *
                     (1f - 0.92f * lab.scrimAlpha * lab.scrimAlpha),
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
-                    .blur(wallpaperBlur),
+                    .blur(wallpaperBlur * 0.5f),
             )
         }
-        // Redam cahaya tepi kiri (arah drawer) biar rata.
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .width(160.dp)
-                .background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent))),
-        )
         // v0.3.5: Material Warna Solid — latar solid Salt
         // #15121B menutup wallpaper/glow sepenuhnya.
         if (lab.materialMode == 0) {
@@ -828,7 +808,7 @@ val NfdPalette.solidSurface: Color
     get() = if (ink.red > 0.5f) Color(0xFF221E2D) else glassStrong
 
 val NfdPalette.solidBackground: Color
-    get() = if (ink.red > 0.5f) Color(0xFF0A0A0A) else bgEnd
+    get() = if (ink.red > 0.5f) Color(0xFF15121B) else bgEnd
 
 /**
  * Kartu kaca: blur latar belakang asli (Haze) + tint kaca + border
@@ -837,7 +817,7 @@ val NfdPalette.solidBackground: Color
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = RoundedCornerShape(22.dp),
     onClick: (() -> Unit)? = null,
     // v0.2.1: radius blur khusus (panel bawah layar memakai
     // slider "Blur latar bawah"); null = slider "Besar blur".
@@ -868,37 +848,8 @@ fun GlassCard(
     }
     Box(
         modifier = modifier
-            .shadow(
-                elevation = 8.dp,
-                shape = shape,
-                ambientColor = p.gold.copy(alpha = 0.0875f * lab.yellowAlpha),
-                spotColor = p.gold.copy(alpha = 0.10f * lab.yellowAlpha),
-            )
-            .clip(shape)
             .then(glassModifier)
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.14f),
-                        Color.Transparent,
-                        p.gold.copy(alpha = 0.031f * lab.yellowAlpha),
-                    )
-                ),
-                shape,
-            )
-            .then(
-                if (showBorder) Modifier.border(
-                    1.dp,
-                    Brush.linearGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.45f),
-                            p.gold.copy(alpha = 0.5625f * lab.yellowAlpha),
-                            Color.White.copy(alpha = 0.12f),
-                        )
-                    ),
-                    shape,
-                ) else Modifier
-            )
+            .then(if (showBorder) Modifier.border(1.dp, p.edge, shape) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         content()
@@ -906,7 +857,7 @@ fun GlassCard(
 }
 
 /** Radius kartu kaca standar file desain (26dp untuk panel besar). */
-fun glassShape(radius: Dp = 16.dp): Shape = RoundedCornerShape(radius)
+fun glassShape(radius: Dp = 22.dp): Shape = RoundedCornerShape(radius)
 
 /**
  * v0.1.12: SEMUA permukaan kaca ngikutin Glass Lab — bukan cuma dock.
@@ -942,12 +893,7 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
     val lab = LocalGlassLab.current
     val hazeState = LocalHazeState.current
     val materialBlur = lab.materialBlur()
-    return shadow(
-        elevation = 6.dp,
-        shape = shape,
-        ambientColor = p.gold.copy(alpha = 0.075f * lab.yellowAlpha),
-        spotColor = p.gold.copy(alpha = 0.094f * lab.yellowAlpha),
-    ).clip(shape).then(
+    return then(
         if (materialBlur == null) {
             // Warna Solid: permukaan ber-lantai alpha (bubble sendiri)
             // tetap warna aksennya sendiri, bukan glassStrong —
@@ -969,24 +915,5 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
         } else {
             Modifier.background(lab.scaledGlassAlpha(tint, minTintAlpha), shape)
         }
-    ).background(
-        Brush.linearGradient(
-            listOf(
-                Color.White.copy(alpha = 0.12f),
-                Color.Transparent,
-                p.gold.copy(alpha = 0.025f * lab.yellowAlpha),
-            )
-        ),
-        shape,
-    ).border(
-        1.dp,
-        Brush.linearGradient(
-            listOf(
-                Color.White.copy(alpha = 0.40f),
-                p.gold.copy(alpha = 0.50f * lab.yellowAlpha),
-                Color.White.copy(alpha = 0.10f),
-            )
-        ),
-        shape,
     )
 }

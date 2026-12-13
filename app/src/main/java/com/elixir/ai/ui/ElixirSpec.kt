@@ -42,7 +42,7 @@ object ElixirSpec {
     // drawer panel melayang ala Salt, sedikit lebih lebar.
     val DrawerWidthFraction = 0.48f
     val DrawerMaxWidth = 184.dp
-    val DrawerRadius = 16.dp
+    val DrawerRadius = 28.dp
     // v0.2.4 (Bos: "Besarin"): lingkaran bilah atas 34->42dp,
     // semua sama besar, ikon ikut proporsional.
     val GlassCircle = 42.dp
@@ -53,7 +53,7 @@ object ElixirSpec {
     val MenuText = 13.44.sp
     val ToolsMenuText = 10.4.sp
     val MenuRowMinHeight = 48.dp
-    val CardRadius = 16.dp
+    val CardRadius = 24.dp
     val BubbleRadius = 20.dp
     val BubbleTail = 7.dp
     val BubbleText = 14.4.sp
@@ -146,8 +146,7 @@ fun PillSwitch(
                 .offset(x = knobX.dp, y = 2.dp)
                 .size(21.dp)
                 .clip(CircleShape)
-                .background(if (checked) p.btnInk else Color.White.copy(alpha = 0.85f))
-                .border(1.dp, p.edgeSoft, CircleShape),
+                .background(if (checked) p.btnInk else Color.White.copy(alpha = 0.85f)),
         )
     }
 }
