@@ -501,7 +501,7 @@ object WallpaperBitmap {
                 // Coba file wallpaper sistem dulu, lalu peekDrawable,
                 // terakhir getDrawable.
                 val fromFile = runCatching {
-                    wm.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)?.use { pfd ->
+                    wm.getWallpaperFile(WallpaperManager.FLAG_SYSTEM) ?: wm.getWallpaperFile(WallpaperManager.FLAG_LOCK)?.use { pfd ->
                         android.graphics.BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)
                     }
                 }.getOrNull()
@@ -613,7 +613,7 @@ fun NfdBackground(modifier: Modifier = Modifier) {
     val p = NfdColors
     val lab = LocalGlassLab.current
     val context = LocalContext.current
-    LaunchedEffect(Unit) {
+    LaunchedEffect(lab) {
         WallpaperBitmap.load(context)
         CustomWallpaper.load(context)
     }
