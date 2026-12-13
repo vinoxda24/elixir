@@ -151,10 +151,10 @@ object NfdThemes {
             bgStart = Color(0xFFF2F6F8),
             bgMid = Color(0xFFE9EFF2),
             bgEnd = Color(0xFFDCE7EC),
-            glow1 = Color(0xFFE8B26A).copy(alpha = 0.30f),
-            glow2 = Color(0xFF2DD4BF).copy(alpha = 0.22f),
-            glow3 = Color(0xFF7FB3D5).copy(alpha = 0.26f),
-            glow4 = Color(0xFF2DD4BF).copy(alpha = 0.16f),
+            glow1 = Color(0xFFE8B26A).copy(alpha = 0f),
+            glow2 = Color(0xFF2DD4BF).copy(alpha = 0f),
+            glow3 = Color(0xFF7FB3D5).copy(alpha = 0f),
+            glow4 = Color(0xFF2DD4BF).copy(alpha = 0f),
         ),
         dark = NfdPalette(
             // Elixir v0.2.0: palet persis spek simulasi drawer —
@@ -184,10 +184,10 @@ object NfdThemes {
             bgStart = Color(0x00111111),
             bgMid = Color(0x000A0A0A),
             bgEnd = Color(0x00050505),
-            glow1 = Color(0xFFE8B26A).copy(alpha = 0.34f),
-            glow2 = Color(0xFF2DD4BF).copy(alpha = 0.26f),
-            glow3 = Color(0xFF386EA0).copy(alpha = 0.30f),
-            glow4 = Color(0xFF2DD4BF).copy(alpha = 0.18f),
+            glow1 = Color(0xFFE8B26A).copy(alpha = 0f),
+            glow2 = Color(0xFF2DD4BF).copy(alpha = 0f),
+            glow3 = Color(0xFF386EA0).copy(alpha = 0f),
+            glow4 = Color(0xFF2DD4BF).copy(alpha = 0f),
         ),
     )
 
@@ -415,10 +415,10 @@ fun NfdTheme(content: @Composable () -> Unit) {
             sage = accent,
             ok = accent,
             bubbleMe = accent.copy(alpha = 0.85f),
-            glow1 = accent.copy(alpha = 0.30f),
-            glow2 = accent.copy(alpha = 0.26f),
-            glow3 = dyn.secondary.copy(alpha = 0.26f),
-            glow4 = accent.copy(alpha = 0.18f),
+            glow1 = accent.copy(alpha = 0f),
+            glow2 = accent.copy(alpha = 0f),
+            glow3 = dyn.secondary.copy(alpha = 0f),
+            glow4 = accent.copy(alpha = 0f),
         )
     } else basePalette
     val hazeState = remember { HazeState() }
