@@ -435,6 +435,7 @@ fun NfdHome(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ElixirDrawer(
     widthDp: Float,
@@ -513,7 +514,7 @@ private fun ElixirDrawer(
                     bitmap = logoBitmap.asImageBitmap(),
                     contentDescription = "Logo Elixir",
                     modifier = Modifier.size(38.dp).clip(CircleShape).border(1.dp, p.edgeSoft, CircleShape)
-                        .clickable { pickLogo.launch("image/*") },
+                        .combinedClickable(onClick = {}, onLongClick = { pickLogo.launch("image/*") }),
                     contentScale = ContentScale.Crop,
                 )
             } else {
@@ -521,7 +522,7 @@ private fun ElixirDrawer(
                     painter = painterResource(R.drawable.elixir_drawer_logo),
                     contentDescription = "Logo Elixir",
                     modifier = Modifier.size(38.dp).clip(CircleShape).border(1.dp, p.edgeSoft, CircleShape)
-                        .clickable { pickLogo.launch("image/*") },
+                        .combinedClickable(onClick = {}, onLongClick = { pickLogo.launch("image/*") }),
                     contentScale = ContentScale.Crop,
                 )
             }
