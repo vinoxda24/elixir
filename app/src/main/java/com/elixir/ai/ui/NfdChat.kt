@@ -1833,7 +1833,7 @@ fun NfdGroupChat(
                 modifier = Modifier
                     .fillMaxSize()
                     .expandedScrim()
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(Color.Black.copy(alpha = 0.15f))
                     .clickable { showTaskDialog = false },
                 contentAlignment = Alignment.Center,
             ) {
@@ -2117,7 +2117,7 @@ fun NfdGroupChat(
                 modifier = Modifier
                     .fillMaxSize()
                     .expandedScrim()
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(Color.Black.copy(alpha = 0.15f))
                     .clickable(onClick = { msgMenu = null }),
                 contentAlignment = Alignment.Center,
             ) {
@@ -2270,7 +2270,7 @@ fun NfdGroupChat(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(Color.Black.copy(alpha = 0.15f))
                     .clickable(onClick = { attachMenuOpen = false }),
                 contentAlignment = Alignment.BottomCenter,
             ) {
@@ -2358,7 +2358,7 @@ fun NfdGroupChat(
                 modifier = Modifier
                     .fillMaxSize()
                     .expandedScrim()
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(Color.Black.copy(alpha = 0.15f))
                     .clickable(onClick = { pollDialogOpen = false }),
                 contentAlignment = Alignment.Center,
             ) {
@@ -2506,7 +2506,7 @@ fun GlassDialog(
             .fillMaxSize()
             .offset(x = (-drawerShift).dp)
             .expandedScrim()
-            .background(Color.Black.copy(alpha = 0.45f))
+            .background(Color.Black.copy(alpha = 0.15f))
             .clickable(onClick = onDismiss),
         contentAlignment = Alignment.Center,
     ) {
@@ -2617,7 +2617,7 @@ fun GroupMenuDialog(
             .fillMaxSize()
             .offset(x = (-drawerShift).dp)
             .expandedScrim()
-            .background(Color.Black.copy(alpha = 0.45f))
+            .background(Color.Black.copy(alpha = 0.15f))
             .clickable(onClick = onDismiss),
         contentAlignment = Alignment.Center,
     ) {
@@ -2943,7 +2943,7 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f))
+                .background(Color.Black.copy(alpha = 0.15f))
                 .clickable(onClick = onDismiss),
         )
         GlassCard(
