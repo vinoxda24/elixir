@@ -424,10 +424,10 @@ fun NfdTheme(content: @Composable () -> Unit) {
             sage = accent,
             ok = accent,
             bubbleMe = accent.copy(alpha = 0.85f),
-            glow1 = accent.copy(alpha = 0.015f),
-            glow2 = accent.copy(alpha = 0.012f),
-            glow3 = dyn.secondary.copy(alpha = 0.012f),
-            glow4 = accent.copy(alpha = 0.01f),
+            glow1 = accent.copy(alpha = 0.006f),
+            glow2 = accent.copy(alpha = 0.005f),
+            glow3 = dyn.secondary.copy(alpha = 0.005f),
+            glow4 = accent.copy(alpha = 0.004f),
         )
     } else basePalette
     val paletteNoYellow = palette.copy(
@@ -763,20 +763,20 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 // v0.3.5: gema ikut meredup saat scrim naik —
                 // dulu tetap 50% di atas scrim, background tidak
                 // pernah bisa benar-benar gelap walau mentok.
-                alpha = (if (custom != null) 0.50f else 0.40f) *
+                alpha = 0f *
                     (1f - 0.92f * lab.scrimAlpha * lab.scrimAlpha),
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
-                    .blur(wallpaperBlur * 0.5f),
+                    .blur(wallpaperBlur),
             )
         }
         // Redam cahaya tepi kiri (arah drawer) biar rata.
         Box(
             modifier = Modifier
                 .fillMaxHeight()
-                .width(90.dp)
-                .background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))),
+                .width(160.dp)
+                .background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent))),
         )
         // v0.3.5: Material Warna Solid — latar solid Salt
         // #15121B menutup wallpaper/glow sepenuhnya.
