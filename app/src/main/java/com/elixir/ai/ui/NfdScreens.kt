@@ -2435,21 +2435,16 @@ private fun GrupPage(
     ) {
         // v0.3.1 (Bos): tab Chat isinya Chat pribadi + Semua chat;
         // tab Grup daftar grup saja tanpa pil filter.
-        if (pageTitle == "Chat") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GroupFilterPill(label = "Chat pribadi", count = pribadiCount, on = filter == "pribadi", onClick = { filter = "pribadi" })
-                GroupFilterPill(label = "Semua chat", count = groups.size, on = filter == "semua", onClick = { filter = "semua" })
-            }
-        }
         run {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = "Tampilan",
-                    fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
-                )
+                if (pageTitle == "Chat") {
+                    GroupFilterPill(label = "Chat pribadi", count = pribadiCount, on = filter == "pribadi", onClick = { filter = "pribadi" })
+                    GroupFilterPill(label = "Semua chat", count = groups.size, on = filter == "semua", onClick = { filter = "semua" })
+                }
                 Spacer(modifier = Modifier.weight(1f))
                 Row(
                     modifier = Modifier
