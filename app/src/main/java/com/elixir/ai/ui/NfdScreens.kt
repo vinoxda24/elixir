@@ -1627,10 +1627,6 @@ private fun AgenPage(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "Tampilan",
-                fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
-            )
             Spacer(modifier = Modifier.weight(1f))
             Row(
                 modifier = Modifier
@@ -2086,10 +2082,6 @@ private fun AkunPage(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "Tampilan",
-                fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
-            )
             Spacer(modifier = Modifier.weight(1f))
             Row(
                 modifier = Modifier
