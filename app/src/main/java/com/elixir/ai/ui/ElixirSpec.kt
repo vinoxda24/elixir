@@ -42,7 +42,7 @@ object ElixirSpec {
     // drawer panel melayang ala Salt, sedikit lebih lebar.
     val DrawerWidthFraction = 0.48f
     val DrawerMaxWidth = 184.dp
-    val DrawerRadius = 28.dp
+    val DrawerRadius = 16.dp
     // v0.2.4 (Bos: "Besarin"): lingkaran bilah atas 34->42dp,
     // semua sama besar, ikon ikut proporsional.
     val GlassCircle = 42.dp

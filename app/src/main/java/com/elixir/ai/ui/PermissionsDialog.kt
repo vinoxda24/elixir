@@ -38,7 +38,7 @@ fun PermissionsOnboardingDialog(
     AlertDialog(
         onDismissRequest = {},
         containerColor = p.solidSurface,
-        modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(28.dp)),
+        modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp)),
         title = {
             Text(
                 "Izin aplikasi",

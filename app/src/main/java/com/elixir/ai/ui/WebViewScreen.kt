@@ -219,7 +219,7 @@ fun WebViewWorkspaceScreen(
             // Ketuk untuk pindah akun (dropdown).
             Box {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = WebHeaderSurface,
                     border = BorderStroke(1.dp, WebHeaderBorder),
                     modifier = Modifier.clickable { switcherMenuExpanded = true }
@@ -269,7 +269,7 @@ fun WebViewWorkspaceScreen(
                     expanded = switcherMenuExpanded,
                     onDismissRequest = { switcherMenuExpanded = false },
                     containerColor = WebHeaderMenu,
-                    modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
+                    modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                 ) {
                     allAccounts.forEach { account ->
                         val isCurrent = account.id == activeAccount.id
@@ -340,7 +340,7 @@ fun WebViewWorkspaceScreen(
                     expanded = overflowMenuExpanded,
                     onDismissRequest = { overflowMenuExpanded = false },
                     containerColor = WebHeaderMenu,
-                    modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
+                    modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                 ) {
                     // Menu ⋮ header WebView: fungsi quick-bar lama SAJA.
                     // Menu opsi (Edit, Hapus, Tambah) HANYA di long-press
@@ -501,7 +501,7 @@ fun WebViewWorkspaceScreen(
         AlertDialog(
             onDismissRequest = { showTitleDialog = false },
             containerColor = p.solidSurface,
-            modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(28.dp)),
+            modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp)),
             title = { Text("Kasih titel") },
             text = {
                 OutlinedTextField(

@@ -422,10 +422,10 @@ fun NfdTheme(content: @Composable () -> Unit) {
             sage = accent,
             ok = accent,
             bubbleMe = accent.copy(alpha = 0.85f),
-            glow1 = accent.copy(alpha = 0.30f),
-            glow2 = accent.copy(alpha = 0.26f),
-            glow3 = dyn.secondary.copy(alpha = 0.26f),
-            glow4 = accent.copy(alpha = 0.18f),
+            glow1 = accent.copy(alpha = 0.07f),
+            glow2 = accent.copy(alpha = 0.06f),
+            glow3 = dyn.secondary.copy(alpha = 0.06f),
+            glow4 = accent.copy(alpha = 0.04f),
         )
     } else basePalette
     val paletteNoYellow = palette.copy(
@@ -828,7 +828,7 @@ val NfdPalette.solidBackground: Color
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(22.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     onClick: (() -> Unit)? = null,
     // v0.2.1: radius blur khusus (panel bawah layar memakai
     // slider "Blur latar bawah"); null = slider "Besar blur".
@@ -897,7 +897,7 @@ fun GlassCard(
 }
 
 /** Radius kartu kaca standar file desain (26dp untuk panel besar). */
-fun glassShape(radius: Dp = 22.dp): Shape = RoundedCornerShape(radius)
+fun glassShape(radius: Dp = 16.dp): Shape = RoundedCornerShape(radius)
 
 /**
  * v0.1.12: SEMUA permukaan kaca ngikutin Glass Lab — bukan cuma dock.

@@ -451,9 +451,9 @@ fun MessageBubble(
     val quoteLabel = parsedQuote?.label ?: replyToLabel
     val quoteText = parsedQuote?.quotedText ?: replyToText
     val shape = if (me) {
-        RoundedCornerShape(20.dp, 20.dp, 7.dp, 20.dp)
+        RoundedCornerShape(16.dp, 16.dp, 7.dp, 16.dp)
     } else {
-        RoundedCornerShape(20.dp, 20.dp, 20.dp, 7.dp)
+        RoundedCornerShape(16.dp, 16.dp, 16.dp, 7.dp)
     }
     // v0.3.22 (Bos): denyut border tugas — alpha naik-turun
     // ~1,3 detik per siklus. Nilai animasi dibaca di fase draw
@@ -550,13 +550,13 @@ fun MessageBubble(
                 val quoteAccent = if (me) meText else p.btn
                 Row(
                     modifier = Modifier
-                        .widthIn(max = 312.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
                         .background(
                             if (me) meText.copy(alpha = 0.14f)
                             else lab.scaledGlassAlpha(p.glassSoft)
                         )
-                        .border(1.dp, quoteAccent.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                        .border(1.dp, quoteAccent.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
                         .then(if (onQuoteClick != null) Modifier.clickable(onClick = onQuoteClick) else Modifier)
                         .padding(horizontal = 8.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -793,9 +793,9 @@ private fun BubbleAttachments(attachments: List<MessageAttachment>, me: Boolean)
                         modifier = Modifier
                             .width(if (images.size == 1) 168.dp else 108.dp)
                             .height(if (images.size == 1) 126.dp else 96.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(p.glassSoft)
-                            .border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
+                            .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                             .clickable { open(att) },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -824,9 +824,9 @@ private fun BubbleAttachments(attachments: List<MessageAttachment>, me: Boolean)
         files.forEach { att ->
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(p.glassSoft)
-                    .border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                     .clickable { open(att) }
                     .padding(horizontal = 10.dp, vertical = 7.dp),
             ) {

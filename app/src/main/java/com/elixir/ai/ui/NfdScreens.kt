@@ -418,6 +418,18 @@ fun NfdHome(
                             onImportBackup = actions.onImportBackup,
                         )
                     }
+                    // Pudar atas: kartu yang scroll ke bawah
+                    // bilah judul memudar, tidak terpotong garis lurus.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(36.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(NfdColors.bgEnd, Color.Transparent),
+                                ),
+                            ),
+                    )
                 }
             }
             }
@@ -589,8 +601,8 @@ private fun ElixirDrawer(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .nfdGlass(RoundedCornerShape(20.dp), p.glass)
-                    .border(1.dp, p.edge, RoundedCornerShape(20.dp))
+                    .nfdGlass(RoundedCornerShape(16.dp), p.glass)
+                    .border(1.dp, p.edge, RoundedCornerShape(16.dp))
                     .padding(4.dp),
             ) {
                 repeat(size) { indexInCard ->
@@ -625,7 +637,7 @@ private fun ElixirDrawer(
                                         shadowElevation = 12f
                                     }
                                 }
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 // v0.3.23 (Bos): background/pil aktif
                                 // item drawer tingginya dikecilin —
                                 // lebar tetap penuh, inset vertikal
@@ -1489,9 +1501,9 @@ private fun ServerField(
             modifier = Modifier
                 .fillMaxWidth()
                 .sizeIn(minHeight = 44.dp)
-                .clip(RoundedCornerShape(15.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(Color.White.copy(alpha = 0.06f))
-                .border(1.dp, p.edgeSoft, RoundedCornerShape(15.dp))
+                .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                 .padding(start = 14.dp, end = 6.dp, top = 11.dp, bottom = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1663,7 +1675,7 @@ private fun AgenPage(
             }
         }
         // Form tambah agen (file: .addpanel).
-        GlassCard(shape = RoundedCornerShape(26.dp)) {
+        GlassCard(shape = RoundedCornerShape(16.dp)) {
             Column(modifier = Modifier.padding(16.dp)) {
                 SerifTitle("Agen ", "baru")
                 Spacer(modifier = Modifier.height(10.dp))
@@ -1792,7 +1804,7 @@ private fun AgentCard(
     GlassCard(
         modifier = modifier
             .combinedClickable(onClick = {}, onLongClick = { buzzLongPress(buzzCtx); onLongPress() }),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         if (gridCols == 1) {
             // v0.3.11 (Bos): 1x1 ringkas ala kontak telepon.
@@ -1952,7 +1964,7 @@ fun AccountDropdown(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp)),
+            modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp)),
             // v0.1.12: menu popup (window terpisah — Haze tidak bisa
             // blur di sana), opasitasnya ikut "Opasitas kaca".
             containerColor = p.solidSurface,
@@ -2021,7 +2033,7 @@ private fun AkunPage(
         // Toolbar filter. v0.2.1: kolom "Cari akun…" yang langsung
         // terbuka DIBUANG (spek: ikon pencarian top bar dulu, klik
         // baru kolom mengembang) — pencarian lewat ikon itu saja.
-        GlassCard(shape = RoundedCornerShape(26.dp)) {
+        GlassCard(shape = RoundedCornerShape(16.dp)) {
             Column(modifier = Modifier.padding(12.dp)) {
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -2111,7 +2123,7 @@ private fun AkunPage(
                             onClick = { onOpenAccount(account) },
                             onLongClick = { buzzLongPress(buzzCtx); menuAccount = account },
                         ),
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(16.dp),
                     ) {
                         if (gridCols == 1) {
                             // v0.3.11 (Bos): 1x1 ringkas ala kontak;
@@ -2648,7 +2660,7 @@ private fun GroupCard(
             onClick = { onOpenGroupChat(group, lastMessage?.id) },
             onLongClick = { buzzLongPress(buzzCtx); onLongPress() },
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
       if (gridCols >= 2) {
         // v0.3.9 (Bos): grid sempit 2/3 kolom — kartu ringkas

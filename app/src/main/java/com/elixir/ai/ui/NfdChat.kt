@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -147,7 +148,7 @@ fun ObrolanPage(
             .padding(bottom = 150.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        GlassCard(shape = RoundedCornerShape(26.dp)) {
+        GlassCard(shape = RoundedCornerShape(16.dp)) {
             Column {
                 // Daftar agen (horizontal di HP — file: .chat-side mobile).
                 Row(
@@ -163,10 +164,10 @@ fun ObrolanPage(
                         val color = hexColor(agent.colorHex)
                         Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .then(
                                     // v0.1.12: baris agen aktif ikut Glass Lab.
-                                    if (on) Modifier.nfdGlass(RoundedCornerShape(14.dp), p.glassStrong)
+                                    if (on) Modifier.nfdGlass(RoundedCornerShape(16.dp), p.glassStrong)
                                     else Modifier
                                 )
                                 .clickable { activePeer = index }
@@ -399,7 +400,7 @@ fun AktivitasPage(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { (icon, label, action) ->
                     GlassCard(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.weight(1f),
                         onClick = action,
                     ) {
@@ -423,7 +424,7 @@ fun AktivitasPage(
             }
         }
         // Grafik (file: .chart-card).
-        GlassCard(shape = RoundedCornerShape(26.dp)) {
+        GlassCard(shape = RoundedCornerShape(16.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -466,7 +467,7 @@ fun AktivitasPage(
         }
         // Kartu Sesi (telemetri lokal — WebView hangat, cookie, RAM).
         telemetry?.let { t ->
-            GlassCard(shape = RoundedCornerShape(26.dp)) {
+            GlassCard(shape = RoundedCornerShape(16.dp)) {
                 Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
                     Text(
                         text = "Sesi",
@@ -487,7 +488,7 @@ fun AktivitasPage(
             }
         }
         // Umpan (file: .feed-card).
-        GlassCard(shape = RoundedCornerShape(26.dp)) {
+        GlassCard(shape = RoundedCornerShape(16.dp)) {
             Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
                 if (shownFeed.isEmpty()) {
                     Text(
@@ -1245,7 +1246,7 @@ fun NfdGroupChat(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .then(
                         if (hazeState != null) Modifier.hazeChild(state = hazeState) {
                             blurRadius = lab.blurDpEfektif.dp
@@ -1254,7 +1255,7 @@ fun NfdGroupChat(
                             noiseFactor = 0f
                         } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft))
                     )
-                    .border(1.dp, p.gold, RoundedCornerShape(12.dp))
+                    .border(1.dp, p.gold, RoundedCornerShape(16.dp))
                     .clickable { jumpTarget = pinnedMsg.messageId }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1301,7 +1302,7 @@ fun NfdGroupChat(
             ) {
                 polls.forEach { poll ->
                     val totalVotes = poll.options.sumOf { it.votes }
-                    GlassCard(shape = RoundedCornerShape(18.dp)) {
+                    GlassCard(shape = RoundedCornerShape(16.dp)) {
                         Column(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1371,11 +1372,10 @@ fun NfdGroupChat(
                 .graphicsLayer { translationY = -imeBottomPx.toFloat() },
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.weight(1f)) {
         LazyColumn(
             state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(11.dp),
         ) {
@@ -1543,15 +1543,26 @@ fun NfdGroupChat(
                 }
             }
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(36.dp)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(p.bgEnd, Color.Transparent),
+                    ),
+                ),
+        )
+        }
         // v0.3.5: bar mode Pilih teks — petunjuk + Selesai.
         if (textSelectMsgId != null) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(lab.scaledGlassAlpha(p.glassSoft))
-                    .border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1576,7 +1587,7 @@ fun NfdGroupChat(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .then(
                         if (hazeState != null) Modifier.hazeChild(state = hazeState) {
                             blurRadius = lab.blurDpEfektif.dp
@@ -1585,7 +1596,7 @@ fun NfdGroupChat(
                             noiseFactor = 0f
                         } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft))
                     )
-                    .border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1813,7 +1824,7 @@ fun NfdGroupChat(
                 contentAlignment = Alignment.Center,
             ) {
                 GlassCard(
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         // v0.3.26 (Bos): panel tugas dikecilin,
                         // maks 85% lebar layar, tetap tengah.
@@ -1879,7 +1890,7 @@ fun NfdGroupChat(
                                     expanded = taskMenuFor?.id == message.id,
                                     onDismissRequest = { taskMenuFor = null },
                                     containerColor = p.solidSurface,
-                                    modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp)),
+                                    modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp)),
                                 ) {
                                     // v0.3.6 (Bos): opsi tugas ditekan
                                     // sama Muse Multi — Ingatkan,
@@ -1963,7 +1974,7 @@ fun NfdGroupChat(
                 contentAlignment = Alignment.Center,
             ) {
                 GlassCard(
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth(0.82f)
                         .clickable { },
@@ -2131,10 +2142,10 @@ fun NfdGroupChat(
                     }
                     // Menu ringkas berikon.
                     GlassCard(
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.width(212.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.width(320.dp),
                     ) {
-                        Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                        androidx.compose.foundation.layout.FlowRow(modifier = Modifier.padding(vertical = 6.dp), maxItemsInEachRow = 2) {
                             @Composable
                             fun item(
                                 icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -2144,7 +2155,7 @@ fun NfdGroupChat(
                             ) {
                                 Row(
                                     modifier = Modifier
-                                        .fillMaxWidth()
+                                        .width(160.dp)
                                         .clickable { action() }
                                         .padding(horizontal = 16.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -2251,7 +2262,7 @@ fun NfdGroupChat(
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 GlassCard(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth(0.92f)
                         // v0.3.1 (Bos: panel salah arah ke bawah +
@@ -2261,9 +2272,10 @@ fun NfdGroupChat(
                         // keyboard. Latar pekat solid Salt di bawah
                         // kaca supaya teks chat di belakang tidak
                         // tembus tumpang tindih (v0.3.7: bukan teal).
-                        .padding(bottom = 96.dp + with(density) { imeBottomPx.toDp() })
-                        .background(p.solidSurface, RoundedCornerShape(22.dp))
-                        .border(1.dp, p.edgeSoft, RoundedCornerShape(22.dp))
+                        .imePadding()
+                        .padding(bottom = 96.dp)
+                        .background(p.solidSurface, RoundedCornerShape(16.dp))
+                        .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                         .clickable(enabled = true, onClick = {}),
                 ) {
                     // v0.3.1 (Bos: "Di simulasi ngga gini perasaan"):
@@ -2287,9 +2299,9 @@ fun NfdGroupChat(
                                     Column(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .background(p.glassSoft, RoundedCornerShape(18.dp))
-                                            .border(1.dp, p.edgeSoft, RoundedCornerShape(18.dp))
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(p.glassSoft, RoundedCornerShape(16.dp))
+                                            .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                                             .clickable {
                                                 attachMenuOpen = false
                                                 if (action == GroupAttachAction.POLL) {
@@ -2339,7 +2351,7 @@ fun NfdGroupChat(
                 contentAlignment = Alignment.Center,
             ) {
                 GlassCard(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth(0.88f)
                         .clickable(enabled = true, onClick = {}),
@@ -2479,7 +2491,7 @@ fun GlassDialog(
         contentAlignment = Alignment.Center,
     ) {
         GlassCard(
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(16.dp),
             showBorder = true,
             modifier = Modifier
                 .fillMaxWidth(0.85f)
@@ -2590,7 +2602,7 @@ fun GroupMenuDialog(
         contentAlignment = Alignment.Center,
     ) {
         GlassCard(
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(16.dp),
             showBorder = true,
             modifier = Modifier
                 .fillMaxWidth(0.85f)
@@ -2850,7 +2862,7 @@ private fun StatCard(num: String, numSmall: String, label: String, modifier: Mod
     val p = NfdColors
     GlassCard(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
@@ -2915,7 +2927,7 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                 .clickable(onClick = onDismiss),
         )
         GlassCard(
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(16.dp),
             // Panel di bawah layar: blur-nya slider "Blur latar
             // bawah" (dock sudah dibuang di UI drawer, slider itu
             // kini mengatur panel bawah + composer — nyata berubah).
