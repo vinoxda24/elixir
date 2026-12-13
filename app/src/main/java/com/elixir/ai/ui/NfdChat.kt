@@ -89,6 +89,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -737,6 +738,7 @@ fun NfdGroupChat(
     }
     // v0.1.8: menu lampiran "+" + dialog buat polling.
     var attachMenuOpen by remember { mutableStateOf(false) }
+    val keyboardController = LocalSoftwareKeyboardController.current
     var pollDialogOpen by remember { mutableStateOf(false) }
     var pollQuestion by remember { mutableStateOf("") }
     val pollOptions = remember { mutableStateListOf("", "") }
@@ -1763,7 +1765,7 @@ fun NfdGroupChat(
                         } else Modifier.background(lab.scaledGlassAlpha(p.glass), CircleShape)
                     )
                     .border(1.dp, p.edge, CircleShape)
-                    .clickable { attachMenuOpen = true },
+                    .clickable { keyboardController?.hide(); attachMenuOpen = true },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
