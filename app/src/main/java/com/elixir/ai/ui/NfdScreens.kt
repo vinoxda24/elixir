@@ -642,9 +642,8 @@ private fun ElixirDrawer(
                                         drawRoundRect(
                                             brush = androidx.compose.ui.graphics.Brush.linearGradient(
                                                 listOf(
-                                                    Color.White.copy(alpha = 0.22f),
+                                                    Color.White.copy(alpha = 0.10f),
                                                     pillColor,
-                                                    Color.White.copy(alpha = 0.05f),
                                                 )
                                             ),
                                             topLeft = Offset(0f, insetY),
