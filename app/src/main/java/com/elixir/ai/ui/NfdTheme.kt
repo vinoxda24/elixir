@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -204,14 +205,14 @@ val LocalDrawerShiftDp = compositionLocalOf { 0f }
 
 /** Lab Kaca (seperti Velix): pengaturan efek kaca + background. */
 data class GlassLab(
-    val blurDp: Float = 25f, // 0..40 — besar blur kaca (Haze kartu/top bar; dock pakai bottomBlurDp)
-    val glassAlpha: Float = 0.72f, // 0.30..0.90 — opasitas permukaan kaca
+    val blurDp: Float = 30f, // 0..40 — besar blur kaca (Haze kartu/top bar; dock pakai bottomBlurDp)
+    val glassAlpha: Float = 0.55f, // 0.30..0.90 — opasitas permukaan kaca
     // v0.1.7: lapis cahaya latar DIHAPUS (perintah Bos), tapi field
     // ini dipakai ulang: "Blur latar" kini mengatur blur wallpaper
     // di belakang jendela (blurBehindRadius 0..300 px, lihat
     // NfdTheme) — digeser langsung kelihatan di seluruh app.
     val glowAlpha: Float = 0.75f, // 0..1 (0..100%) — blur latar/wallpaper
-    val scrimAlpha: Float = 0.42f, // 0..1 — ketebalan scrim gelap
+    val scrimAlpha: Float = 0.28f, // 0..1 — ketebalan scrim gelap
     // v0.1.6: rentang diperlebar 0..1 (dulu 0.30..0.85 — 100% tidak
     // pernah tercapai) + default dinaikkan 0.42 -> 0.60 supaya
     // background lebih gelap dan teks lebih terbaca di semua halaman.
@@ -848,8 +849,36 @@ fun GlassCard(
     }
     Box(
         modifier = modifier
+            .shadow(
+                elevation = 18.dp,
+                shape = shape,
+                ambientColor = p.gold.copy(alpha = 0.18f),
+                spotColor = p.gold.copy(alpha = 0.22f),
+            )
             .then(glassModifier)
-            .then(if (showBorder) Modifier.border(1.dp, p.edge, shape) else Modifier)
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.14f),
+                        Color.Transparent,
+                        p.gold.copy(alpha = 0.07f),
+                    )
+                ),
+                shape,
+            )
+            .then(
+                if (showBorder) Modifier.border(
+                    1.dp,
+                    Brush.linearGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.45f),
+                            p.gold.copy(alpha = 0.45f),
+                            Color.White.copy(alpha = 0.12f),
+                        )
+                    ),
+                    shape,
+                ) else Modifier
+            )
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         content()
@@ -893,7 +922,12 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
     val lab = LocalGlassLab.current
     val hazeState = LocalHazeState.current
     val materialBlur = lab.materialBlur()
-    return then(
+    return shadow(
+        elevation = 14.dp,
+        shape = shape,
+        ambientColor = p.gold.copy(alpha = 0.16f),
+        spotColor = p.gold.copy(alpha = 0.20f),
+    ).then(
         if (materialBlur == null) {
             // Warna Solid: permukaan ber-lantai alpha (bubble sendiri)
             // tetap warna aksennya sendiri, bukan glassStrong —
@@ -915,5 +949,24 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
         } else {
             Modifier.background(lab.scaledGlassAlpha(tint, minTintAlpha), shape)
         }
+    ).background(
+        Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = 0.12f),
+                Color.Transparent,
+                p.gold.copy(alpha = 0.06f),
+            )
+        ),
+        shape,
+    ).border(
+        1.dp,
+        Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = 0.40f),
+                p.gold.copy(alpha = 0.40f),
+                Color.White.copy(alpha = 0.10f),
+            )
+        ),
+        shape,
     )
 }

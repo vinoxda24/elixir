@@ -53,7 +53,7 @@ object ElixirSpec {
     val MenuText = 13.44.sp
     val ToolsMenuText = 10.4.sp
     val MenuRowMinHeight = 48.dp
-    val CardRadius = 24.dp
+    val CardRadius = 16.dp
     val BubbleRadius = 20.dp
     val BubbleTail = 7.dp
     val BubbleText = 14.4.sp
