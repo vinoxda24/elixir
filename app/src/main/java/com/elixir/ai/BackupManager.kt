@@ -43,6 +43,15 @@ object BackupManager {
             prefsJson.put(name, entries)
         }
         root.put("prefs", prefsJson)
+        // v0.3.49 (Bos): sesi login WebView ikut backup (cookie).
+        runCatching {
+            val cm = android.webkit.CookieManager.getInstance()
+            val cookies = JSONObject()
+            listOf("https://muse.ai", "https://www.muse.ai").forEach { url ->
+                cm.getCookie(url)?.takeIf { it.isNotBlank() }?.let { cookies.put(url, it) }
+            }
+            if (cookies.length() > 0) root.put("webCookies", cookies)
+        }
         // v0.3.6 (Bos): gambar wallpaper ikut backup (base64).
         val wallpaper = java.io.File(context.filesDir, "elixir_wallpaper.jpg")
         if (wallpaper.exists()) {
@@ -91,6 +100,21 @@ object BackupManager {
         }
         // v0.3.6 (Bos): wallpaper dari backup dipulihkan +
         // langsung dimuat ulang tanpa restart app.
+        // v0.3.49 (Bos): cookie sesi dipulihkan.
+        runCatching {
+            val cookies = root.optJSONObject("webCookies")
+            if (cookies != null) {
+                val cm = android.webkit.CookieManager.getInstance()
+                cm.setAcceptCookie(true)
+                cookies.keys().forEach { url ->
+                    cookies.optString(url).split(";").forEach { part ->
+                        val c = part.trim()
+                        if (c.isNotEmpty()) cm.setCookie(url, c)
+                    }
+                }
+                cm.flush()
+            }
+        }
         val wallpaperB64 = root.optString("wallpaperJpegBase64", "")
         if (wallpaperB64.isNotBlank()) {
             runCatching {
