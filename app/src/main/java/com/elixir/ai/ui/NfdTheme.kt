@@ -878,7 +878,7 @@ fun GlassCard(
                     1.dp,
                     Brush.linearGradient(
                         listOf(
-                            p.btn.copy(alpha = 0.55f),
+                            p.btn.copy(alpha = 0.25f),
                             p.gold.copy(alpha = 0.5625f * lab.yellowAlpha),
                             Color.White.copy(alpha = 0.03f),
                         )
@@ -969,9 +969,9 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
         1.dp,
         Brush.linearGradient(
             listOf(
-                p.btn.copy(alpha = 0.55f),
+                p.btn.copy(alpha = 0.25f),
                 p.gold.copy(alpha = 0.50f * lab.yellowAlpha),
-                p.btn.copy(alpha = 0.55f),
+                p.btn.copy(alpha = 0.25f),
             )
         ),
         shape,
