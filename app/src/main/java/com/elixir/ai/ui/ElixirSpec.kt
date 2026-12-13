@@ -137,7 +137,7 @@ fun PillSwitch(
             .size(width = 46.dp, height = 27.dp)
             .alpha(if (enabled) 1f else 0.38f)
             .clip(RoundedCornerShape(999.dp))
-            .background(if (checked) Color.White.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.16f))
+            .background(Color.White.copy(alpha = if (checked) 0.14f else 0.16f))
             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             .clickable(enabled = enabled) { onCheckedChange(!checked) },
     ) {
