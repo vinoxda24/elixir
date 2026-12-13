@@ -2113,7 +2113,7 @@ private fun AkunPage(
                                         .background(when (status) {
                                             "aktif" -> p.ok; "batas" -> p.warn
                                             else -> p.inkSoft.copy(alpha = 0.5f) })
-                                        .border(2.5.dp, Color(0xFF101A21), CircleShape))
+                                        .border(2.5.dp, Color(0xFF141414), CircleShape))
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(text = account.label, fontFamily = NeueEinstellung,
@@ -2156,7 +2156,7 @@ private fun AkunPage(
                                                     else -> p.inkSoft.copy(alpha = 0.5f)
                                                 }
                                             )
-                                            .border(2.5.dp, Color(0xFF101A21), CircleShape),
+                                            .border(2.5.dp, Color(0xFF141414), CircleShape),
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))

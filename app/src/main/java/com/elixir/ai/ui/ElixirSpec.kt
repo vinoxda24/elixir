@@ -64,7 +64,7 @@ object ElixirSpec {
     val AccentText = Color(0xFFA7F3E8)
     val Amber = Color(0xFFE8B26A)
     val AmberLight = Color(0xFFF3CF9A)
-    val Screen = Color(0xFF0B1218)
+    val Screen = Color.Transparent
     val TopIconTint = Color(0xFFDFF7F2)
 }
 
