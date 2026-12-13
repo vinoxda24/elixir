@@ -1137,7 +1137,14 @@ class MainActivity : ComponentActivity() {
                 if (ok) "Restore selesai — memuat ulang data…" else "Restore gagal",
                 Toast.LENGTH_LONG
             ).show()
-            if (ok) reloadAllAfterRestore()
+            if (ok) {
+                // Sesi WebView dipulihkan dari file: restart proses
+                // supaya WebView membaca file sesi baru, bukan sesi lama.
+                val intent = packageManager.getLaunchIntentForPackage(packageName)
+                intent?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                startActivity(intent)
+                Runtime.getRuntime().exit(0)
+            }
         }
     }
 

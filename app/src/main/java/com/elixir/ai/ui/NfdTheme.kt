@@ -501,7 +501,8 @@ object WallpaperBitmap {
                 // Coba file wallpaper sistem dulu, lalu peekDrawable,
                 // terakhir getDrawable.
                 val fromFile = runCatching {
-                    wm.getWallpaperFile(WallpaperManager.FLAG_SYSTEM) ?: wm.getWallpaperFile(WallpaperManager.FLAG_LOCK)?.use { pfd ->
+                    (wm.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)
+                        ?: wm.getWallpaperFile(WallpaperManager.FLAG_LOCK))?.use { pfd ->
                         android.graphics.BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)
                     }
                 }.getOrNull()
