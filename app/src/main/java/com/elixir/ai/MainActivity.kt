@@ -1419,7 +1419,7 @@ class MainActivity : ComponentActivity() {
             if (settings.memberName.isBlank()) {
                 appendGroupMessage(
                     group, "Sistem",
-                    "SKY Cloudflare belum lengkap. Isi nama anggota di Pengaturan > Server Muse Talk > Supabase, dan URL Worker + token di tab Cloudflare."
+                    "SKY belum lengkap. Isi nama anggota di Pengaturan > Server Muse Talk > Supabase, dan URL Worker + token di tab SKY."
                 )
                 return
             }

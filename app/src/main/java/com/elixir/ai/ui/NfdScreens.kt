@@ -1193,7 +1193,7 @@ private fun PengaturanPage(
                     fontSize = 15.2.sp, color = p.ink,
                 )
                 Text(
-                    text = "$serverStatus · $serverType",
+                    text = "$serverStatus · ${if (serverType == "Cloudflare") "SKY" else serverType}",
                     fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -1214,7 +1214,7 @@ private fun PengaturanPage(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = type,
+                                text = if (type == "Cloudflare") "SKY" else type,
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                                 fontSize = 11.52.sp,
                                 color = if (on) p.ink else p.ink,
@@ -1317,9 +1317,9 @@ private fun PengaturanPage(
                                             else mapOf("Authorization" to "Bearer " + cToken.trim()),
                                         )
                                         require(code != 401 && code != 403) {
-                                            "Cloudflare menolak token ($code)"
+                                            "SKY menolak token ($code)"
                                         }
-                                        "Terhubung · Cloudflare"
+                                        "Terhubung · SKY"
                                     }
                                     "Solare" -> {
                                         require(soUrl.isNotBlank()) { "Isi URL Server Solare" }
