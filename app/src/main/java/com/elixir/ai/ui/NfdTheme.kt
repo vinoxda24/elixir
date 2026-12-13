@@ -489,7 +489,7 @@ object WallpaperBitmap {
     private var loaded = false
 
     suspend fun load(context: Context) {
-        if (loaded) return
+        if (loaded && bitmap != null) return
         loaded = true
         bitmap = withContext(Dispatchers.IO) {
             runCatching {
