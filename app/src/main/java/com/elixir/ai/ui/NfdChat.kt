@@ -102,6 +102,16 @@ import dev.chrisbanes.haze.hazeChild
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+// v0.4.11 (Bos: anggota duplikat FerDo/Fer do, Eosxda/eosxda,
+// Blackxda/blackxda, vinoxda_9/vinoxda9): kunci kanonis nama =
+// huruf+angka saja, lowercase. Spasi/underscore/kapital beda tetap
+// orang yang sama; label akun (pertama) jadi nama tampil + @mention.
+internal fun canonicalMemberKey(label: String): String =
+    label.lowercase().filter { it.isLetterOrDigit() }
+
+internal fun dedupMemberLabels(labels: List<String>): List<String> =
+    labels.filter { it.isNotBlank() }.distinctBy { canonicalMemberKey(it) }
+
 // ======================================================================
 // HALAMAN OBROLAN — file desain Baru 6 (.chat-shell).
 // Pesan dikirim lewat chat pribadi agen (relay satu anggota, nyata).
@@ -749,12 +759,14 @@ fun NfdGroupChat(
         val fromAccounts = accounts.filter { it.id in group.memberIds }.map { it.label }
         val fromMessages = messages.map { it.senderLabel }
             .filter { it != "system" && it != "Kamu" }
-            .distinct()
-        (fromAccounts + fromMessages.filter { it !in fromAccounts }).distinct()
+        // Dedup otomatis case-insensitive + abaikan spasi/underscore:
+        // label akun menang jadi nama kanonis untuk chip/detail/@mention.
+        dedupMemberLabels(fromAccounts + fromMessages)
     }
-    // Waktu aktif terakhir per label pengirim (epochMs pesan terakhir).
+    // Waktu aktif terakhir per anggota (kunci kanonis, jadi varian
+    // nama pengirim tetap nyambung ke chip label akun).
     val lastActiveByLabel = remember(messages) {
-        messages.groupBy { it.senderLabel }
+        messages.groupBy { canonicalMemberKey(it.senderLabel) }
             .mapValues { (_, msgs) -> msgs.maxOf { it.epochMs } }
     }
     // v0.3.5 (Bos mau mengubah gelar anggota): gelar per label
@@ -770,7 +782,8 @@ fun NfdGroupChat(
     // Peran agen per label akun (misal "senior"/Koordinator),
     // ditimpa gelar yang Bos tetapkan sendiri.
     val roleByLabel = remember(agents, titles) {
-        agents.associate { it.accountLabel to it.role } + titles
+        agents.associate { canonicalMemberKey(it.accountLabel) to it.role } +
+            titles.mapKeys { canonicalMemberKey(it.key) }
     }
     // Label Bos sendiri: pesannya tersimpan sebagai "Kamu" — tampil
     // sebagai label akun agen NFD (bila ada), kalau tidak "Bos".
@@ -1068,12 +1081,12 @@ fun NfdGroupChat(
         // nama + waktu aktif terakhir (+ peran emas bila ada, misal
         // "senior"). Ketuk chip = sisipkan @nama ke composer.
         val chipMembers = remember(memberLabels, lastActiveByLabel, roleByLabel, bosLabel) {
-            (memberLabels + "Kamu").distinct()
+            dedupMemberLabels(memberLabels + "Kamu")
                 .map { raw ->
                     val label = displayMemberLabel(raw)
-                    Triple(label, lastActiveText(lastActiveByLabel[raw]), roleByLabel[label] ?: "")
+                    Triple(label, lastActiveText(lastActiveByLabel[canonicalMemberKey(raw)]), roleByLabel[canonicalMemberKey(label)] ?: "")
                 }
-                .distinctBy { it.first }
+                .distinctBy { canonicalMemberKey(it.first) }
         }
         if (chipMembers.isNotEmpty()) {
             Row(
@@ -1670,7 +1683,7 @@ fun NfdGroupChat(
             // mention; yang ada @all + nama anggota saja.
             val mentionOptions = (listOf("all") + memberLabels).filter {
                 !it.equals("Anggota", ignoreCase = true) &&
-                    (mentionQuery.isBlank() || it.contains(mentionQuery, ignoreCase = true))
+                    (mentionQuery.isBlank() || canonicalMemberKey(it).contains(canonicalMemberKey(mentionQuery)))
             }
             Row(
                 modifier = Modifier
@@ -2008,7 +2021,7 @@ fun NfdGroupChat(
                         // v0.3.5: ubah gelar anggota — kolom +
                         // Simpan, tampil di chip anggota.
                         var titleDraft by remember(label) {
-                            mutableStateOf(roleByLabel[label] ?: "")
+                            mutableStateOf(roleByLabel[canonicalMemberKey(label)] ?: "")
                         }
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
