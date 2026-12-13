@@ -1114,22 +1114,6 @@ private fun PengaturanPage(
                             },
                         )
                     }
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "Jenis latar belakang bilah judul",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.4.sp, color = p.ink,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                listOf("Tidak ada", "Mask", "Progresif").forEachIndexed { index, label ->
-                    SettingRadioRow(
-                        label = label,
-                        selected = lab.titleBarBg == index,
-                        onClick = {
-                            GlassLabState.update(context, lab.copy(titleBarBg = index))
-                        },
-                    )
-                }
             }
         }
         // --- Glass Lab ---
