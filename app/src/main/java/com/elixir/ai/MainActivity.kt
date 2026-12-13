@@ -128,6 +128,10 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { permissionRefreshTick++ }
 
+    private val mediaPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { permissionRefreshTick++ }
+
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -516,6 +520,11 @@ class MainActivity : ComponentActivity() {
         runCatching { BridgePollingService.startIfNeeded(this) }
         runCatching { MuseNotificationHelper.ensureChannels(this) }
         requestNotificationPermissionIfNeeded()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED
+        ) {
+            mediaPermissionLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES)
+        }
         runCatching { handleNotificationIntent(intent) }
         ContextCompat.registerReceiver(
             this,
