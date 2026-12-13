@@ -1629,7 +1629,7 @@ private fun AgenPage(
                             .size(width = 36.dp, height = 32.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .then(
-                                if (on) Modifier.background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                                if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                 else Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                             )
                             .clickable { gridCols = cols },
@@ -1637,7 +1637,7 @@ private fun AgenPage(
                     ) {
                         GridGlyph(
                             cols = cols,
-                            tint = if (on) p.btnInk else p.inkSoft,
+                            tint = if (on) p.ink else p.inkSoft,
                         )
                     }
                 }
@@ -2088,7 +2088,7 @@ private fun AkunPage(
                             .size(width = 36.dp, height = 32.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .then(
-                                if (on) Modifier.background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                                if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                 else Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                             )
                             .clickable { gridCols = cols },
@@ -2096,7 +2096,7 @@ private fun AkunPage(
                     ) {
                         GridGlyph(
                             cols = cols,
-                            tint = if (on) p.btnInk else p.inkSoft,
+                            tint = if (on) p.ink else p.inkSoft,
                         )
                     }
                 }
@@ -2461,7 +2461,7 @@ private fun GrupPage(
                                 .size(width = 36.dp, height = 32.dp)
                                 .clip(RoundedCornerShape(999.dp))
                                 .then(
-                                    if (on) Modifier.background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                                    if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                     else Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                                 )
                                 .clickable { gridCols = cols; tampilanPrefs.edit().putInt(gridKey, cols).apply() },
@@ -2469,7 +2469,7 @@ private fun GrupPage(
                         ) {
                             GridGlyph(
                                 cols = cols,
-                                tint = if (on) p.btnInk else p.inkSoft,
+                                tint = if (on) p.ink else p.inkSoft,
                             )
                         }
                     }
