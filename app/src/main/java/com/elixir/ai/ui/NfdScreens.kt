@@ -71,7 +71,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmapFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -489,17 +491,40 @@ private fun ElixirDrawer(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Image(
-                painter = painterResource(R.drawable.elixir_drawer_logo),
-                contentDescription = "Logo Elixir",
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .border(1.dp, p.edgeSoft, CircleShape),
-                contentScale = ContentScale.Crop,
-                // Bos: logo drawer gambar lingkaran teal wajah
-                // putih apa adanya, tanpa tint Dynamic.
-            )
+            val logoFile = java.io.File(buzzCtx.filesDir, "elixir_logo.jpg")
+            var logoTick by remember { mutableStateOf(0) }
+            val pickLogo = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.GetContent(),
+            ) { uri ->
+                if (uri != null) {
+                    runCatching {
+                        buzzCtx.contentResolver.openInputStream(uri)?.use { input ->
+                            logoFile.outputStream().use { input.copyTo(it) }
+                        }
+                    }
+                    logoTick++
+                }
+            }
+            val logoBitmap = remember(logoTick) {
+                if (logoFile.exists()) android.graphics.BitmapFactory.decodeFile(logoFile.absolutePath) else null
+            }
+            if (logoBitmap != null) {
+                Image(
+                    bitmap = logoBitmap.asImageBitmap(),
+                    contentDescription = "Logo Elixir",
+                    modifier = Modifier.size(38.dp).clip(CircleShape).border(1.dp, p.edgeSoft, CircleShape)
+                        .clickable { pickLogo.launch("image/*") },
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Image(
+                    painter = painterResource(R.drawable.elixir_drawer_logo),
+                    contentDescription = "Logo Elixir",
+                    modifier = Modifier.size(38.dp).clip(CircleShape).border(1.dp, p.edgeSoft, CircleShape)
+                        .clickable { pickLogo.launch("image/*") },
+                    contentScale = ContentScale.Crop,
+                )
+            }
             Column {
                 Text(
                     text = "ELIXIR",
