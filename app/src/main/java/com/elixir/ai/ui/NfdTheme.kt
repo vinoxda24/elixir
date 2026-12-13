@@ -866,7 +866,7 @@ fun GlassCard(
             .background(
                 Brush.linearGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.14f),
+                        Color.White.copy(alpha = 0.03f),
                         Color.Transparent,
                         p.gold.copy(alpha = 0.031f * lab.yellowAlpha),
                     )
@@ -878,9 +878,9 @@ fun GlassCard(
                     1.dp,
                     Brush.linearGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.45f),
+                            Color.White.copy(alpha = 0.15f),
                             p.gold.copy(alpha = 0.5625f * lab.yellowAlpha),
-                            Color.White.copy(alpha = 0.12f),
+                            Color.White.copy(alpha = 0.03f),
                         )
                     ),
                     shape,
@@ -959,7 +959,7 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
     ).background(
         Brush.linearGradient(
             listOf(
-                Color.White.copy(alpha = 0.12f),
+                Color.White.copy(alpha = 0.03f),
                 Color.Transparent,
                 p.gold.copy(alpha = 0.025f * lab.yellowAlpha),
             )
@@ -969,9 +969,9 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
         1.dp,
         Brush.linearGradient(
             listOf(
-                Color.White.copy(alpha = 0.40f),
+                Color.White.copy(alpha = 0.15f),
                 p.gold.copy(alpha = 0.50f * lab.yellowAlpha),
-                Color.White.copy(alpha = 0.10f),
+                Color.White.copy(alpha = 0.15f),
             )
         ),
         shape,
