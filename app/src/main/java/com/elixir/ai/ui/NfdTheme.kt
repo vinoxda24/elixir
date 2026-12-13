@@ -184,9 +184,9 @@ object NfdThemes {
             ok = Color(0xFF34D399),
             warn = Color(0xFFF3CF9A),
             bad = Color(0xFFFDA4AF),
-            bgStart = Color(0xFF16222C),
-            bgMid = Color(0xFF0B1218),
-            bgEnd = Color(0xFF0A1117),
+            bgStart = Color(0xFF111111),
+            bgMid = Color(0xFF0A0A0A),
+            bgEnd = Color(0xFF050505),
             glow1 = Color(0xFFE8B26A).copy(alpha = 0.34f),
             glow2 = Color(0xFF2DD4BF).copy(alpha = 0.26f),
             glow3 = Color(0xFF386EA0).copy(alpha = 0.30f),
@@ -424,10 +424,10 @@ fun NfdTheme(content: @Composable () -> Unit) {
             sage = accent,
             ok = accent,
             bubbleMe = accent.copy(alpha = 0.85f),
-            glow1 = accent.copy(alpha = 0f),
-            glow2 = accent.copy(alpha = 0f),
-            glow3 = dyn.secondary.copy(alpha = 0f),
-            glow4 = accent.copy(alpha = 0f),
+            glow1 = accent.copy(alpha = 0.015f),
+            glow2 = accent.copy(alpha = 0.012f),
+            glow3 = dyn.secondary.copy(alpha = 0.012f),
+            glow4 = accent.copy(alpha = 0.01f),
         )
     } else basePalette
     val paletteNoYellow = palette.copy(
@@ -828,7 +828,7 @@ val NfdPalette.solidSurface: Color
     get() = if (ink.red > 0.5f) Color(0xFF221E2D) else glassStrong
 
 val NfdPalette.solidBackground: Color
-    get() = if (ink.red > 0.5f) Color(0xFF15121B) else bgEnd
+    get() = if (ink.red > 0.5f) Color(0xFF0A0A0A) else bgEnd
 
 /**
  * Kartu kaca: blur latar belakang asli (Haze) + tint kaca + border
