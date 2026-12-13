@@ -417,11 +417,11 @@ fun NfdTheme(content: @Composable () -> Unit) {
             inkSoft = dyn.onSurfaceVariant,
             edge = dyn.outlineVariant.copy(alpha = 0.35f),
             edgeSoft = dyn.outlineVariant.copy(alpha = 0.22f),
-            btn = accent,
+            btn = Color.White,
             btnInk = accentInk,
-            gold = accent,
-            gold2 = accent,
-            sage = accent,
+            gold = Color.White,
+            gold2 = Color.White,
+            sage = Color.White,
             ok = accent,
             bubbleMe = Color.White.copy(alpha = 0.14f),
             glow1 = accent.copy(alpha = 0f),
@@ -812,10 +812,10 @@ private fun purpleFallback(color: Color): Color {
  *  #221E2D (disampel dari screenshot Salt Bos), bukan teal
  *  gelap. Tema terang tetap solid terang. */
 val NfdPalette.solidSurface: Color
-    get() = btn.copy(alpha = 0.18f)
+    get() = Color.White.copy(alpha = 0.14f)
 
 val NfdPalette.solidBackground: Color
-    get() = Color(0xFF14101F)
+    get() = if (ink.red > 0.5f) Color(0xFF0A0A0A) else bgEnd
 
 /**
  * Kartu kaca: blur latar belakang asli (Haze) + tint kaca + border
@@ -878,7 +878,7 @@ fun GlassCard(
                     1.dp,
                     Brush.linearGradient(
                         listOf(
-                            p.btn.copy(alpha = 0.25f),
+                            Color.White.copy(alpha = 0.15f),
                             p.gold.copy(alpha = 0.5625f * lab.yellowAlpha),
                             Color.White.copy(alpha = 0.03f),
                         )
@@ -969,9 +969,9 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
         1.dp,
         Brush.linearGradient(
             listOf(
-                p.btn.copy(alpha = 0.25f),
+                Color.White.copy(alpha = 0.15f),
                 p.gold.copy(alpha = 0.50f * lab.yellowAlpha),
-                p.btn.copy(alpha = 0.25f),
+                Color.White.copy(alpha = 0.15f),
             )
         ),
         shape,
