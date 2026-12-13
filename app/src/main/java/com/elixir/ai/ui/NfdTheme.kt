@@ -815,7 +815,7 @@ val NfdPalette.solidSurface: Color
     get() = Color.White.copy(alpha = 0.14f)
 
 val NfdPalette.solidBackground: Color
-    get() = btn.copy(alpha = 0.35f)
+    get() = Color(0xFF14101F)
 
 /**
  * Kartu kaca: blur latar belakang asli (Haze) + tint kaca + border
@@ -878,7 +878,7 @@ fun GlassCard(
                     1.dp,
                     Brush.linearGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.15f),
+                            btn.copy(alpha = 0.55f),
                             p.gold.copy(alpha = 0.5625f * lab.yellowAlpha),
                             Color.White.copy(alpha = 0.03f),
                         )
@@ -969,9 +969,9 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
         1.dp,
         Brush.linearGradient(
             listOf(
-                Color.White.copy(alpha = 0.15f),
+                btn.copy(alpha = 0.55f),
                 p.gold.copy(alpha = 0.50f * lab.yellowAlpha),
-                Color.White.copy(alpha = 0.15f),
+                btn.copy(alpha = 0.55f),
             )
         ),
         shape,
