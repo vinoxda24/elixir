@@ -163,7 +163,7 @@ object NfdThemes {
             ink = Color(0xFFEEF4F6),
             inkSoft = Color(0xFF9DB0BA),
             glass = Color(0xFFFFFFFF).copy(alpha = 0.13f),
-            glassStrong = Color(0xFF101A21).copy(alpha = 0.92f),
+            glassStrong = Color(0xFF141414).copy(alpha = 0.92f),
             glassSoft = Color(0xFFFFFFFF).copy(alpha = 0.10f),
             edge = Color(0xFFFFFFFF).copy(alpha = 0.20f),
             edgeSoft = Color(0xFFFFFFFF).copy(alpha = 0.09f),
@@ -181,9 +181,9 @@ object NfdThemes {
             ok = Color(0xFF34D399),
             warn = Color(0xFFF3CF9A),
             bad = Color(0xFFFDA4AF),
-            bgStart = Color(0xFF16222C),
-            bgMid = Color(0xFF0B1218),
-            bgEnd = Color(0xFF0A1117),
+            bgStart = Color(0x00111111),
+            bgMid = Color(0x000A0A0A),
+            bgEnd = Color(0x00050505),
             glow1 = Color(0xFFE8B26A).copy(alpha = 0.34f),
             glow2 = Color(0xFF2DD4BF).copy(alpha = 0.26f),
             glow3 = Color(0xFF386EA0).copy(alpha = 0.30f),
@@ -808,7 +808,7 @@ val NfdPalette.solidSurface: Color
     get() = if (ink.red > 0.5f) Color(0xFF221E2D) else glassStrong
 
 val NfdPalette.solidBackground: Color
-    get() = if (ink.red > 0.5f) Color(0xFF15121B) else bgEnd
+    get() = if (ink.red > 0.5f) Color(0xFF0A0A0A) else bgEnd
 
 /**
  * Kartu kaca: blur latar belakang asli (Haze) + tint kaca + border
