@@ -1121,7 +1121,7 @@ fun NfdGroupChat(
                             Text(
                                 text = role,
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp, color = p.gold, maxLines = 1,
+                                fontSize = 12.sp, color = Color(0xFF39FF14), maxLines = 1,
                             )
                         }
                     }

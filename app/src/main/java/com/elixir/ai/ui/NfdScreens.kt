@@ -901,7 +901,7 @@ private fun ElixirTopBar(
         Text(
             text = selectedTab.label.uppercase(),
             fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-            fontSize = 23.2.sp, color = Color(0xFF39FF14), maxLines = 1,
+            fontSize = 23.2.sp, color = p.ink, maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             // v0.3.8 (Bos): weight fill=true + tanpa Spacer —
             // fill=false menyisakan ruang kosong di kanan bar
