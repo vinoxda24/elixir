@@ -2422,7 +2422,7 @@ fun NfdGroupChat(
             GlassDialog(onDismiss = { detailOpen = false }, title = group.name, confirmButton = { NfdButton(text = "Tutup", solid = true, onClick = { detailOpen = false }) }, dismissButton = {}) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(text = "${group.memberIds.size} anggota · ${when (group.transportMode) { "bridge" -> "Bridge"; "realtime" -> "Realtime"; else -> "Lokal" }}", fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft)
-                    memberLabels.forEach { label -> Text(text = "• $label", fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.ink) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { memberLabels.chunked(5).forEach { col -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { col.forEach { label -> Text(text = "• $label", fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.ink) } } } }
                 }
             }
         }
