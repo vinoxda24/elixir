@@ -237,6 +237,7 @@ data class GlassLab(
     /** Jenis latar bilah judul ala Salt: 0 Tidak ada (awal),
      *  1 Mask, 2 Progresif. */
     val titleBarBg: Int = 0,
+    val yellowAlpha: Float = 0.8f,
 ) {
     companion object { val Default = GlassLab() }
 
@@ -262,6 +263,7 @@ data class GlassLab(
         1 -> maxOf(base * 1.8f, 40f)
         3 -> base * 0.7f
         4 -> maxOf(base * 1.25f, 34f)
+        5 -> base * 0.85f
         else -> base
     }
 
@@ -271,6 +273,7 @@ data class GlassLab(
             1 -> 1.6f
             3 -> 0.35f
             4 -> 0.85f
+            5 -> 0.45f
             else -> 1f
         }
 }
@@ -298,8 +301,9 @@ object GlassLabStore {
             else GlassLab.Default.bottomBlurDp,
             darkMode = if (parts.size >= 7) parts[6] > 0.5f else true,
             followSystem = if (parts.size >= 8) parts[7] > 0.5f else false,
-            materialMode = if (parts.size >= 9) parts[8].toInt().coerceIn(0, 4) else 2,
+            materialMode = if (parts.size >= 9) parts[8].toInt().coerceIn(0, 5) else 2,
             titleBarBg = if (parts.size >= 10) parts[9].toInt().coerceIn(0, 2) else 0,
+            yellowAlpha = if (parts.size >= 11) parts[10].coerceIn(0f, 1f) else 0.8f,
         )
     }
 
@@ -307,7 +311,7 @@ object GlassLabStore {
         context.applicationContext
             .getSharedPreferences(GLASS_LAB_PREFS, android.content.Context.MODE_PRIVATE)
             .edit()
-            .putString(GLASS_LAB_KEY, "${lab.blurDp},${lab.glassAlpha},${lab.glowAlpha},${lab.scrimAlpha},${if (lab.dynamicTheme) 1f else 0f},${lab.bottomBlurDp},${if (lab.darkMode) 1f else 0f},${if (lab.followSystem) 1f else 0f},${lab.materialMode},${lab.titleBarBg}")
+            .putString(GLASS_LAB_KEY, "${lab.blurDp},${lab.glassAlpha},${lab.glowAlpha},${lab.scrimAlpha},${if (lab.dynamicTheme) 1f else 0f},${lab.bottomBlurDp},${if (lab.darkMode) 1f else 0f},${if (lab.followSystem) 1f else 0f},${lab.materialMode},${lab.titleBarBg},${lab.yellowAlpha}")
             .apply()
     }
 }
@@ -854,8 +858,8 @@ fun GlassCard(
             .shadow(
                 elevation = 18.dp,
                 shape = shape,
-                ambientColor = p.gold.copy(alpha = 0.07f),
-                spotColor = p.gold.copy(alpha = 0.08f),
+                ambientColor = p.gold.copy(alpha = 0.0875f * lab.yellowAlpha),
+                spotColor = p.gold.copy(alpha = 0.10f * lab.yellowAlpha),
             )
             .clip(shape)
             .then(glassModifier)
@@ -864,7 +868,7 @@ fun GlassCard(
                     listOf(
                         Color.White.copy(alpha = 0.14f),
                         Color.Transparent,
-                        p.gold.copy(alpha = 0.025f),
+                        p.gold.copy(alpha = 0.031f * lab.yellowAlpha),
                     )
                 ),
                 shape,
@@ -875,7 +879,7 @@ fun GlassCard(
                     Brush.linearGradient(
                         listOf(
                             Color.White.copy(alpha = 0.45f),
-                            p.gold.copy(alpha = 0.45f),
+                            p.gold.copy(alpha = 0.5625f * lab.yellowAlpha),
                             Color.White.copy(alpha = 0.12f),
                         )
                     ),
@@ -928,8 +932,8 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
     return shadow(
         elevation = 14.dp,
         shape = shape,
-        ambientColor = p.gold.copy(alpha = 0.06f),
-        spotColor = p.gold.copy(alpha = 0.075f),
+        ambientColor = p.gold.copy(alpha = 0.075f * lab.yellowAlpha),
+        spotColor = p.gold.copy(alpha = 0.094f * lab.yellowAlpha),
     ).clip(shape).then(
         if (materialBlur == null) {
             // Warna Solid: permukaan ber-lantai alpha (bubble sendiri)
@@ -957,7 +961,7 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
             listOf(
                 Color.White.copy(alpha = 0.12f),
                 Color.Transparent,
-                p.gold.copy(alpha = 0.02f),
+                p.gold.copy(alpha = 0.025f * lab.yellowAlpha),
             )
         ),
         shape,
@@ -966,7 +970,7 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
         Brush.linearGradient(
             listOf(
                 Color.White.copy(alpha = 0.40f),
-                p.gold.copy(alpha = 0.40f),
+                p.gold.copy(alpha = 0.50f * lab.yellowAlpha),
                 Color.White.copy(alpha = 0.10f),
             )
         ),

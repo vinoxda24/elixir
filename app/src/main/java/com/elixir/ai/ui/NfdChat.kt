@@ -2966,6 +2966,13 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                     range = 0f..1f,
                     onChange = { GlassLabState.update(context, lab.copy(scrimAlpha = it)) },
                 )
+                GlassLabSlider(
+                    label = "Efek kuning",
+                    valueText = "${(lab.yellowAlpha * 100).toInt()}%",
+                    value = lab.yellowAlpha,
+                    range = 0f..1f,
+                    onChange = { GlassLabState.update(context, lab.copy(yellowAlpha = it)) },
+                )
                 Text(
                     text = "Scrim tebal + kaca pekat = teks tetap terbaca walau wallpaper tembus samar.",
                     fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,

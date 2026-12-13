@@ -1104,15 +1104,23 @@ private fun PengaturanPage(
                     fontSize = 15.2.sp, color = p.ink,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                listOf("Warna Solid", "Pemburaman", "Kaca Standar", "Kaca Transparan", "Glassmorphism")
-                    .forEachIndexed { index, label ->
-                        SettingRadioRow(
-                            label = label,
-                            selected = lab.materialMode == index,
-                            onClick = {
-                                GlassLabState.update(context, lab.copy(materialMode = index))
-                            },
-                        )
+                listOf("Warna Solid", "Pemburaman", "Standar", "Transparan", "Glassmorphism", "Liquid Glass")
+                    .chunked(2)
+                    .forEachIndexed { rowIndex, labels ->
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            labels.forEachIndexed { colIndex, label ->
+                                val index = rowIndex * 2 + colIndex
+                                SettingRadioRow(
+                                    label = label,
+                                    selected = lab.materialMode == index,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        GlassLabState.update(context, lab.copy(materialMode = index))
+                                    },
+                                )
+                            }
+                            if (labels.size == 1) Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
             }
         }
@@ -1362,11 +1370,10 @@ private fun PengaturanPage(
 }
 
 @Composable
-private fun SettingRadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun SettingRadioRow(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val p = NfdColors
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .clickable(onClick = onClick)
             .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
