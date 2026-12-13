@@ -2284,7 +2284,6 @@ fun NfdGroupChat(
                         // keyboard. Latar pekat solid Salt di bawah
                         // kaca supaya teks chat di belakang tidak
                         // tembus tumpang tindih (v0.3.7: bukan teal).
-                        .offset(y = (-(imeBottomPx / density.density)).dp)
                         .padding(bottom = 84.dp)
                         .background(p.solidSurface, RoundedCornerShape(16.dp))
                         .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))

@@ -644,7 +644,7 @@ fun MessageBubble(
                 }
             }
             if (me) {
-                Box(modifier = Modifier.align(Alignment.End).padding(top = 4.dp).size(10.dp).clip(CircleShape).background(Color(0xFF22C55E)).border(1.dp, p.edge, CircleShape))
+                Box(modifier = Modifier.align(Alignment.End).padding(top = 4.dp).size(7.dp).clip(CircleShape).background(Color(0xFF22C55E)).border(1.dp, p.edge, CircleShape))
             }
             if (!reaction.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(5.dp))
