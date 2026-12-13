@@ -640,7 +640,13 @@ private fun ElixirDrawer(
                                     if (pillColor != null) {
                                         val insetY = 7.dp.toPx()
                                         drawRoundRect(
-                                            color = pillColor,
+                                            brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                                                listOf(
+                                                    Color.White.copy(alpha = 0.22f),
+                                                    pillColor,
+                                                    Color.White.copy(alpha = 0.05f),
+                                                )
+                                            ),
                                             topLeft = Offset(0f, insetY),
                                             size = Size(
                                                 this.size.width,
