@@ -1765,7 +1765,7 @@ fun NfdGroupChat(
                         } else Modifier.background(lab.scaledGlassAlpha(p.glass), CircleShape)
                     )
                     .border(1.dp, p.edge, CircleShape)
-                    .clickable { keyboardController?.hide(); attachMenuOpen = true },
+                    .clickable { attachMenuOpen = true },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -2278,6 +2278,7 @@ fun NfdGroupChat(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth(0.78f)
+                        .offset(y = (-(imeBottomPx / density.density)).dp)
                         // v0.3.1 (Bos: panel salah arah ke bawah +
                         // ketutup keyboard): panel muncul KE ATAS
                         // dari composer dan naik mengikuti keyboard

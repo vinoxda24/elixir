@@ -6,7 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -769,6 +771,13 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                     .blur(wallpaperBlur * 0.5f),
             )
         }
+        // Redam cahaya tepi kiri (arah drawer) biar rata.
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(90.dp)
+                .background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))),
+        )
         // v0.3.5: Material Warna Solid — latar solid Salt
         // #15121B menutup wallpaper/glow sepenuhnya.
         if (lab.materialMode == 0) {
