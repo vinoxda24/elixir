@@ -95,7 +95,7 @@ fun NfdButton(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
             .then(
-                if (solid) Modifier.background(p.btn)
+                if (solid) Modifier.background(p.btn).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                 else if (glass) glassModifier.then(Modifier.border(1.dp, p.edge, RoundedCornerShape(999.dp)))
                 // v0.1.12: pil biasa (ghost) ikut Glass Lab — dulu
                 // latarnya datar p.glassStrong tanpa Haze, jadi slider
@@ -132,7 +132,7 @@ fun NfdChip(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
             .then(
-                if (on) Modifier.background(p.btn)
+                if (on) Modifier.background(p.btn).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                 // v0.1.8: pil kaca (off) ikut "Besar blur" — dulu
                 // latarnya datar p.glassSoft tanpa Haze, jadi slider
                 // blur tidak pernah mengubah pil apa pun.
@@ -239,7 +239,8 @@ fun QuotaBar(percent: Int, modifier: Modifier = Modifier) {
         modifier = modifier
             .height(6.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(p.track),
+            .background(p.track)
+            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp)),
     ) {
         Box(
             modifier = Modifier
@@ -514,10 +515,7 @@ fun MessageBubble(
                 when {
                     highlighted -> Modifier.border(2.dp, p.gold, shape)
                     !me -> Modifier.border(1.dp, p.edgeSoft, shape)
-                    // v0.3.1 (keputusan Bos): border bubble sendiri
-                    // DIBUANG — bubble teal pekat simulasi tanpa
-                    // border, teks gelap terbaca di atasnya.
-                    else -> Modifier
+                    else -> Modifier.border(1.dp, p.edgeSoft, shape)
                 }
             )
             .then(

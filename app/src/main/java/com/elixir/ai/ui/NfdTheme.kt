@@ -428,22 +428,26 @@ fun NfdTheme(content: @Composable () -> Unit) {
             glow4 = accent.copy(alpha = 0.18f),
         )
     } else basePalette
+    val paletteNoYellow = palette.copy(
+        glow1 = palette.glow1.copy(alpha = palette.glow1.alpha * lab.yellowAlpha / 0.8f),
+        warn = if (lab.yellowAlpha <= 0.01f) palette.btn else palette.warn,
+    )
     val hazeState = remember { HazeState() }
     val scheme = if (dark) {
         darkColorScheme(
-            primary = palette.gold2, onPrimary = palette.btnInk,
-            background = palette.bgEnd, surface = palette.glassStrong,
-            onBackground = palette.ink, onSurface = palette.ink,
+            primary = paletteNoYellow.gold2, onPrimary = paletteNoYellow.btnInk,
+            background = paletteNoYellow.bgEnd, surface = paletteNoYellow.glassStrong,
+            onBackground = paletteNoYellow.ink, onSurface = paletteNoYellow.ink,
         )
     } else {
         lightColorScheme(
-            primary = palette.gold, onPrimary = palette.btnInk,
-            background = palette.bgEnd, surface = palette.glassStrong,
-            onBackground = palette.ink, onSurface = palette.ink,
+            primary = palette.gold, onPrimary = paletteNoYellow.btnInk,
+            background = paletteNoYellow.bgEnd, surface = paletteNoYellow.glassStrong,
+            onBackground = paletteNoYellow.ink, onSurface = paletteNoYellow.ink,
         )
     }
     CompositionLocalProvider(
-        LocalNfdPalette provides palette,
+        LocalNfdPalette provides paletteNoYellow,
         LocalHazeState provides hazeState,
         LocalGlassLab provides GlassLabState.current,
     ) {
@@ -856,7 +860,7 @@ fun GlassCard(
     Box(
         modifier = modifier
             .shadow(
-                elevation = 18.dp,
+                elevation = 8.dp,
                 shape = shape,
                 ambientColor = p.gold.copy(alpha = 0.0875f * lab.yellowAlpha),
                 spotColor = p.gold.copy(alpha = 0.10f * lab.yellowAlpha),
@@ -930,7 +934,7 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
     val hazeState = LocalHazeState.current
     val materialBlur = lab.materialBlur()
     return shadow(
-        elevation = 14.dp,
+        elevation = 6.dp,
         shape = shape,
         ambientColor = p.gold.copy(alpha = 0.075f * lab.yellowAlpha),
         spotColor = p.gold.copy(alpha = 0.094f * lab.yellowAlpha),

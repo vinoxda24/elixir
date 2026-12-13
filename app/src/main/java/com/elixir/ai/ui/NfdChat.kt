@@ -451,7 +451,8 @@ fun AktivitasPage(
                                 .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 5.dp, bottomEnd = 5.dp))
                                 .background(
                                     Brush.verticalGradient(listOf(p.gold2, p.gold))
-                                ),
+                                )
+                                .border(1.dp, p.edgeSoft, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 5.dp, bottomEnd = 5.dp)),
                         )
                         Spacer(modifier = Modifier.height(7.dp))
                         Text(
@@ -1550,6 +1551,7 @@ fun NfdGroupChat(
                     .padding(horizontal = 16.dp, vertical = 4.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(lab.scaledGlassAlpha(p.glassSoft))
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1583,6 +1585,7 @@ fun NfdGroupChat(
                             noiseFactor = 0f
                         } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft))
                     )
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1758,7 +1761,7 @@ fun NfdGroupChat(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(p.btn.copy(alpha = 0.92f))
+                    .background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                     .clickable {
                         if (input.isNotBlank() || pendingAttachments.isNotEmpty()) {
                             onSend(input, replyTarget)
@@ -1811,7 +1814,6 @@ fun NfdGroupChat(
             ) {
                 GlassCard(
                     shape = RoundedCornerShape(28.dp),
-                    showBorder = false,
                     modifier = Modifier
                         // v0.3.26 (Bos): panel tugas dikecilin,
                         // maks 85% lebar layar, tetap tengah.
@@ -1877,6 +1879,7 @@ fun NfdGroupChat(
                                     expanded = taskMenuFor?.id == message.id,
                                     onDismissRequest = { taskMenuFor = null },
                                     containerColor = p.solidSurface,
+                                    modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp)),
                                 ) {
                                     // v0.3.6 (Bos): opsi tugas ditekan
                                     // sama Muse Multi — Ingatkan,
@@ -2010,7 +2013,7 @@ fun NfdGroupChat(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(p.btn.copy(alpha = 0.92f))
+                                .background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                 .clickable {
                                     val gelar = titleDraft.trim()
                                     titlePrefs.edit().putString(label, gelar).apply()
@@ -2059,7 +2062,7 @@ fun NfdGroupChat(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(999.dp))
-                                        .background(p.btn.copy(alpha = 0.92f))
+                                        .background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                         .clickable {
                                             profileLabel = null
                                             onOpenAccount(account)
@@ -2114,6 +2117,7 @@ fun NfdGroupChat(
                                                 Modifier.background(p.gold.copy(alpha = 0.30f))
                                             else Modifier
                                         )
+                                        .border(1.dp, p.edgeSoft, CircleShape)
                                         .clickable {
                                             setReaction(msg.id, emoji)
                                             msgMenu = null
@@ -2259,6 +2263,7 @@ fun NfdGroupChat(
                         // tembus tumpang tindih (v0.3.7: bukan teal).
                         .padding(bottom = 96.dp + with(density) { imeBottomPx.toDp() })
                         .background(p.solidSurface, RoundedCornerShape(22.dp))
+                        .border(1.dp, p.edgeSoft, RoundedCornerShape(22.dp))
                         .clickable(enabled = true, onClick = {}),
                 ) {
                     // v0.3.1 (Bos: "Di simulasi ngga gini perasaan"):
@@ -2546,8 +2551,8 @@ fun AddAccountDialog(
                                 .clip(CircleShape)
                                 .background(preset.color)
                                 .border(
-                                    width = if (preset.id == accentId) 2.dp else 0.dp,
-                                    color = if (preset.id == accentId) p.ink else Color.Transparent,
+                                    width = if (preset.id == accentId) 2.dp else 1.dp,
+                                    color = if (preset.id == accentId) p.ink else p.edgeSoft,
                                     shape = CircleShape,
                                 )
                                 .clickable { accentId = preset.id },
@@ -3077,7 +3082,8 @@ private fun ProfileQuotaRow(label: String, percent: Int?) {
                 .weight(1f)
                 .height(6.dp)
                 .clip(RoundedCornerShape(99.dp))
-                .background(Color.White.copy(alpha = 0.13f)),
+                .background(Color.White.copy(alpha = 0.13f))
+                .border(1.dp, p.edgeSoft, RoundedCornerShape(99.dp)),
         ) {
             if (percent != null) {
                 Box(

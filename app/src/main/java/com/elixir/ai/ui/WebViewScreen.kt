@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -267,7 +268,8 @@ fun WebViewWorkspaceScreen(
                 DropdownMenu(
                     expanded = switcherMenuExpanded,
                     onDismissRequest = { switcherMenuExpanded = false },
-                    containerColor = WebHeaderMenu
+                    containerColor = WebHeaderMenu,
+                    modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
                 ) {
                     allAccounts.forEach { account ->
                         val isCurrent = account.id == activeAccount.id
@@ -337,7 +339,8 @@ fun WebViewWorkspaceScreen(
                 DropdownMenu(
                     expanded = overflowMenuExpanded,
                     onDismissRequest = { overflowMenuExpanded = false },
-                    containerColor = WebHeaderMenu
+                    containerColor = WebHeaderMenu,
+                    modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
                 ) {
                     // Menu ⋮ header WebView: fungsi quick-bar lama SAJA.
                     // Menu opsi (Edit, Hapus, Tambah) HANYA di long-press
@@ -498,6 +501,7 @@ fun WebViewWorkspaceScreen(
         AlertDialog(
             onDismissRequest = { showTitleDialog = false },
             containerColor = p.solidSurface,
+            modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(28.dp)),
             title = { Text("Kasih titel") },
             text = {
                 OutlinedTextField(

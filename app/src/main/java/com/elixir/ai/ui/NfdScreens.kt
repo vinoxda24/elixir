@@ -478,11 +478,7 @@ private fun ElixirDrawer(
                     }
                 } else Modifier.background(p.solidBackground.copy(alpha = 0.72f))
             )
-            // v0.2.6 (Bos: "Garis atas masih keliatan"): border
-            // panel DIBUANG total — alpha 0,06 pun masih terbaca
-            // sebagai garis lurus di tepi atas/bawah panel di
-            // atas latar gelap. Panel menyambung latar ter-blur
-            // hanya lewat tint+blur-nya sendiri, seperti Salt.
+            .border(1.dp, p.edgeSoft, RoundedCornerShape(ElixirSpec.DrawerRadius))
             .padding(top = 16.dp, start = 8.dp, end = 8.dp, bottom = 14.dp),
     ) {
         // Head drawer: avatar + nama + sub.
@@ -498,7 +494,8 @@ private fun ElixirDrawer(
                 contentDescription = "Logo Elixir",
                 modifier = Modifier
                     .size(38.dp)
-                    .clip(CircleShape),
+                    .clip(CircleShape)
+                    .border(1.dp, p.edgeSoft, CircleShape),
                 contentScale = ContentScale.Crop,
                 // Bos: logo drawer gambar lingkaran teal wajah
                 // putih apa adanya, tanpa tint Dynamic.
@@ -651,6 +648,16 @@ private fun ElixirDrawer(
                                             ),
                                             cornerRadius = CornerRadius(12.dp.toPx()),
                                         )
+                                        drawRoundRect(
+                                            color = p.edgeSoft,
+                                            topLeft = Offset(0f, insetY),
+                                            size = Size(
+                                                this.size.width,
+                                                this.size.height - insetY * 2,
+                                            ),
+                                            cornerRadius = CornerRadius(12.dp.toPx()),
+                                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                                        )
                                     }
                                 }
                                 .pointerInput(tab) {
@@ -719,7 +726,8 @@ private fun ElixirDrawer(
                                 modifier = Modifier
                                     .size(28.dp)
                                     .clip(RoundedCornerShape(9.dp))
-                                    .background(item.color.copy(alpha = 0.20f)),
+                                    .background(item.color.copy(alpha = 0.20f))
+                                    .border(1.dp, p.edgeSoft, RoundedCornerShape(9.dp)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -742,6 +750,7 @@ private fun ElixirDrawer(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(99.dp))
                                         .background(p.btn.copy(alpha = 0.22f))
+                                        .border(1.dp, p.edgeSoft, RoundedCornerShape(99.dp))
                                         .padding(horizontal = 7.dp, vertical = 2.dp),
                                 ) {
                                     Text(
@@ -919,6 +928,7 @@ private fun ElixirTopBar(
                             modifier = Modifier
                                 .size(18.dp)
                                 .clip(CircleShape)
+                                .border(1.dp, p.edgeSoft, CircleShape)
                                 .clickable { onSearchChange("") },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -1614,8 +1624,8 @@ private fun AgenPage(
                             .size(width = 36.dp, height = 32.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .then(
-                                if (on) Modifier.background(p.btn.copy(alpha = 0.92f))
-                                else Modifier
+                                if (on) Modifier.background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                                else Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                             )
                             .clickable { gridCols = cols },
                         contentAlignment = Alignment.Center,
@@ -1684,8 +1694,8 @@ private fun AgenPage(
                                 .clip(CircleShape)
                                 .background(hexColor(hex))
                                 .border(
-                                    width = if (on) 2.dp else 0.dp,
-                                    color = if (on) p.ink else Color.Transparent,
+                                    width = if (on) 2.dp else 1.dp,
+                                    color = if (on) p.ink else p.edgeSoft,
                                     shape = CircleShape,
                                 )
                                 .clickable { pickedColor = hex },
@@ -1942,6 +1952,7 @@ fun AccountDropdown(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
+            modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp)),
             // v0.1.12: menu popup (window terpisah — Haze tidak bisa
             // blur di sana), opasitasnya ikut "Opasitas kaca".
             containerColor = p.solidSurface,
@@ -2072,8 +2083,8 @@ private fun AkunPage(
                             .size(width = 36.dp, height = 32.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .then(
-                                if (on) Modifier.background(p.btn.copy(alpha = 0.92f))
-                                else Modifier
+                                if (on) Modifier.background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                                else Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                             )
                             .clickable { gridCols = cols },
                         contentAlignment = Alignment.Center,
@@ -2207,6 +2218,7 @@ private fun AkunPage(
                                     .height(if (gridCols >= 3) 30.dp else 34.dp)
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(p.btn.copy(alpha = 0.9f))
+                                    .border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                     .clickable { onOpenAccount(account) },
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -2449,8 +2461,8 @@ private fun GrupPage(
                                 .size(width = 36.dp, height = 32.dp)
                                 .clip(RoundedCornerShape(999.dp))
                                 .then(
-                                    if (on) Modifier.background(p.btn.copy(alpha = 0.92f))
-                                    else Modifier
+                                    if (on) Modifier.background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                                    else Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                                 )
                                 .clickable { gridCols = cols; tampilanPrefs.edit().putInt(gridKey, cols).apply() },
                             contentAlignment = Alignment.Center,
@@ -2572,7 +2584,8 @@ private fun UnreadBadge(count: Int) {
         modifier = Modifier
             .size(24.dp)
             .clip(CircleShape)
-            .background(p.btn),
+            .background(p.btn)
+            .border(1.dp, p.edge, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -2829,7 +2842,7 @@ private fun GroupFilterPill(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
             .then(
-                if (on) Modifier.background(p.btn)
+                if (on) Modifier.background(p.btn).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                 // v0.1.12: pil filter (off) ikut Glass Lab.
                 else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
@@ -2853,6 +2866,7 @@ private fun GroupFilterPill(
                     .clip(RoundedCornerShape(999.dp))
                     .then(
                         if (on) Modifier.background(p.btnInk.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
+                            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                         // v0.1.12: lencana jumlah (off) ikut Glass Lab.
                         else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassStrong)
                     )
