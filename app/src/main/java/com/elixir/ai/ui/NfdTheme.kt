@@ -422,10 +422,10 @@ fun NfdTheme(content: @Composable () -> Unit) {
             sage = accent,
             ok = accent,
             bubbleMe = accent.copy(alpha = 0.85f),
-            glow1 = accent.copy(alpha = 0.015f),
-            glow2 = accent.copy(alpha = 0.012f),
-            glow3 = dyn.secondary.copy(alpha = 0.012f),
-            glow4 = accent.copy(alpha = 0.01f),
+            glow1 = accent.copy(alpha = 0f),
+            glow2 = accent.copy(alpha = 0f),
+            glow3 = dyn.secondary.copy(alpha = 0f),
+            glow4 = accent.copy(alpha = 0f),
         )
     } else basePalette
     val paletteNoYellow = palette.copy(

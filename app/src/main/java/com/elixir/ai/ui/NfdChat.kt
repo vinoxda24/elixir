@@ -2270,7 +2270,6 @@ fun NfdGroupChat(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .expandedScrim()
                     .background(Color.Black.copy(alpha = 0.45f))
                     .clickable(onClick = { attachMenuOpen = false }),
                 contentAlignment = Alignment.BottomCenter,
