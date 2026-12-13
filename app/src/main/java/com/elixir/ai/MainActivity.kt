@@ -702,7 +702,7 @@ class MainActivity : ComponentActivity() {
                                 onStopAutoMode = { stopAutoMode() },
                                 onEditGroupMessage = { target, message, text -> editGroupMessage(target, message, text) },
                                 onExportBackup = { backupLauncher.launch("elixir-backup.json") },
-                                onImportBackup = { restoreLauncher.launch(arrayOf("application/json")) },
+                                onImportBackup = { restoreLauncher.launch(arrayOf("*/*")) },
                                 onOpenGroupChat = { target, messageId ->
                                     openGroup = target
                                     openGroupMessageId = messageId
@@ -1121,12 +1121,16 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) {
-            val ok = BackupManager.exportTo(this, uri)
-            Toast.makeText(
-                this,
-                if (ok) "Backup tersimpan" else "Backup gagal",
-                Toast.LENGTH_LONG
-            ).show()
+            // v0.4.5: di IO thread — backup besar (sesi WebView)
+            // dulu membekukan/membunuh app di main thread.
+            lifecycleScope.launch {
+                val ok = withContext(Dispatchers.IO) { BackupManager.exportTo(this@MainActivity, uri) }
+                Toast.makeText(
+                    this@MainActivity,
+                    if (ok) "Backup tersimpan" else "Backup gagal",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
         }
     }
 
@@ -1134,17 +1138,19 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            val ok = BackupManager.importFrom(this, uri)
-            Toast.makeText(
-                this,
-                if (ok) "Restore selesai — memuat ulang data…" else "Restore gagal",
-                Toast.LENGTH_LONG
-            ).show()
-            if (ok) {
-                val intent = packageManager.getLaunchIntentForPackage(packageName)
-                intent?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                startActivity(intent)
-                Runtime.getRuntime().exit(0)
+            lifecycleScope.launch {
+                val ok = withContext(Dispatchers.IO) { BackupManager.importFrom(this@MainActivity, uri) }
+                Toast.makeText(
+                    this@MainActivity,
+                    if (ok) "Restore selesai — memuat ulang data…" else "Restore gagal",
+                    Toast.LENGTH_LONG
+                ).show()
+                if (ok) {
+                    val intent = packageManager.getLaunchIntentForPackage(packageName)
+                    intent?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    startActivity(intent)
+                    Runtime.getRuntime().exit(0)
+                }
             }
         }
     }

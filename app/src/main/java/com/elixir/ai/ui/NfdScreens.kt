@@ -1057,28 +1057,48 @@ private fun PengaturanPage(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // --- Tema ---
+        // --- Material (cara Salt) ---
         GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
                 Text(
-                    text = "Tema",
+                    text = "Material",
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                     fontSize = 15.2.sp, color = p.ink,
                 )
+                Spacer(modifier = Modifier.height(6.dp))
+                listOf("Pemburaman" to 1, "Standar" to 2, "Transparan" to 3, "Glassmorphism" to 4, "Liquid Glass" to 5)
+                    .chunked(2)
+                    .forEach { labels ->
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            labels.forEach { (label, index) ->
+                                SettingRadioRow(
+                                    label = label,
+                                    selected = lab.materialMode == index,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        GlassLabState.update(context, lab.copy(materialMode = index))
+                                    },
+                                )
+                            }
+                            if (labels.size == 1) Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+            }
+        }
+        // --- Glass Lab ---
+        GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
+                Text(
+                    text = "Glass Lab",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.2.sp, color = p.ink,
+                )
+                Text(
+                    text = "Blur, transparansi, dan scrim permukaan kaca.",
+                    fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
+                )
                 Spacer(modifier = Modifier.height(10.dp))
-                SettingSwitchRow(
-                    label = "Hitam / Putih",
-                    sub = if (lab.darkMode) "Hitam" else "Putih",
-                    checked = lab.darkMode,
-                    enabled = !lab.followSystem,
-                    onChange = { GlassLabState.update(context, lab.copy(darkMode = it)) },
-                )
-                SettingSwitchRow(
-                    label = "Sistem",
-                    sub = "Ikut tema HP, mengunci Hitam/Putih",
-                    checked = lab.followSystem,
-                    onChange = { GlassLabState.update(context, lab.copy(followSystem = it)) },
-                )
+                WideButton(text = "Buka Glass Lab", primary = false, onClick = onOpenGlassLab)
             }
         }
         // --- Wallpaper Antarmuka Utama (cara Salt) ---
@@ -1128,49 +1148,42 @@ private fun PengaturanPage(
                 }
             }
         }
-        // --- Material (cara Salt) ---
+        // --- Tema (sebaris) ---
         GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 15.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = "Material",
+                    text = "Tema",
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.2.sp, color = p.ink,
+                    fontSize = 15.2.sp, color = p.ink, maxLines = 1,
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                listOf("Warna Solid", "Pemburaman", "Standar", "Transparan", "Glassmorphism", "Liquid Glass")
-                    .chunked(2)
-                    .forEachIndexed { rowIndex, labels ->
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            labels.forEachIndexed { colIndex, label ->
-                                val index = rowIndex * 2 + colIndex
-                                SettingRadioRow(
-                                    label = label,
-                                    selected = lab.materialMode == index,
-                                    modifier = Modifier.weight(1f),
-                                    onClick = {
-                                        GlassLabState.update(context, lab.copy(materialMode = index))
-                                    },
-                                )
-                            }
-                            if (labels.size == 1) Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-            }
-        }
-        // --- Glass Lab ---
-        GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
+                Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = "Glass Lab",
+                    text = if (lab.darkMode) "Hitam" else "Putih",
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.2.sp, color = p.ink,
+                    fontSize = 13.6.sp, color = p.ink, maxLines = 1,
                 )
+                Spacer(modifier = Modifier.width(8.dp))
+                PillSwitch(
+                    checked = lab.darkMode,
+                    enabled = !lab.followSystem,
+                    onCheckedChange = { GlassLabState.update(context, lab.copy(darkMode = it)) },
+                )
+                Spacer(modifier = Modifier.width(14.dp))
                 Text(
-                    text = "Blur, transparansi, dan scrim permukaan kaca.",
-                    fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
+                    text = "Sistem",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.6.sp, color = p.ink, maxLines = 1,
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                WideButton(text = "Buka Glass Lab", primary = false, onClick = onOpenGlassLab)
+                Spacer(modifier = Modifier.width(8.dp))
+                PillSwitch(
+                    checked = lab.followSystem,
+                    onCheckedChange = { GlassLabState.update(context, lab.copy(followSystem = it)) },
+                )
             }
         }
         // --- Server Muse Talk ---

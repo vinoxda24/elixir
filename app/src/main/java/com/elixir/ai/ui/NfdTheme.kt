@@ -303,7 +303,7 @@ object GlassLabStore {
             else GlassLab.Default.bottomBlurDp,
             darkMode = if (parts.size >= 7) parts[6] > 0.5f else true,
             followSystem = if (parts.size >= 8) parts[7] > 0.5f else false,
-            materialMode = if (parts.size >= 9) parts[8].toInt().coerceIn(0, 5) else 2,
+            materialMode = if (parts.size >= 9) parts[8].toInt().coerceIn(0, 5).let { if (it == 0) 2 else it } else 2,
             titleBarBg = if (parts.size >= 10) parts[9].toInt().coerceIn(0, 2) else 0,
             yellowAlpha = 0f,
         )

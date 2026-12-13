@@ -13,7 +13,20 @@ object BackupManager {
         "muse_floating_bar_prefs",
         "muse_multi_team",
         "nfd_agents",
-        "nfd_prefs"
+        "nfd_prefs",
+        // v0.4.5: prefs Elixir sendiri — dulu tidak ikut backup,
+        // jadi restore kehilangan server/tampilan/gelar/reaksi.
+        "elixir_server",
+        "elixir_tampilan",
+        "elixir_drawer",
+        "elixir_titles",
+        "elixir_reactions",
+        "elixir_drafts",
+        "elixir_group_read",
+        "elixir_hidden_tasks",
+        "elixir_scroll",
+        "muse_multi_profile_photos",
+        "muse_multi_usage"
     )
 
     fun exportTo(context: Context, uri: Uri): Boolean = runCatching {
@@ -77,7 +90,7 @@ object BackupManager {
                     }.forEach { f ->
                         val rel = f.relativeTo(dataDir).path
                         zip.putNextEntry(java.util.zip.ZipEntry(rel))
-                        zip.write(f.readBytes())
+                        f.inputStream().use { it.copyTo(zip) }
                         zip.closeEntry()
                     }
                 }
@@ -87,7 +100,7 @@ object BackupManager {
                 android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP),
             )
         }
-        context.contentResolver.openOutputStream(uri)?.use { out ->
+        context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
             out.write(root.toString(2).toByteArray(Charsets.UTF_8))
         } ?: return false
         true
@@ -99,14 +112,14 @@ object BackupManager {
         } ?: return false
         val root = JSONObject(text)
         if (root.optString("app") != "muse-multi") return false
-        val prefsJson = root.getJSONObject("prefs")
+        val prefsJson = root.optJSONObject("prefs") ?: return false
         PREF_FILES.forEach { name ->
             if (!prefsJson.has(name)) return@forEach
-            val entries = prefsJson.getJSONObject(name)
+            val entries = prefsJson.optJSONObject(name) ?: return@forEach
             val editor = context.getSharedPreferences(name, Context.MODE_PRIVATE).edit()
             editor.clear()
             entries.keys().forEach { key ->
-                val entry = entries.getJSONObject(key)
+                val entry = entries.optJSONObject(key) ?: return@forEach
                 when (entry.optString("type")) {
                     "string" -> editor.putString(key, entry.optString("value"))
                     "boolean" -> editor.putBoolean(key, entry.optBoolean("value"))
@@ -121,7 +134,10 @@ object BackupManager {
                     }
                 }
             }
-            editor.apply()
+            // v0.4.5: commit() sinkron. Dulu apply() (async) lalu
+            // proses langsung exit(0) untuk restart — prefs hasil
+            // restore hilang sebelum sempat tertulis ke disk.
+            if (!editor.commit()) return false
         }
         // v0.3.6 (Bos): wallpaper dari backup dipulihkan +
         // langsung dimuat ulang tanpa restart app.
@@ -148,6 +164,7 @@ object BackupManager {
                 java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(bytes)).use { zip ->
                     var entry = zip.nextEntry
                     while (entry != null) {
+                        if (entry.isDirectory) { entry = zip.nextEntry; continue }
                         val target = java.io.File(context.dataDir, entry.name)
                         if (target.canonicalPath.startsWith(context.dataDir.canonicalPath)) {
                             target.parentFile?.mkdirs()
