@@ -1114,7 +1114,7 @@ fun NfdGroupChat(
                             Text(
                                 text = activeText,
                                 fontFamily = NeueEinstellung, fontSize = 12.sp,
-                                color = p.inkSoft, maxLines = 1,
+                                color = Color(0xFFFF2D2D), maxLines = 1,
                             )
                         }
                         if (role.isNotBlank()) {
