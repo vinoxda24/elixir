@@ -648,19 +648,6 @@ fun NfdBackground(modifier: Modifier = Modifier) {
         // tembus 45% supaya wallpaper HP asli (di-blur sistem via
         // FLAG_BLUR_BEHIND + slider Blur latar) hidup di belakang
         // semua halaman dengan warna aslinya, bukan dicuci putih.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            p.bgStart.copy(alpha = if (custom != null) 0f else 0.45f),
-                            p.bgMid.copy(alpha = if (custom != null) 0f else 0.45f),
-                            p.bgEnd.copy(alpha = if (custom != null) 0f else 0.45f),
-                        ),
-                    ),
-                ),
-        )
         // Gambar wallpaper pilihan Bos (cara Salt): latar utama
         // penuh, ter-blur slider "Blur latar" — tekstur nyata di
         // belakang kaca semua tab. Tanpa gambar: wallpaper sistem.
