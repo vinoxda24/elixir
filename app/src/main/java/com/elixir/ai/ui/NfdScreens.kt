@@ -130,7 +130,7 @@ fun accountStatusOf(a: MuseAccount): String = when {
 }
 
 fun hexColor(hex: String): Color = runCatching {
-    Color(android.graphics.Color.parseColor(hex))
+    Color(android.graphics.Color.parseColor(hex)).copy(alpha = 0.35f)
 }.getOrDefault(Color(0xFFA87C2A))
 
 /** Semua aksi layar → mesin (MainActivity). */
