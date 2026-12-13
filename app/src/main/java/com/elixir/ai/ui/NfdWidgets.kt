@@ -96,7 +96,7 @@ fun NfdButton(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
             .then(
-                if (solid) Modifier.background(p.btn).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                if (solid) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                 else if (glass) glassModifier.then(Modifier.border(1.dp, p.edge, RoundedCornerShape(999.dp)))
                 // v0.1.12: pil biasa (ghost) ikut Glass Lab — dulu
                 // latarnya datar p.glassStrong tanpa Haze, jadi slider
@@ -133,7 +133,7 @@ fun NfdChip(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
             .then(
-                if (on) Modifier.background(p.btn).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                 // v0.1.8: pil kaca (off) ikut "Besar blur" — dulu
                 // latarnya datar p.glassSoft tanpa Haze, jadi slider
                 // blur tidak pernah mengubah pil apa pun.

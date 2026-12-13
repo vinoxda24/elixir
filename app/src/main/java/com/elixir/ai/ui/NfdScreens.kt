@@ -1423,7 +1423,7 @@ private fun SettingRadioRow(label: String, selected: Boolean, modifier: Modifier
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(p.btn),
+                        .background(Color.White.copy(alpha = 0.14f)),
                 )
             }
         }
@@ -2602,7 +2602,7 @@ private fun UnreadBadge(count: Int) {
         modifier = Modifier
             .size(24.dp)
             .clip(CircleShape)
-            .background(p.btn)
+            .background(Color.White.copy(alpha = 0.14f))
             .border(1.dp, p.edge, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
