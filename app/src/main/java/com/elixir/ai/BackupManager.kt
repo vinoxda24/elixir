@@ -17,6 +17,7 @@ object BackupManager {
         // v0.4.5: prefs Elixir sendiri — dulu tidak ikut backup,
         // jadi restore kehilangan server/tampilan/gelar/reaksi.
         "elixir_server",
+        "elixir_auto_approve",
         "elixir_tampilan",
         "elixir_drawer",
         "elixir_titles",

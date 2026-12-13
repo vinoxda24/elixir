@@ -27,6 +27,31 @@ import com.elixir.ai.ui.MuseAccount
 import com.elixir.ai.ui.MuseUsageQuota
 import org.json.JSONObject
 
+
+/** v0.4.6 (Bos): Auto Approve ala ekstensi Auto Approve for Muse.
+ *  Saklar di halaman Agen, default MATI — Bos yang menyalakan.
+ *  JS di WebView muse.ai mengecek flag ini lewat bridge tiap scan,
+ *  jadi saklar berlaku langsung tanpa reload halaman. */
+object AutoApproveStore {
+    private const val PREFS = "elixir_auto_approve"
+    private const val KEY = "enabled"
+
+    fun isEnabled(context: Context): Boolean =
+        runCatching {
+            context.applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getBoolean(KEY, false)
+        }.getOrDefault(false)
+
+    fun setEnabled(context: Context, enabled: Boolean) {
+        runCatching {
+            context.applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY, enabled).apply()
+        }
+    }
+}
+
 class MuseWebViewManager {
     private val cachedWebViews = LinkedHashMap<String, WebView>(4, 0.75f, true)
     private val progressCallbacks = mutableMapOf<String, (Int) -> Unit>()
@@ -122,6 +147,7 @@ class MuseWebViewManager {
                     existing.loadUrl(account.targetUrl)
                 } else {
                     existing.evaluateJavascript("window.__museSyncUsageNow && window.__museSyncUsageNow(false)", null)
+                    existing.evaluateJavascript(AUTO_APPROVE_JS, null)
                 }
             }
             return existing
@@ -200,6 +226,7 @@ class MuseWebViewManager {
                     super.onPageFinished(view, url)
                     if (view != null && url?.contains("muse.ai", ignoreCase = true) == true) {
                         view.evaluateJavascript(USAGE_OBSERVER_JS, null)
+                        view.evaluateJavascript(AUTO_APPROVE_JS, null)
                     }
                 }
 
@@ -428,6 +455,10 @@ class MuseWebViewManager {
             ?.getSharedPreferences("muse_multi_usage", Context.MODE_PRIVATE)
 
         @JavascriptInterface
+        fun isAutoApproveEnabled(): Boolean =
+            cachedWebViews[accountId]?.context?.let { AutoApproveStore.isEnabled(it) } ?: false
+
+        @JavascriptInterface
         fun getCachedActionId(): String =
             runCatching { usagePrefs()?.getString("sub_action_id", "") ?: "" }
                 .getOrDefault("")
@@ -546,6 +577,84 @@ class MuseWebViewManager {
         // aplikasi dibuka). Tiap WebView makan RAM sendiri — kalau HP terasa
         // berat, turunkan lagi angka ini; eviction LRU tetap melindungi.
         private const val MAX_WARM_WEBVIEWS = 10
+        // v0.4.6 (Bos): Auto Approve — klik Allow/Always allow pada
+        // kartu approval muse.ai, ala ekstensi Auto Approve for Muse.
+        // Hanya jalan bila saklar halaman Agen menyala (dicek lewat
+        // bridge tiap scan, default mati). Tombol hanya diklik bila
+        // berada di dalam kartu/dialog approval (teks leluhur memuat
+        // approval/permission), terlihat, aktif, dan belum pernah
+        // diklik skrip ini — tombol Allow lain di halaman tidak disentuh.
+        private val AUTO_APPROVE_JS = """
+            (function() {
+              if (window.__elixirAutoApproveInstalled) {
+                if (window.__elixirAutoApproveScan) window.__elixirAutoApproveScan();
+                return;
+              }
+              window.__elixirAutoApproveInstalled = true;
+              function enabled() {
+                try {
+                  return !!(window.MuseContainerBridge &&
+                    window.MuseContainerBridge.isAutoApproveEnabled &&
+                    window.MuseContainerBridge.isAutoApproveEnabled());
+                } catch (e) { return false; }
+              }
+              function visible(el) {
+                if (!el || el.disabled) return false;
+                var r = el.getBoundingClientRect();
+                if (r.width < 8 || r.height < 8) return false;
+                var st = window.getComputedStyle(el);
+                return st.display !== 'none' && st.visibility !== 'hidden' &&
+                  parseFloat(st.opacity || '1') > 0.05;
+              }
+              function inApprovalCard(el) {
+                var node = el;
+                for (var i = 0; i < 8 && node; i++) {
+                  var role = node.getAttribute && node.getAttribute('role');
+                  var text = (node.textContent || '').slice(0, 600);
+                  if (/needs your approval|allow the assistant|approval|permission/i.test(text)) {
+                    return true;
+                  }
+                  if (role === 'dialog' || role === 'alertdialog') return true;
+                  node = node.parentElement;
+                }
+                return false;
+              }
+              function scan() {
+                if (!enabled()) return;
+                var buttons = document.querySelectorAll(
+                  'button, [role="button"], input[type="button"], input[type="submit"]');
+                var allow = null, always = null;
+                for (var i = 0; i < buttons.length; i++) {
+                  var b = buttons[i];
+                  if (b.__elixirAutoApproved) continue;
+                  var label = ((b.innerText || b.textContent || b.value || '') + '')
+                    .replace(/\s+/g, ' ').trim().toLowerCase();
+                  if (label !== 'allow' && label !== 'always allow' &&
+                      label !== 'izinkan' && label !== 'selalu izinkan') continue;
+                  if (!visible(b) || !inApprovalCard(b)) continue;
+                  if (label === 'allow' || label === 'izinkan') { allow = b; break; }
+                  if (!always) always = b;
+                }
+                var target = allow || always;
+                if (target) {
+                  target.__elixirAutoApproved = true;
+                  target.click();
+                }
+              }
+              window.__elixirAutoApproveScan = scan;
+              var timer = null;
+              var observer = new MutationObserver(function() {
+                if (timer) clearTimeout(timer);
+                timer = setTimeout(scan, 350);
+              });
+              if (document.body) {
+                observer.observe(document.body, { childList: true, subtree: true });
+              }
+              setInterval(scan, 1500);
+              scan();
+            })();
+        """.trimIndent()
+
         private val USAGE_OBSERVER_JS = """
             (function() {
               if (!location.hostname || location.hostname.indexOf('muse.ai') === -1) return;

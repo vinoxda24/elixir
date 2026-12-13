@@ -1610,6 +1610,11 @@ private fun AgenPage(
     searchQuery: String = "",
 ) {
     val p = NfdColors
+    val context = LocalContext.current
+    // v0.4.6 (Bos): saklar Auto Approve di halaman Agen, default mati.
+    var autoApprove by remember {
+        mutableStateOf(com.elixir.ai.AutoApproveStore.isEnabled(context))
+    }
     var name by remember { mutableStateOf("") }
     var role by remember { mutableStateOf("") }
     var pickedColor by remember { mutableStateOf(AGENT_COLORS[0]) }
@@ -1668,6 +1673,21 @@ private fun AgenPage(
                         )
                     }
                 }
+            }
+        }
+        // v0.4.6 (Bos): Auto Approve — klik Allow otomatis di kartu
+        // approval muse.ai. Default mati, Bos yang menyalakan.
+        GlassCard(shape = RoundedCornerShape(16.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                SettingSwitchRow(
+                    label = "Auto Approve",
+                    sub = "Klik Allow otomatis di kartu approval muse.ai",
+                    checked = autoApprove,
+                    onChange = {
+                        autoApprove = it
+                        com.elixir.ai.AutoApproveStore.setEnabled(context, it)
+                    },
+                )
             }
         }
         shownAgents.chunked(gridCols).forEach { row ->
