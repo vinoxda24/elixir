@@ -1983,7 +1983,7 @@ fun NfdGroupChat(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF03070A).copy(alpha = 0.55f))
+                    .background(Color.Black.copy(alpha = 0.15f))
                     .clickable { profileLabel = null },
                 contentAlignment = Alignment.Center,
             ) {
