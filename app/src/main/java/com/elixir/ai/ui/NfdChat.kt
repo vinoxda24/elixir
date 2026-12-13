@@ -1990,17 +1990,17 @@ fun NfdGroupChat(
                 GlassCard(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
-                        .fillMaxWidth(0.82f)
+                        .fillMaxWidth(0.65f)
                         .clickable { },
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 26.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         AccountAvatar(
                             account = account,
                             label = label,
-                            size = 72.dp,
+                            size = 52.dp,
                             ringColor = p.btn,
                             showRing = false,
                         )
