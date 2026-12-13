@@ -21,8 +21,8 @@ android {
         applicationId = "com.elixir.ai"
         minSdk = 26
         targetSdk = 34
-        versionCode = 86
-        versionName = "0.3.72"
+        versionCode = 87
+        versionName = "0.3.73"
     }
 
     signingConfigs {
