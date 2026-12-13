@@ -64,6 +64,7 @@ object BackupManager {
         }
         // v0.3.50 (Bos): file sesi WebView (Cookies + Local Storage
         // tiap profil) ikut backup sebagai zip base64.
+        runCatching { android.webkit.CookieManager.getInstance().flush() }
         runCatching {
             val baos = java.io.ByteArrayOutputStream()
             java.util.zip.ZipOutputStream(baos).use { zip ->
@@ -72,7 +73,7 @@ object BackupManager {
                     it.isDirectory && it.name.startsWith("app_webview")
                 }?.forEach { dir ->
                     dir.walkTopDown().filter { f ->
-                        f.isFile && (f.name == "Cookies" || f.path.contains("Local Storage"))
+                        f.isFile && !f.path.contains("Cache") && !f.name.endsWith("-journal")
                     }.forEach { f ->
                         val rel = f.relativeTo(dataDir).path
                         zip.putNextEntry(java.util.zip.ZipEntry(rel))

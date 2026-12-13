@@ -128,7 +128,7 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { permissionRefreshTick++ }
 
-    private val mediaPermissionLauncher = registerForActivityResult(
+    private val imagePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { permissionRefreshTick++ }
 
@@ -523,7 +523,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED
         ) {
-            mediaPermissionLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES)
+            imagePermissionLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES)
         }
         runCatching { handleNotificationIntent(intent) }
         ContextCompat.registerReceiver(
