@@ -1715,7 +1715,7 @@ private fun AgenPage(
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(hexColor(hex))
+                                .background(hexColor(hex).copy(alpha = 0.35f))
                                 .border(
                                     width = if (on) 2.dp else 1.dp,
                                     color = if (on) p.ink else p.edgeSoft,
@@ -2860,7 +2860,7 @@ private fun GroupFilterPill(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
             .then(
-                if (on) Modifier.background(p.btn).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                 // v0.1.12: pil filter (off) ikut Glass Lab.
                 else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
