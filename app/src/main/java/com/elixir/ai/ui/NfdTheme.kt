@@ -177,7 +177,7 @@ object NfdThemes {
             rose = Color(0xFFFDA4AF),
             field = Color(0xFFFFFFFF).copy(alpha = 0.14f),
             track = Color(0xFFFFFFFF).copy(alpha = 0.13f),
-            btn = Color.White.copy(alpha = 0.92f),
+            btn = Color.White.copy(alpha = 0.14f),
             btnInk = Color(0xFF04241F),
             bubbleMe = Color.White.copy(alpha = 0.14f),
             bubbleThem = Color(0xFFFFFFFF).copy(alpha = 0.09f),
