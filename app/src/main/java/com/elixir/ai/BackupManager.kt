@@ -62,6 +62,30 @@ object BackupManager {
                 ),
             )
         }
+        // v0.3.50 (Bos): file sesi WebView (Cookies + Local Storage
+        // tiap profil) ikut backup sebagai zip base64.
+        runCatching {
+            val baos = java.io.ByteArrayOutputStream()
+            java.util.zip.ZipOutputStream(baos).use { zip ->
+                val dataDir = context.dataDir
+                dataDir.listFiles()?.filter {
+                    it.isDirectory && it.name.startsWith("app_webview")
+                }?.forEach { dir ->
+                    dir.walkTopDown().filter { f ->
+                        f.isFile && (f.name == "Cookies" || f.path.contains("Local Storage"))
+                    }.forEach { f ->
+                        val rel = f.relativeTo(dataDir).path
+                        zip.putNextEntry(java.util.zip.ZipEntry(rel))
+                        zip.write(f.readBytes())
+                        zip.closeEntry()
+                    }
+                }
+            }
+            if (baos.size() > 22) root.put(
+                "webSessionZipBase64",
+                android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP),
+            )
+        }
         context.contentResolver.openOutputStream(uri)?.use { out ->
             out.write(root.toString(2).toByteArray(Charsets.UTF_8))
         } ?: return false
@@ -113,6 +137,24 @@ object BackupManager {
                     }
                 }
                 cm.flush()
+            }
+        }
+        // v0.3.50 (Bos): file sesi WebView dipulihkan.
+        runCatching {
+            val zipB64 = root.optString("webSessionZipBase64", "")
+            if (zipB64.isNotBlank()) {
+                val bytes = android.util.Base64.decode(zipB64, android.util.Base64.DEFAULT)
+                java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(bytes)).use { zip ->
+                    var entry = zip.nextEntry
+                    while (entry != null) {
+                        val target = java.io.File(context.dataDir, entry.name)
+                        if (target.canonicalPath.startsWith(context.dataDir.canonicalPath)) {
+                            target.parentFile?.mkdirs()
+                            target.writeBytes(zip.readBytes())
+                        }
+                        entry = zip.nextEntry
+                    }
+                }
             }
         }
         val wallpaperB64 = root.optString("wallpaperJpegBase64", "")
