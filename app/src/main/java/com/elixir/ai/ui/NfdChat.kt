@@ -61,8 +61,6 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
@@ -238,7 +236,7 @@ fun ObrolanPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
                     agents.filter { it.on }.forEach { agent ->
@@ -1165,16 +1163,9 @@ fun NfdGroupChat(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Tanya Jawab", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
-                Switch(
+                PillSwitch(
                     checked = group.qaMode,
                     onCheckedChange = onToggleQa,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = p.sage,
-                        uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = p.track,
-                        uncheckedBorderColor = p.edgeSoft,
-                    ),
                 )
             }
             Text("Jalur kirim", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
@@ -2149,7 +2140,7 @@ fun NfdGroupChat(
                                         }
                                         .padding(horizontal = 5.dp, vertical = 4.dp),
                                 ) {
-                                    Text(text = emoji, fontSize = 21.sp)
+                                    Text(text = emoji, fontSize = 18.sp)
                                 }
                             }
                         }
@@ -2157,7 +2148,7 @@ fun NfdGroupChat(
                     // Menu ringkas berikon.
                     GlassCard(
                         shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.width(320.dp),
+                        modifier = Modifier.width(260.dp),
                     ) {
                         androidx.compose.foundation.layout.FlowRow(modifier = Modifier.padding(vertical = 6.dp), maxItemsInEachRow = 2) {
                             @Composable
@@ -2169,7 +2160,7 @@ fun NfdGroupChat(
                             ) {
                                 Row(
                                     modifier = Modifier
-                                        .width(160.dp)
+                                        .width(130.dp)
                                         .clickable { action() }
                                         .padding(horizontal = 16.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -2179,12 +2170,12 @@ fun NfdGroupChat(
                                         imageVector = icon,
                                         contentDescription = label,
                                         tint = if (danger) Color(0xFFF87171) else p.inkSoft,
-                                        modifier = Modifier.size(19.dp),
+                                        modifier = Modifier.size(17.dp),
                                     )
                                     Text(
                                         text = label,
                                         fontFamily = NeueEinstellung,
-                                        fontSize = 14.5.sp,
+                                        fontSize = 13.5.sp,
                                         color = if (danger) Color(0xFFF87171) else p.ink,
                                     )
                                 }
@@ -2497,6 +2488,8 @@ fun GlassDialog(
     title: String? = null,
     confirmButton: (@Composable () -> Unit)? = null,
     dismissButton: (@Composable () -> Unit)? = null,
+    // v0.4.7 (Bos): panel menu tekan lama lebih kecil/sempit.
+    widthFraction: Float = 0.85f,
     content: @Composable () -> Unit = {},
 ) {
     val p = NfdColors
@@ -2514,7 +2507,7 @@ fun GlassDialog(
             shape = RoundedCornerShape(16.dp),
             showBorder = true,
             modifier = Modifier
-                .fillMaxWidth(0.85f)
+                .fillMaxWidth(widthFraction)
                 .padding(horizontal = 24.dp, vertical = 24.dp)
                 .clickable { },
         ) {
@@ -2625,17 +2618,18 @@ fun GroupMenuDialog(
             shape = RoundedCornerShape(16.dp),
             showBorder = true,
             modifier = Modifier
-                .fillMaxWidth(0.85f)
+                .fillMaxWidth(0.62f)
                 .padding(horizontal = 24.dp, vertical = 24.dp)
                 .clickable { },
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = p.ink)
                 Spacer(modifier = Modifier.height(8.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // Menu kartu grup (long-press / titik tiga): Sematkan,
                 // Edit, Hapus, Tambah. Sematkan pindah ke sini saat
                 // tombol pin di kartu diganti titik tiga (v0.1.6).
+                // v0.4.7 (Bos): 3 baris kecil (2+2+2), sama panel lain.
                 listOf(
                     "Buka" to onOpen,
                     "Edit" to onEdit,
@@ -2643,16 +2637,21 @@ fun GroupMenuDialog(
                     "Hapus" to onDelete,
                     "Tambah" to onAdd,
                     (if (group.pinned) "Lepas sematan" else "Sematkan grup") to onTogglePin,
-                ).forEach { (label, action) ->
-                    Text(
-                        text = label,
-                        fontFamily = NeueEinstellung, fontSize = 15.sp,
-                        color = if (label == "Hapus") p.bad else p.ink,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = action)
-                            .padding(vertical = 7.dp),
-                    )
+                ).chunked(2).forEach { rowItems ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        rowItems.forEach { (label, action) ->
+                            Text(
+                                text = label,
+                                fontFamily = NeueEinstellung, fontSize = 13.5.sp,
+                                color = if (label == "Hapus") p.bad else p.ink,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable(onClick = action)
+                                    .padding(vertical = 5.dp),
+                            )
+                        }
+                    }
                 }
             }
                 Row(
@@ -2704,21 +2703,23 @@ fun AgentMenuDialog(
     GlassDialog(
         onDismiss = onDismiss,
         title = agent.name,
+        widthFraction = 0.62f,
         confirmButton = {
             NfdButton(text = "Tutup", onClick = onDismiss)
         },
     ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                // Menu long-press kartu agen: Edit, Hapus, Tambah.
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // v0.4.7 (Bos): menu long-press kartu agen 3 baris
+                // kecil: Edit, Hapus, Tambah.
                 listOf("Edit agen" to onEdit, "Hapus agen" to onDelete, "Tambah agen" to onAdd).forEach { (label, action) ->
                     Text(
                         text = label,
-                        fontFamily = NeueEinstellung, fontSize = 15.sp,
+                        fontFamily = NeueEinstellung, fontSize = 13.5.sp,
                         color = if (label == "Hapus agen") p.bad else p.ink,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = action)
-                            .padding(vertical = 7.dp),
+                            .padding(vertical = 5.dp),
                     )
                 }
             }
@@ -2740,23 +2741,31 @@ fun AccountMenuDialog(
     GlassDialog(
         onDismiss = onDismiss,
         title = account.label,
+        widthFraction = 0.62f,
         confirmButton = {
             NfdButton(text = "Tutup", onClick = onDismiss)
         },
     ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                // Menu long-press akun: Edit, Hapus, Tambah (standar Muse Multi).
-                listOf("Buka" to onOpen, "Edit" to onRename, "Hapus" to onDelete, "Tambah" to onAdd, "Reset sesi" to onReset).forEach { (label, action) ->
-                    Text(
-                        text = label,
-                        fontFamily = NeueEinstellung, fontSize = 15.sp,
-                        color = if (label == "Hapus") p.bad else p.ink,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = action)
-                            .padding(vertical = 7.dp),
-                    )
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // v0.4.7 (Bos): menu long-press akun 3 baris kecil
+                // (2+2+1): Buka/Edit, Hapus/Tambah, Reset sesi.
+                listOf("Buka" to onOpen, "Edit" to onRename, "Hapus" to onDelete, "Tambah" to onAdd, "Reset sesi" to onReset)
+                    .chunked(2).forEach { rowItems ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            rowItems.forEach { (label, action) ->
+                                Text(
+                                    text = label,
+                                    fontFamily = NeueEinstellung, fontSize = 13.5.sp,
+                                    color = if (label == "Hapus") p.bad else p.ink,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable(onClick = action)
+                                        .padding(vertical = 5.dp),
+                                )
+                            }
+                            if (rowItems.size == 1) Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
             }
         
     }
@@ -3028,17 +3037,10 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                             fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
                         )
                     }
-                    Switch(
+                    PillSwitch(
                         checked = lab.dynamicTheme,
                         onCheckedChange = { GlassLabState.update(context, lab.copy(dynamicTheme = it)) },
                         enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = p.sage,
-                            uncheckedThumbColor = Color.White,
-                            uncheckedTrackColor = p.track,
-                            uncheckedBorderColor = p.edgeSoft,
-                        ),
                     )
                 }
                 Row(

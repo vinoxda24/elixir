@@ -51,8 +51,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -1875,10 +1873,7 @@ private fun AgentCard(
                         color = if (agent.on) p.inkSoft else p.warn,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Switch(checked = agent.on, onCheckedChange = { onToggle() },
-                    colors = SwitchDefaults.colors(checkedThumbColor = Color.White,
-                        checkedTrackColor = p.sage, uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = p.track, uncheckedBorderColor = p.edgeSoft))
+                PillSwitch(checked = agent.on, onCheckedChange = { onToggle() })
             }
         } else {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -1955,16 +1950,9 @@ private fun AgentCard(
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp, color = if (agent.on) p.ok else p.warn,
                 )
-                Switch(
+                PillSwitch(
                     checked = agent.on,
                     onCheckedChange = { onToggle() },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = p.sage,
-                        uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = p.track,
-                        uncheckedBorderColor = p.edgeSoft,
-                    ),
                 )
             }
         }
@@ -2365,16 +2353,9 @@ private fun ProxyDialog(onDismiss: () -> Unit) {
                 NfdField(value = port, onValueChange = { port = it.filter { c -> c.isDigit() } }, placeholder = "Port (mis. 8080)")
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Aktifkan proxy", fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink, modifier = Modifier.weight(1f))
-                    Switch(
+                    PillSwitch(
                         checked = enabled,
                         onCheckedChange = { enabled = it },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = p.sage,
-                            uncheckedThumbColor = Color.White,
-                            uncheckedTrackColor = p.track,
-                            uncheckedBorderColor = p.edgeSoft,
-                        ),
                     )
                 }
             }
@@ -2445,9 +2426,8 @@ private fun GrupPage(
     // v0.1.6: TAB GRUP DIRAPIHKAN ala Muse Multi (screenshot
     // 19472_87_jkda.jpg) — pil filter Chat pribadi/Grup/Semua +
     // jumlah di atas daftar. Default "Grup" = perilaku lama.
-    // TIDAK ada tombol "+" (perintah Bos: jangan tiru tombol
-    // "+ Bertiga"/"+ Buat Grup"/FAB — buat grup tetap lewat
-    // long-press kartu -> Tambah).
+    // v0.4.7 (Bos): tombol "+ Buat grup" di halaman Grup
+    // (sebelumnya cuma lewat long-press kartu -> Tambah).
     var filter by remember(pageTitle) { mutableStateOf(initialFilter) } // pribadi | grup | semua
     // v0.3.8/v0.3.11 (Bos): dock Tampilan grid 1/2/3 di Chat DAN
     // Grup, pilihan persisten prefs sendiri-sendiri.
@@ -2487,6 +2467,23 @@ private fun GrupPage(
                 if (pageTitle == "Chat") {
                     GroupFilterPill(label = "Chat pribadi", count = pribadiCount, on = filter == "pribadi", onClick = { filter = "pribadi" })
                     GroupFilterPill(label = "Semua chat", count = groups.size, on = filter == "semua", onClick = { filter = "semua" })
+                } else {
+                    // v0.4.7 (Bos): tombol + bikin grup, kaca ngikut
+                    // material, membuka dialog Buat grup yang sama.
+                    Box(
+                        modifier = Modifier
+                            .height(38.dp)
+                            .nfdGlass(RoundedCornerShape(999.dp), p.glassStrong)
+                            .clickable { showCreate = true }
+                            .padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "+ Buat grup",
+                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp, color = p.ink,
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 Row(

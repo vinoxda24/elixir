@@ -121,8 +121,10 @@ fun GlassCircleButton(
 }
 
 /**
- * Saklar pil Pengaturan (spek): 46×27 radius 999, knob 21,
- * menyala bg teal knob #04241F geser 22, nonaktif opacity .38.
+ * Saklar pil kaca (spek): 46×27 radius 999, knob 21 geser 22,
+ * trek+knob glass ngikut material, nonaktif opacity .38.
+ * Satu-satunya saklar app — jangan pakai Switch Material
+ * (treknya putih solid, tidak ikut kaca).
  */
 @Composable
 fun PillSwitch(
@@ -131,14 +133,19 @@ fun PillSwitch(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
     val knobX by animateFloatAsState(if (checked) 22f else 1f, tween(220), label = "knob")
+    // v0.4.7 (Bos: "Kenapa ngga ikut glas"): trek saklar kaca
+    // ngikut material + slider Glass Lab (nfdGlass), bukan putih
+    // solid. Menyala tint lebih pekat, mati lebih tipis.
     Box(
         modifier = Modifier
             .size(width = 46.dp, height = 27.dp)
             .alpha(if (enabled) 1f else 0.38f)
-            .clip(RoundedCornerShape(999.dp))
-            .background(Color.White.copy(alpha = if (checked) 0.14f else 0.16f))
-            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+            .nfdGlass(
+                RoundedCornerShape(999.dp),
+                if (checked) p.glassStrong else p.glassSoft,
+            )
             .clickable(enabled = enabled) { onCheckedChange(!checked) },
     ) {
         Box(
@@ -146,7 +153,11 @@ fun PillSwitch(
                 .offset(x = knobX.dp, y = 2.dp)
                 .size(21.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = if (checked) 0.35f else 0f))
+                .background(
+                    lab.scaledGlassAlpha(
+                        Color.White.copy(alpha = if (checked) 0.35f else 0f),
+                    ),
+                )
                 .border(1.dp, Color.White.copy(alpha = 0.85f), CircleShape),
         )
     }
