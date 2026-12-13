@@ -72,8 +72,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmapFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -1080,12 +1078,6 @@ private fun PengaturanPage(
                     sub = "Ikut tema HP, mengunci Hitam/Putih",
                     checked = lab.followSystem,
                     onChange = { GlassLabState.update(context, lab.copy(followSystem = it)) },
-                )
-                SettingSwitchRow(
-                    label = "Dynamic",
-                    sub = "Warna aksen ikut sistem (Material You)",
-                    checked = lab.dynamicTheme,
-                    onChange = { GlassLabState.update(context, lab.copy(dynamicTheme = it)) },
                 )
             }
         }
