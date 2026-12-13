@@ -346,7 +346,7 @@ class MuseWebViewManager {
     }
 
     fun pauseOtherWebViews(exceptId: String? = null) {
-        cachedWebViews.forEach { (id, webView) ->
+        cachedWebViews.entries.toList().forEach { (id, webView) ->
             if (id != exceptId) {
                 runCatching { webView.onPause() }
             }
@@ -387,7 +387,8 @@ class MuseWebViewManager {
     fun flushAllCookies() {
         if (isMultiProfileSupported) {
             val store = ProfileStore.getInstance()
-            cachedWebViews.keys.forEach { id ->
+            // Snapshot dulu: map bisa berubah saat iterasi (crash CME onPause).
+            cachedWebViews.keys.toList().forEach { id ->
                 runCatching { store.getProfile(id)?.cookieManager?.flush() }
             }
         } else {
