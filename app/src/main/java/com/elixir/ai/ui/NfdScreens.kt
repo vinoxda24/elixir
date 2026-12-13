@@ -2422,6 +2422,7 @@ private fun GrupPage(
     // Menu long-press kartu grup: Edit, Hapus, Tambah.
     var menuGroup by remember { mutableStateOf<LocalGroup?>(null) }
     var renameTarget by remember { mutableStateOf<LocalGroup?>(null) }
+    var editMembersTarget by remember { mutableStateOf<LocalGroup?>(null) }
     var deleteTarget by remember { mutableStateOf<LocalGroup?>(null) }
     // v0.1.6: TAB GRUP DIRAPIHKAN ala Muse Multi (screenshot
     // 19472_87_jkda.jpg) — pil filter Chat pribadi/Grup/Semua +
@@ -2577,6 +2578,7 @@ private fun GrupPage(
                 onOpenGroupChat(group, lastId); menuGroup = null
             },
             onEdit = { renameTarget = group; menuGroup = null },
+            onEditMembers = { editMembersTarget = group; menuGroup = null },
             onChangePhoto = { onChangeGroupPhoto(group); menuGroup = null },
             onDelete = { deleteTarget = group; menuGroup = null },
             onAdd = { showCreate = true; menuGroup = null },
@@ -2590,6 +2592,17 @@ private fun GrupPage(
             onSave = { newName ->
                 onUpdateGroup(group, newName, group.memberIds)
                 renameTarget = null
+            },
+        )
+    }
+    editMembersTarget?.let { group ->
+        EditMembersDialog(
+            group = group,
+            accounts = accounts,
+            onDismiss = { editMembersTarget = null },
+            onSave = { memberIds ->
+                onUpdateGroup(group, group.name, memberIds)
+                editMembersTarget = null
             },
         )
     }

@@ -2595,6 +2595,7 @@ fun GroupMenuDialog(
     onDismiss: () -> Unit,
     onOpen: () -> Unit = {},
     onEdit: () -> Unit,
+    onEditMembers: () -> Unit = {},
     onChangePhoto: () -> Unit = {},
     onDelete: () -> Unit,
     onAdd: () -> Unit,
@@ -2633,6 +2634,8 @@ fun GroupMenuDialog(
                 listOf(
                     "Buka" to onOpen,
                     "Edit" to onEdit,
+                    // v0.4.10 (Bos): Edit anggota grup (tambah/hapus).
+                    "Edit anggota" to onEditMembers,
                     "Ganti profil grup" to onChangePhoto,
                     "Hapus" to onDelete,
                     "Tambah" to onAdd,
@@ -2855,6 +2858,70 @@ fun CreateGroupDialog(
                 }
             }
         
+    }
+}
+
+
+@Composable
+fun EditMembersDialog(
+    group: LocalGroup,
+    accounts: List<MuseAccount>,
+    onDismiss: () -> Unit,
+    onSave: (List<String>) -> Unit,
+) {
+    val p = NfdColors
+    // v0.4.10 (Bos): tambah/hapus anggota grup yang sudah ada,
+    // centang awal = anggota sekarang.
+    val selected = remember(group.id) {
+        mutableStateListOf<String>().apply { addAll(group.memberIds) }
+    }
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = "Edit anggota",
+        confirmButton = {
+            NfdButton(text = "Simpan", solid = true, onClick = {
+                if (selected.isEmpty()) return@NfdButton
+                onSave(selected.toList())
+            })
+        },
+        dismissButton = {
+            NfdButton(text = "Batal", onClick = onDismiss)
+        },
+    ) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                Text(group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = p.inkSoft)
+                Spacer(modifier = Modifier.height(8.dp))
+                accounts.forEach { account ->
+                    val checked = account.id in selected
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                if (checked) selected.remove(account.id) else selected.add(account.id)
+                            }
+                            .padding(vertical = 4.dp),
+                    ) {
+                        Checkbox(
+                            checked = checked,
+                            onCheckedChange = {
+                                if (it) selected.add(account.id) else selected.remove(account.id)
+                            },
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = p.gold,
+                                uncheckedColor = p.inkSoft,
+                                checkmarkColor = Color.White,
+                            ),
+                        )
+                        Text(
+                            text = account.label,
+                            fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink,
+                        )
+                    }
+                }
+            }
     }
 }
 
