@@ -901,7 +901,7 @@ fun NfdGroupChat(
                         message.text.contains("gagal:", ignoreCase = true))
             }
             val dotColor = when {
-                relayRunning -> Color(0xFFF6B531)
+                relayRunning -> Color(0xFFA78BFA)
                 // v0.3.26 (Bos): ngga ada tugas = warna Dynamic.
                 latestTask == null -> p.btn
                 latestTask.text.contains("gagal:", ignoreCase = true) -> Color.Black
@@ -909,7 +909,7 @@ fun NfdGroupChat(
                 latestTask.text.contains("jadi:", ignoreCase = true) -> Color(0xFF22C55E)
                 // Progres lama = selesai otomatis (hijau).
                 taskStale(latestTask.epochMs) -> Color(0xFF22C55E)
-                else -> Color(0xFFF6B531)
+                else -> Color(0xFFA78BFA)
             }
             // v0.3.22 (Bos): indikator berkedip saat tugas
             // berjalan, warna ikut status (kuning). Alpha dibaca
@@ -1515,7 +1515,7 @@ fun NfdGroupChat(
                             // berjalan; status lain tanpa border
                             // khusus supaya tidak mengganggu.
                             taskPulseColor = if (msg.senderLabel in runningTaskLabels) {
-                                Color(0xFFF6B531)
+                                Color(0xFFA78BFA)
                             } else {
                                 null
                             },
@@ -1847,7 +1847,7 @@ fun NfdGroupChat(
                                 lower.contains("jadi:") -> Color(0xFF22C55E)
                                 // v0.3.26: progres lama = selesai.
                                 taskStale(message.epochMs) -> Color(0xFF22C55E)
-                                else -> Color(0xFFF6B531)
+                                else -> Color(0xFFA78BFA)
                             }
                             Box {
                                 Row(
@@ -1922,7 +1922,7 @@ fun NfdGroupChat(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             listOf(
-                                Triple("berjalan", Color(0xFFF6B531), Color(0xFFF6B531)),
+                                Triple("berjalan", Color(0xFFA78BFA), Color(0xFFA78BFA)),
                                 Triple("stuk", Color(0xFFEF4444), Color(0xFFEF4444)),
                                 Triple("selesai", Color(0xFF22C55E), Color(0xFF22C55E)),
                                 Triple("gagal", Color.Black, p.ink),

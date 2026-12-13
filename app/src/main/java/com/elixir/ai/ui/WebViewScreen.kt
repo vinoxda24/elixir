@@ -97,7 +97,7 @@ private val WebHeaderMuted = Color(0xFF8A948D)
 private val WebHeaderBlue = Color(0xFF4A9EFF)
 private val WebHeaderMenu = Color(0xFF141816)
 private val WebHeaderMint = Color(0xFF7BF1A8)
-private val WebHeaderYellow = Color(0xFFF6B531)
+private val WebHeaderYellow = Color(0xFFA78BFA)
 
 @Composable
 fun WebViewWorkspaceScreen(
