@@ -2232,7 +2232,7 @@ private fun AkunPage(
                                     .fillMaxWidth()
                                     .height(if (gridCols >= 3) 30.dp else 34.dp)
                                     .clip(RoundedCornerShape(999.dp))
-                                    .background(p.btn.copy(alpha = 0.9f))
+                                    .background(Color.White.copy(alpha = 0.14f))
                                     .border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                     .clickable { onOpenAccount(account) },
                                 contentAlignment = Alignment.Center,
