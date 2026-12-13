@@ -166,7 +166,7 @@ object NfdThemes {
             ink = Color(0xFFEEF4F6),
             inkSoft = Color(0xFF9DB0BA),
             glass = Color(0xFFFFFFFF).copy(alpha = 0.13f),
-            glassStrong = Color(0xFF141414).copy(alpha = 0.92f),
+            glassStrong = Color.White.copy(alpha = 0.14f),
             glassSoft = Color(0xFFFFFFFF).copy(alpha = 0.10f),
             edge = Color(0xFFFFFFFF).copy(alpha = 0.20f),
             edgeSoft = Color(0xFFFFFFFF).copy(alpha = 0.09f),
