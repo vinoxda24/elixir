@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -95,7 +96,7 @@ fun NfdButton(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
             .then(
-                if (solid) Modifier.background(p.btn)
+                if (solid) Modifier.background(p.btn).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                 else if (glass) glassModifier.then(Modifier.border(1.dp, p.edge, RoundedCornerShape(999.dp)))
                 // v0.1.12: pil biasa (ghost) ikut Glass Lab — dulu
                 // latarnya datar p.glassStrong tanpa Haze, jadi slider
@@ -132,7 +133,7 @@ fun NfdChip(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
             .then(
-                if (on) Modifier.background(p.btn)
+                if (on) Modifier.background(p.btn).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                 // v0.1.8: pil kaca (off) ikut "Besar blur" — dulu
                 // latarnya datar p.glassSoft tanpa Haze, jadi slider
                 // blur tidak pernah mengubah pil apa pun.
@@ -141,7 +142,7 @@ fun NfdChip(
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .heightIn(min = 40.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -176,16 +177,16 @@ fun NfdField(
         // pil kaca lainnya — dulu latarnya datar p.field.
         // v0.1.12: opasitasnya juga ngikut "Opasitas kaca".
         modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
+            .clip(RoundedCornerShape(if (singleLine) 999.dp else 16.dp))
             .then(
                 if (hazeState != null) Modifier.hazeChild(state = hazeState) {
                     blurRadius = lab.blurDpEfektif.dp
                     backgroundColor = lab.scaledGlassAlpha(p.field)
                     noiseFactor = 0f
-                } else Modifier.background(lab.scaledGlassAlpha(p.field), RoundedCornerShape(999.dp))
+                } else Modifier.background(lab.scaledGlassAlpha(p.field), RoundedCornerShape(if (singleLine) 999.dp else 16.dp))
             )
-            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .border(1.dp, p.edgeSoft, RoundedCornerShape(if (singleLine) 999.dp else 16.dp))
+            .padding(horizontal = 14.dp, vertical = if (singleLine) 8.dp else 12.dp),
     ) {
         BasicTextField(
             value = value,
@@ -239,7 +240,8 @@ fun QuotaBar(percent: Int, modifier: Modifier = Modifier) {
         modifier = modifier
             .height(6.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(p.track),
+            .background(p.track)
+            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp)),
     ) {
         Box(
             modifier = Modifier
@@ -426,7 +428,7 @@ fun MessageBubble(
     // Bubble tidak diubah sama sekali.
     // v0.3.0 (keputusan Bos): bubble sendiri persis simulasi
     // drawer — teal pekat rgba(45,212,191,.85), teks #04241F.
-    val meText = p.btnInk
+    val meText = p.ink
     if (sys) {
         Text(
             text = text,
@@ -450,9 +452,9 @@ fun MessageBubble(
     val quoteLabel = parsedQuote?.label ?: replyToLabel
     val quoteText = parsedQuote?.quotedText ?: replyToText
     val shape = if (me) {
-        RoundedCornerShape(20.dp, 20.dp, 7.dp, 20.dp)
+        RoundedCornerShape(16.dp, 16.dp, 7.dp, 16.dp)
     } else {
-        RoundedCornerShape(20.dp, 20.dp, 20.dp, 7.dp)
+        RoundedCornerShape(16.dp, 16.dp, 16.dp, 7.dp)
     }
     // v0.3.22 (Bos): denyut border tugas — alpha naik-turun
     // ~1,3 detik per siklus. Nilai animasi dibaca di fase draw
@@ -499,25 +501,14 @@ fun MessageBubble(
                 // hard-code #04241F nyaris hitam = tidak terbaca.
                 if (highlighted) Modifier.background(
                     p.gold2.copy(alpha = if (me) 0.80f else 0.45f), shape)
-                else if (me) Modifier.background(
-                    // v0.3.1 (Bos: "Warna text gw"): background teal
-                    // simulasi WAJIB ter-render pekat. Lewat nfdGlass/
-                    // Haze, blur latar gelap menelan tint teal —
-                    // bubble tampil gelap transparan dan teks gelap
-                    // #04241F tidak kelihatan. Jadi background polos
-                    // teal alpha 0,85, tidak ditembuskan Material/
-                    // slider/blur sama sekali.
-                    p.bubbleMe, shape)
+                else if (me) Modifier.nfdGlass(shape, p.bubbleThem)
                 else Modifier.nfdGlass(shape, p.bubbleThem)
             )
             .then(
                 when {
                     highlighted -> Modifier.border(2.dp, p.gold, shape)
                     !me -> Modifier.border(1.dp, p.edgeSoft, shape)
-                    // v0.3.1 (keputusan Bos): border bubble sendiri
-                    // DIBUANG — bubble teal pekat simulasi tanpa
-                    // border, teks gelap terbaca di atasnya.
-                    else -> Modifier
+                    else -> Modifier.border(1.dp, p.edgeSoft, shape)
                 }
             )
             .then(
@@ -552,13 +543,13 @@ fun MessageBubble(
                 val quoteAccent = if (me) meText else p.btn
                 Row(
                     modifier = Modifier
-                        .widthIn(max = 312.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
                         .background(
                             if (me) meText.copy(alpha = 0.14f)
                             else lab.scaledGlassAlpha(p.glassSoft)
                         )
-                        .border(1.dp, quoteAccent.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                        .border(1.dp, quoteAccent.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
                         .then(if (onQuoteClick != null) Modifier.clickable(onClick = onQuoteClick) else Modifier)
                         .padding(horizontal = 8.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -651,6 +642,9 @@ fun MessageBubble(
                 } else {
                     bubbleText()
                 }
+            }
+            if (me) {
+                Box(modifier = Modifier.align(Alignment.End).padding(top = 4.dp).size(7.dp).clip(CircleShape).background(Color(0xFF22C55E)).border(1.dp, p.edge, CircleShape))
             }
             if (!reaction.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(5.dp))
@@ -795,9 +789,9 @@ private fun BubbleAttachments(attachments: List<MessageAttachment>, me: Boolean)
                         modifier = Modifier
                             .width(if (images.size == 1) 168.dp else 108.dp)
                             .height(if (images.size == 1) 126.dp else 96.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(p.glassSoft)
-                            .border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
+                            .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                             .clickable { open(att) },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -826,9 +820,9 @@ private fun BubbleAttachments(attachments: List<MessageAttachment>, me: Boolean)
         files.forEach { att ->
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(p.glassSoft)
-                    .border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                     .clickable { open(att) }
                     .padding(horizontal = 10.dp, vertical = 7.dp),
             ) {

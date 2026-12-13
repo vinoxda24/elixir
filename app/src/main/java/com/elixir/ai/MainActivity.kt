@@ -132,6 +132,10 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { permissionRefreshTick++ }
 
+    private val cameraStartupPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { permissionRefreshTick++ }
+
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -522,9 +526,8 @@ class MainActivity : ComponentActivity() {
         requestNotificationPermissionIfNeeded()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED
-        ) {
-            imagePermissionLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES)
-        }
+        ) imagePermissionLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES)
+        else if (!isCameraGranted()) cameraStartupPermissionLauncher.launch(Manifest.permission.CAMERA)
         runCatching { handleNotificationIntent(intent) }
         ContextCompat.registerReceiver(
             this,
@@ -1138,8 +1141,6 @@ class MainActivity : ComponentActivity() {
                 Toast.LENGTH_LONG
             ).show()
             if (ok) {
-                // Sesi WebView dipulihkan dari file: restart proses
-                // supaya WebView membaca file sesi baru, bukan sesi lama.
                 val intent = packageManager.getLaunchIntentForPackage(packageName)
                 intent?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 startActivity(intent)

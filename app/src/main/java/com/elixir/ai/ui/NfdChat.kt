@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -87,6 +89,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -99,6 +102,7 @@ import com.elixir.ai.TeamStore
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // ======================================================================
 // HALAMAN OBROLAN — file desain Baru 6 (.chat-shell).
@@ -147,7 +151,7 @@ fun ObrolanPage(
             .padding(bottom = 150.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        GlassCard(shape = RoundedCornerShape(26.dp)) {
+        GlassCard(shape = RoundedCornerShape(16.dp)) {
             Column {
                 // Daftar agen (horizontal di HP — file: .chat-side mobile).
                 Row(
@@ -163,10 +167,10 @@ fun ObrolanPage(
                         val color = hexColor(agent.colorHex)
                         Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .then(
                                     // v0.1.12: baris agen aktif ikut Glass Lab.
-                                    if (on) Modifier.nfdGlass(RoundedCornerShape(14.dp), p.glassStrong)
+                                    if (on) Modifier.nfdGlass(RoundedCornerShape(16.dp), p.glassStrong)
                                     else Modifier
                                 )
                                 .clickable { activePeer = index }
@@ -284,7 +288,7 @@ fun ObrolanPage(
                             MessageBubble(from = null, text = notice, me = false, sys = true)
                         }
                         items(logMessages, key = { it.id }) { msg ->
-                            val me = msg.senderId == "user"
+                val me = msg.senderId == "user"
                             val sys = msg.senderId == "system"
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 MessageBubble(
@@ -399,7 +403,7 @@ fun AktivitasPage(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { (icon, label, action) ->
                     GlassCard(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.weight(1f),
                         onClick = action,
                     ) {
@@ -423,7 +427,7 @@ fun AktivitasPage(
             }
         }
         // Grafik (file: .chart-card).
-        GlassCard(shape = RoundedCornerShape(26.dp)) {
+        GlassCard(shape = RoundedCornerShape(16.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -451,7 +455,8 @@ fun AktivitasPage(
                                 .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 5.dp, bottomEnd = 5.dp))
                                 .background(
                                     Brush.verticalGradient(listOf(p.gold2, p.gold))
-                                ),
+                                )
+                                .border(1.dp, p.edgeSoft, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 5.dp, bottomEnd = 5.dp)),
                         )
                         Spacer(modifier = Modifier.height(7.dp))
                         Text(
@@ -465,7 +470,7 @@ fun AktivitasPage(
         }
         // Kartu Sesi (telemetri lokal — WebView hangat, cookie, RAM).
         telemetry?.let { t ->
-            GlassCard(shape = RoundedCornerShape(26.dp)) {
+            GlassCard(shape = RoundedCornerShape(16.dp)) {
                 Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
                     Text(
                         text = "Sesi",
@@ -486,7 +491,7 @@ fun AktivitasPage(
             }
         }
         // Umpan (file: .feed-card).
-        GlassCard(shape = RoundedCornerShape(26.dp)) {
+        GlassCard(shape = RoundedCornerShape(16.dp)) {
             Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
                 if (shownFeed.isEmpty()) {
                     Text(
@@ -600,13 +605,17 @@ fun NfdGroupChat(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val listState = rememberLazyListState()
-    var input by remember { mutableStateOf("") }
+    val lastReadAtOpen = remember(group.id) { context.getSharedPreferences("elixir_group_read", android.content.Context.MODE_PRIVATE).getLong("last_read_" + group.id, 0L) }
+    LaunchedEffect(listState.firstVisibleItemIndex, group.id) { context.getSharedPreferences("elixir_scroll", android.content.Context.MODE_PRIVATE).edit().putInt(group.id, listState.firstVisibleItemIndex).apply() }
+    var input by remember(group.id) { mutableStateOf(context.getSharedPreferences("elixir_drafts", android.content.Context.MODE_PRIVATE).getString(group.id, "") ?: "") }
+    LaunchedEffect(input, group.id) { context.getSharedPreferences("elixir_drafts", android.content.Context.MODE_PRIVATE).edit().putString(group.id, input).apply() }
     // v0.1.6: topik Tanya Jawab (dulu di kartu daftar grup).
     var qaTopic by remember { mutableStateOf("") }
     // v0.1.8: panel kontrol grup DISEMBUNYIKAN dari layar chat —
     // dibuka lewat ikon gerigi di header (sejajar avatar grup),
     // ketuk lagi untuk tutup. Pesan dapat ruang layar utama.
     var controlsOpen by remember { mutableStateOf(false) }
+    var detailOpen by remember { mutableStateOf(false) }
     // v0.3.6 (Bos): grup dibuka = pesan sampai terbaru dianggap
     // dibaca, badge daftar grup ikut turun.
     LaunchedEffect(group.id, messages.maxOfOrNull { it.epochMs } ?: 0L) {
@@ -729,6 +738,7 @@ fun NfdGroupChat(
     }
     // v0.1.8: menu lampiran "+" + dialog buat polling.
     var attachMenuOpen by remember { mutableStateOf(false) }
+    val keyboardController = LocalSoftwareKeyboardController.current
     var pollDialogOpen by remember { mutableStateOf(false) }
     var pollQuestion by remember { mutableStateOf("") }
     val pollOptions = remember { mutableStateListOf("", "") }
@@ -900,7 +910,7 @@ fun NfdGroupChat(
                         message.text.contains("gagal:", ignoreCase = true))
             }
             val dotColor = when {
-                relayRunning -> Color(0xFFF6B531)
+                relayRunning -> Color(0xFFA78BFA)
                 // v0.3.26 (Bos): ngga ada tugas = warna Dynamic.
                 latestTask == null -> p.btn
                 latestTask.text.contains("gagal:", ignoreCase = true) -> Color.Black
@@ -908,7 +918,7 @@ fun NfdGroupChat(
                 latestTask.text.contains("jadi:", ignoreCase = true) -> Color(0xFF22C55E)
                 // Progres lama = selesai otomatis (hijau).
                 taskStale(latestTask.epochMs) -> Color(0xFF22C55E)
-                else -> Color(0xFFF6B531)
+                else -> Color(0xFFA78BFA)
             }
             // v0.3.22 (Bos): indikator berkedip saat tugas
             // berjalan, warna ikut status (kuning). Alpha dibaca
@@ -1039,6 +1049,7 @@ fun NfdGroupChat(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
+                modifier = Modifier.clickable { detailOpen = true },
                 text = group.name,
                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                 fontSize = 15.68.sp, color = p.ink,
@@ -1046,7 +1057,7 @@ fun NfdGroupChat(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Text(
-                text = "${group.memberIds.size} anggota · ${if (group.qaMode) "Tanya Jawab aktif" else "Tanya Jawab mati"}",
+                text = "${group.memberIds.size} anggota · ${when (group.transportMode) { "bridge" -> "Bridge"; "realtime" -> "Realtime"; else -> "Lokal" }} · ${if (group.qaMode) "Tanya Jawab aktif" else "Tanya Jawab mati"}",
                 fontFamily = NeueEinstellung, fontSize = 10.88.sp, color = p.inkSoft,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -1244,7 +1255,7 @@ fun NfdGroupChat(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .then(
                         if (hazeState != null) Modifier.hazeChild(state = hazeState) {
                             blurRadius = lab.blurDpEfektif.dp
@@ -1253,7 +1264,7 @@ fun NfdGroupChat(
                             noiseFactor = 0f
                         } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft))
                     )
-                    .border(1.dp, p.gold, RoundedCornerShape(12.dp))
+                    .border(1.dp, p.gold, RoundedCornerShape(16.dp))
                     .clickable { jumpTarget = pinnedMsg.messageId }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1300,7 +1311,7 @@ fun NfdGroupChat(
             ) {
                 polls.forEach { poll ->
                     val totalVotes = poll.options.sumOf { it.votes }
-                    GlassCard(shape = RoundedCornerShape(18.dp)) {
+                    GlassCard(shape = RoundedCornerShape(16.dp)) {
                         Column(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1370,15 +1381,28 @@ fun NfdGroupChat(
                 .graphicsLayer { translationY = -imeBottomPx.toFloat() },
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.weight(1f)) {
         LazyColumn(
             state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(11.dp),
         ) {
-            items(shownMessages, key = { it.id }) { msg ->
+            itemsIndexed(shownMessages, key = { _, it -> it.id }) { idx, msg ->
+                            val prevMsg = shownMessages.getOrNull(idx - 1)
+                val dayFmt = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale("id", "ID"))
+                if (prevMsg == null || dayFmt.format(java.util.Date(prevMsg.epochMs)) != dayFmt.format(java.util.Date(msg.epochMs))) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(text = dayFmt.format(java.util.Date(msg.epochMs)), fontFamily = NeueEinstellung, fontSize = 11.sp, color = p.inkSoft, modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(lab.scaledGlassAlpha(p.glassSoft)).border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 3.dp))
+                    }
+                }
+                if (lastReadAtOpen > 0 && msg.epochMs > lastReadAtOpen && (prevMsg == null || prevMsg.epochMs <= lastReadAtOpen)) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(modifier = Modifier.weight(1f).height(1.dp).background(p.btn.copy(alpha = 0.6f)))
+                        Text(text = "Pesan baru", fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = p.btn)
+                        Box(modifier = Modifier.weight(1f).height(1.dp).background(p.btn.copy(alpha = 0.6f)))
+                    }
+                }
                 val me = msg.senderId == "user"
                 val sys = msg.senderId == "system"
                 val senderColor = agents.firstOrNull {
@@ -1514,7 +1538,7 @@ fun NfdGroupChat(
                             // berjalan; status lain tanpa border
                             // khusus supaya tidak mengganggu.
                             taskPulseColor = if (msg.senderLabel in runningTaskLabels) {
-                                Color(0xFFF6B531)
+                                Color(0xFFA78BFA)
                             } else {
                                 null
                             },
@@ -1542,14 +1566,16 @@ fun NfdGroupChat(
                 }
             }
         }
+        }
         // v0.3.5: bar mode Pilih teks — petunjuk + Selesai.
         if (textSelectMsgId != null) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(lab.scaledGlassAlpha(p.glassSoft))
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1574,7 +1600,7 @@ fun NfdGroupChat(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .then(
                         if (hazeState != null) Modifier.hazeChild(state = hazeState) {
                             blurRadius = lab.blurDpEfektif.dp
@@ -1583,6 +1609,7 @@ fun NfdGroupChat(
                             noiseFactor = 0f
                         } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft))
                     )
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1726,7 +1753,7 @@ fun NfdGroupChat(
             // lampiran (Kamera, Foto, Video, Audio, File, Polling).
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .then(
                         // Composer di bawah layar: slider "Blur
@@ -1745,20 +1772,21 @@ fun NfdGroupChat(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = "Lampiran",
                     tint = p.gold,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(26.dp),
                 )
             }
             NfdField(
                 value = input,
                 onValueChange = { input = it },
                 placeholder = "Tulis pesan ke ${group.name}…",
-                modifier = Modifier.weight(1f),
+                singleLine = false,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp, max = 120.dp),
             )
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .background(p.btn.copy(alpha = 0.92f))
+                    .background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                     .clickable {
                         if (input.isNotBlank() || pendingAttachments.isNotEmpty()) {
                             onSend(input, replyTarget)
@@ -1772,7 +1800,7 @@ fun NfdGroupChat(
                     imageVector = Icons.AutoMirrored.Rounded.Send,
                     contentDescription = "Kirim",
                     tint = p.btnInk,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
@@ -1810,8 +1838,7 @@ fun NfdGroupChat(
                 contentAlignment = Alignment.Center,
             ) {
                 GlassCard(
-                    shape = RoundedCornerShape(28.dp),
-                    showBorder = false,
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         // v0.3.26 (Bos): panel tugas dikecilin,
                         // maks 85% lebar layar, tetap tengah.
@@ -1845,7 +1872,7 @@ fun NfdGroupChat(
                                 lower.contains("jadi:") -> Color(0xFF22C55E)
                                 // v0.3.26: progres lama = selesai.
                                 taskStale(message.epochMs) -> Color(0xFF22C55E)
-                                else -> Color(0xFFF6B531)
+                                else -> Color(0xFFA78BFA)
                             }
                             Box {
                                 Row(
@@ -1877,6 +1904,7 @@ fun NfdGroupChat(
                                     expanded = taskMenuFor?.id == message.id,
                                     onDismissRequest = { taskMenuFor = null },
                                     containerColor = p.solidSurface,
+                                    modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp)),
                                 ) {
                                     // v0.3.6 (Bos): opsi tugas ditekan
                                     // sama Muse Multi — Ingatkan,
@@ -1919,7 +1947,7 @@ fun NfdGroupChat(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             listOf(
-                                Triple("berjalan", Color(0xFFF6B531), Color(0xFFF6B531)),
+                                Triple("berjalan", Color(0xFFA78BFA), Color(0xFFA78BFA)),
                                 Triple("stuk", Color(0xFFEF4444), Color(0xFFEF4444)),
                                 Triple("selesai", Color(0xFF22C55E), Color(0xFF22C55E)),
                                 Triple("gagal", Color.Black, p.ink),
@@ -1960,7 +1988,7 @@ fun NfdGroupChat(
                 contentAlignment = Alignment.Center,
             ) {
                 GlassCard(
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth(0.82f)
                         .clickable { },
@@ -2010,7 +2038,7 @@ fun NfdGroupChat(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(p.btn.copy(alpha = 0.92f))
+                                .background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                 .clickable {
                                     val gelar = titleDraft.trim()
                                     titlePrefs.edit().putString(label, gelar).apply()
@@ -2059,7 +2087,7 @@ fun NfdGroupChat(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(999.dp))
-                                        .background(p.btn.copy(alpha = 0.92f))
+                                        .background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                         .clickable {
                                             profileLabel = null
                                             onOpenAccount(account)
@@ -2114,6 +2142,7 @@ fun NfdGroupChat(
                                                 Modifier.background(p.gold.copy(alpha = 0.30f))
                                             else Modifier
                                         )
+                                        .border(1.dp, p.edgeSoft, CircleShape)
                                         .clickable {
                                             setReaction(msg.id, emoji)
                                             msgMenu = null
@@ -2127,10 +2156,10 @@ fun NfdGroupChat(
                     }
                     // Menu ringkas berikon.
                     GlassCard(
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.width(212.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.width(320.dp),
                     ) {
-                        Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                        androidx.compose.foundation.layout.FlowRow(modifier = Modifier.padding(vertical = 6.dp), maxItemsInEachRow = 2) {
                             @Composable
                             fun item(
                                 icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -2140,7 +2169,7 @@ fun NfdGroupChat(
                             ) {
                                 Row(
                                     modifier = Modifier
-                                        .fillMaxWidth()
+                                        .width(160.dp)
                                         .clickable { action() }
                                         .padding(horizontal = 16.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -2241,15 +2270,15 @@ fun NfdGroupChat(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .expandedScrim()
                     .background(Color.Black.copy(alpha = 0.45f))
                     .clickable(onClick = { attachMenuOpen = false }),
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 GlassCard(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
-                        .fillMaxWidth(0.92f)
+                        .fillMaxWidth(0.78f)
+                        .offset(y = (-(imeBottomPx / density.density)).dp)
                         // v0.3.1 (Bos: panel salah arah ke bawah +
                         // ketutup keyboard): panel muncul KE ATAS
                         // dari composer dan naik mengikuti keyboard
@@ -2257,8 +2286,9 @@ fun NfdGroupChat(
                         // keyboard. Latar pekat solid Salt di bawah
                         // kaca supaya teks chat di belakang tidak
                         // tembus tumpang tindih (v0.3.7: bukan teal).
-                        .padding(bottom = 96.dp + with(density) { imeBottomPx.toDp() })
-                        .background(p.solidSurface, RoundedCornerShape(22.dp))
+                        .padding(bottom = 84.dp)
+                        .background(p.solidSurface, RoundedCornerShape(16.dp))
+                        .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                         .clickable(enabled = true, onClick = {}),
                 ) {
                     // v0.3.1 (Bos: "Di simulasi ngga gini perasaan"):
@@ -2266,7 +2296,7 @@ fun NfdGroupChat(
                     // item radius 18 padding 13/8/11, lingkaran ikon
                     // 42, urutan Kamera/Foto/Video/Audio/File/Polling.
                     Column(
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         listOf(
@@ -2282,9 +2312,9 @@ fun NfdGroupChat(
                                     Column(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .background(p.glassSoft, RoundedCornerShape(18.dp))
-                                            .border(1.dp, p.edgeSoft, RoundedCornerShape(18.dp))
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(p.glassSoft, RoundedCornerShape(16.dp))
+                                            .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                                             .clickable {
                                                 attachMenuOpen = false
                                                 if (action == GroupAttachAction.POLL) {
@@ -2297,13 +2327,13 @@ fun NfdGroupChat(
                                                     onAttachAction(action)
                                                 }
                                             }
-                                            .padding(top = 13.dp, start = 8.dp, end = 8.dp, bottom = 11.dp),
+                                            .padding(top = 10.dp, start = 6.dp, end = 6.dp, bottom = 8.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(7.dp),
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(42.dp)
+                                                .size(36.dp)
                                                 .clip(CircleShape)
                                                 .background(p.gold.copy(alpha = 0.16f), CircleShape)
                                                 .border(1.dp, p.edge, CircleShape),
@@ -2311,7 +2341,6 @@ fun NfdGroupChat(
                                         ) {
                                             Icon(imageVector = icon, contentDescription = null, tint = p.gold, modifier = Modifier.size(21.dp))
                                         }
-                                        Text(label, fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.ink, maxLines = 1)
                                     }
                                 }
                             }
@@ -2334,7 +2363,7 @@ fun NfdGroupChat(
                 contentAlignment = Alignment.Center,
             ) {
                 GlassCard(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth(0.88f)
                         .clickable(enabled = true, onClick = {}),
@@ -2389,6 +2418,14 @@ fun NfdGroupChat(
                 }
             }
         }
+        if (detailOpen) {
+            GlassDialog(onDismiss = { detailOpen = false }, title = group.name, confirmButton = { NfdButton(text = "Tutup", solid = true, onClick = { detailOpen = false }) }, dismissButton = {}) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(text = "${group.memberIds.size} anggota · ${when (group.transportMode) { "bridge" -> "Bridge"; "realtime" -> "Realtime"; else -> "Lokal" }}", fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft)
+                    memberLabels.forEach { label -> Text(text = "• $label", fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.ink) }
+                }
+            }
+        }
         editMsg?.let { msg ->
             GlassDialog(
                 onDismiss = { editMsg = null },
@@ -2404,7 +2441,7 @@ fun NfdGroupChat(
                     NfdButton(text = "Batal", onClick = { editMsg = null })
                 },
             ) {
-                    NfdField(value = editText, onValueChange = { editText = it }, placeholder = "Isi pesan")
+                    NfdField(value = editText, onValueChange = { editText = it }, placeholder = "Isi pesan", singleLine = false, modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp, max = 220.dp))
                 
             }
         }
@@ -2474,7 +2511,7 @@ fun GlassDialog(
         contentAlignment = Alignment.Center,
     ) {
         GlassCard(
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(16.dp),
             showBorder = true,
             modifier = Modifier
                 .fillMaxWidth(0.85f)
@@ -2546,8 +2583,8 @@ fun AddAccountDialog(
                                 .clip(CircleShape)
                                 .background(preset.color)
                                 .border(
-                                    width = if (preset.id == accentId) 2.dp else 0.dp,
-                                    color = if (preset.id == accentId) p.ink else Color.Transparent,
+                                    width = if (preset.id == accentId) 2.dp else 1.dp,
+                                    color = if (preset.id == accentId) p.ink else p.edgeSoft,
                                     shape = CircleShape,
                                 )
                                 .clickable { accentId = preset.id },
@@ -2585,7 +2622,7 @@ fun GroupMenuDialog(
         contentAlignment = Alignment.Center,
     ) {
         GlassCard(
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(16.dp),
             showBorder = true,
             modifier = Modifier
                 .fillMaxWidth(0.85f)
@@ -2845,7 +2882,7 @@ private fun StatCard(num: String, numSmall: String, label: String, modifier: Mod
     val p = NfdColors
     GlassCard(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
@@ -2910,7 +2947,7 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                 .clickable(onClick = onDismiss),
         )
         GlassCard(
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(16.dp),
             // Panel di bawah layar: blur-nya slider "Blur latar
             // bawah" (dock sudah dibuang di UI drawer, slider itu
             // kini mengatur panel bawah + composer — nyata berubah).
@@ -3070,7 +3107,8 @@ private fun ProfileQuotaRow(label: String, percent: Int?) {
                 .weight(1f)
                 .height(6.dp)
                 .clip(RoundedCornerShape(99.dp))
-                .background(Color.White.copy(alpha = 0.13f)),
+                .background(Color.White.copy(alpha = 0.13f))
+                .border(1.dp, p.edgeSoft, RoundedCornerShape(99.dp)),
         ) {
             if (percent != null) {
                 Box(

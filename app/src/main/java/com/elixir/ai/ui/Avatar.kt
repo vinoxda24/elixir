@@ -205,7 +205,7 @@ fun AccountAvatar(
             .size(size)
             .shadow(shadowElevation, shape, clip = false)
             .clip(shape)
-            .then(if (showRing) Modifier.border(2.dp, ringColor, shape) else Modifier)
+            .then(if (showRing) Modifier.border(2.dp, ringColor, shape) else Modifier.border(1.dp, NfdColors.edgeSoft, shape))
             .then(
                 if (onClick != null || onLongClick != null) Modifier.combinedClickable(
                     onClick = { onClick?.invoke() },
