@@ -1177,7 +1177,7 @@ private fun PengaturanPage(
                                 .sizeIn(minHeight = 40.dp)
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(
-                                    if (on) p.btn.copy(alpha = 0.92f)
+                                    if (on) Color.White.copy(alpha = 0.14f)
                                     else Color.White.copy(alpha = 0.07f)
                                 )
                                 .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
@@ -1188,7 +1188,7 @@ private fun PengaturanPage(
                                 text = type,
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                                 fontSize = 11.52.sp,
-                                color = if (on) p.btnInk else p.ink,
+                                color = if (on) p.ink else p.ink,
                                 maxLines = 1,
                             )
                         }
@@ -1456,7 +1456,7 @@ private fun WideButton(text: String, primary: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(999.dp))
             .background(
-                if (primary) p.btn.copy(alpha = 0.92f)
+                if (primary) Color.White.copy(alpha = 0.14f)
                 else Color.White.copy(alpha = 0.07f)
             )
             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
@@ -1468,7 +1468,7 @@ private fun WideButton(text: String, primary: Boolean, onClick: () -> Unit) {
             text = text,
             fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
             fontSize = 14.88.sp,
-            color = if (primary) p.btnInk else p.ink,
+            color = if (primary) p.ink else p.ink,
             maxLines = 1,
         )
     }
@@ -2231,7 +2231,7 @@ private fun AkunPage(
                                     text = "Buka",
                                     fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                                     fontSize = if (gridCols >= 3) 11.84.sp else 12.8.sp,
-                                    color = p.btnInk,
+                                    color = p.ink,
                                 )
                             }
                         }
@@ -2575,7 +2575,7 @@ private fun GrupPage(
 /** v0.3.17 (Bos): badge angka belum-dibaca BULAT — lingkaran
  *  diameter tetap 24dp untuk 1, 10, sampai 99+, tidak memanjang
  *  jadi pil mengikuti digit; font mengecil supaya angka muat.
- *  Warna Dynamic tetap: latar p.btn, teks p.btnInk. */
+ *  Warna Dynamic tetap: latar p.btn, teks p.ink. */
 @Composable
 private fun UnreadBadge(count: Int) {
     val p = NfdColors
@@ -2596,7 +2596,7 @@ private fun UnreadBadge(count: Int) {
                 2 -> 11.sp
                 else -> 9.sp
             },
-            color = p.btnInk, maxLines = 1, softWrap = false,
+            color = p.ink, maxLines = 1, softWrap = false,
         )
     }
 }
@@ -2858,14 +2858,14 @@ private fun GroupFilterPill(
             Text(
                 text = label,
                 fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp, color = if (on) p.btnInk else p.ink,
+                fontSize = 13.sp, color = if (on) p.ink else p.ink,
                 maxLines = 1, softWrap = false,
             )
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .then(
-                        if (on) Modifier.background(p.btnInk.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
+                        if (on) Modifier.background(p.ink.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
                             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                         // v0.1.12: lencana jumlah (off) ikut Glass Lab.
                         else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassStrong)
@@ -2876,7 +2876,7 @@ private fun GroupFilterPill(
                 Text(
                     text = "$count",
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp, color = if (on) p.btnInk else p.inkSoft,
+                    fontSize = 11.sp, color = if (on) p.ink else p.inkSoft,
                 )
             }
         }

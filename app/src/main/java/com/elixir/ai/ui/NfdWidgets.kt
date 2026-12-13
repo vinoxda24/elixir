@@ -113,7 +113,7 @@ fun NfdButton(
             fontFamily = NeueEinstellung,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
-            color = if (solid) p.btnInk else p.ink,
+            color = if (solid) p.ink else p.ink,
             // v0.1.1: teks pil tidak boleh wrap/potong ("Sinkron kuota").
             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
         )
@@ -150,7 +150,7 @@ fun NfdChip(
             fontFamily = NeueEinstellung,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
-            color = if (on) p.btnInk else p.ink,
+            color = if (on) p.ink else p.ink,
             // v0.1.1: teks chip satu baris, tidak wrap di tengah kata.
             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
         )
@@ -494,7 +494,7 @@ fun MessageBubble(
                 // (highlight) tetap solid seperti sebelumnya.
                 // v0.2.6 (Bos: "Warna textnya bjir"): bubble sendiri
                 // = aksen pekat (p.btn, lantai alpha 0,88) + teks
-                // p.btnInk — pasangan kontras yang sama dengan tombol
+                // p.ink — pasangan kontras yang sama dengan tombol
                 // utama, ikut Dynamic (accent/onPrimary). Sebelumnya
                 // tint teal diskala Material Kaca Transparan jadi
                 // alpha ~0,30 di atas latar gelap sementara teks
@@ -627,7 +627,7 @@ fun MessageBubble(
                 fontWeight = if (me) FontWeight.SemiBold else FontWeight.Normal,
                 fontSize = 14.4.sp,
                 lineHeight = 21.6.sp,
-                // v0.2.6: warna teks bubble sendiri = p.btnInk,
+                // v0.2.6: warna teks bubble sendiri = p.ink,
                 // pasangan kontras p.btn (ikut Dynamic accent/
                 // onPrimary; gelap #04241F di atas teal terang,
                 // putih di atas aksen tema putih) — bukan lagi

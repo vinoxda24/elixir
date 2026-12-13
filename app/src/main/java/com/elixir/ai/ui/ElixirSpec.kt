@@ -146,7 +146,7 @@ fun PillSwitch(
                 .offset(x = knobX.dp, y = 2.dp)
                 .size(21.dp)
                 .clip(CircleShape)
-                .background(if (checked) p.btnInk else Color.White.copy(alpha = 0.85f))
+                .background(if (checked) p.ink else Color.White.copy(alpha = 0.85f))
                 .border(1.dp, p.edgeSoft, CircleShape),
         )
     }

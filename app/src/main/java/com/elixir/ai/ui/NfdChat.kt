@@ -1786,7 +1786,7 @@ fun NfdGroupChat(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                    .background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                     .clickable {
                         if (input.isNotBlank() || pendingAttachments.isNotEmpty()) {
                             onSend(input, replyTarget)
@@ -1799,7 +1799,7 @@ fun NfdGroupChat(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.Send,
                     contentDescription = "Kirim",
-                    tint = p.btnInk,
+                    tint = p.ink,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -2038,7 +2038,7 @@ fun NfdGroupChat(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                                .background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                 .clickable {
                                     val gelar = titleDraft.trim()
                                     titlePrefs.edit().putString(label, gelar).apply()
@@ -2052,7 +2052,7 @@ fun NfdGroupChat(
                             Text(
                                 text = "Simpan gelar",
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp, color = p.btnInk,
+                                fontSize = 13.sp, color = p.ink,
                             )
                         }
                         account?.usageQuota?.let { q ->
@@ -2087,7 +2087,7 @@ fun NfdGroupChat(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(999.dp))
-                                        .background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                                        .background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                         .clickable {
                                             profileLabel = null
                                             onOpenAccount(account)
@@ -2098,7 +2098,7 @@ fun NfdGroupChat(
                                     Text(
                                         text = "Buka akun",
                                         fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp, color = p.btnInk,
+                                        fontSize = 13.sp, color = p.ink,
                                     )
                                 }
                             }
