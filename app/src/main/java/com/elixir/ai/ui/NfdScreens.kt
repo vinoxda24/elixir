@@ -418,18 +418,6 @@ fun NfdHome(
                             onImportBackup = actions.onImportBackup,
                         )
                     }
-                    // Pudar atas: kartu yang scroll ke bawah
-                    // bilah judul memudar, tidak terpotong garis lurus.
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(24.dp)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(NfdColors.bgEnd.copy(alpha = 0.55f), Color.Transparent),
-                                ),
-                            ),
-                    )
                 }
             }
             }

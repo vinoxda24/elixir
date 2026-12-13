@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -100,6 +101,7 @@ import com.elixir.ai.TeamStore
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // ======================================================================
 // HALAMAN OBROLAN — file desain Baru 6 (.chat-shell).
@@ -285,7 +287,7 @@ fun ObrolanPage(
                             MessageBubble(from = null, text = notice, me = false, sys = true)
                         }
                         items(logMessages, key = { it.id }) { msg ->
-                            val me = msg.senderId == "user"
+                val me = msg.senderId == "user"
                             val sys = msg.senderId == "system"
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 MessageBubble(
@@ -602,6 +604,8 @@ fun NfdGroupChat(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val listState = rememberLazyListState()
+    val lastReadAtOpen = remember(group.id) { context.getSharedPreferences("elixir_group_read", android.content.Context.MODE_PRIVATE).getLong("last_read_" + group.id, 0L) }
+    LaunchedEffect(listState.firstVisibleItemIndex, group.id) { context.getSharedPreferences("elixir_scroll", android.content.Context.MODE_PRIVATE).edit().putInt(group.id, listState.firstVisibleItemIndex).apply() }
     var input by remember(group.id) { mutableStateOf(context.getSharedPreferences("elixir_drafts", android.content.Context.MODE_PRIVATE).getString(group.id, "") ?: "") }
     LaunchedEffect(input, group.id) { context.getSharedPreferences("elixir_drafts", android.content.Context.MODE_PRIVATE).edit().putString(group.id, input).apply() }
     // v0.1.6: topik Tanya Jawab (dulu di kartu daftar grup).
@@ -1380,7 +1384,21 @@ fun NfdGroupChat(
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(11.dp),
         ) {
-            items(shownMessages, key = { it.id }) { msg ->
+            itemsIndexed(shownMessages, key = { _, it -> it.id }) { idx, msg ->
+                            val prevMsg = shownMessages.getOrNull(idx - 1)
+                val dayFmt = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale("id", "ID"))
+                if (prevMsg == null || dayFmt.format(java.util.Date(prevMsg.epochMs)) != dayFmt.format(java.util.Date(msg.epochMs))) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(text = dayFmt.format(java.util.Date(msg.epochMs)), fontFamily = NeueEinstellung, fontSize = 11.sp, color = p.inkSoft, modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(lab.scaledGlassAlpha(p.glassSoft)).border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 3.dp))
+                    }
+                }
+                if (lastReadAtOpen > 0 && msg.epochMs > lastReadAtOpen && (prevMsg == null || prevMsg.epochMs <= lastReadAtOpen)) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(modifier = Modifier.weight(1f).height(1.dp).background(p.btn.copy(alpha = 0.6f)))
+                        Text(text = "Pesan baru", fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = p.btn)
+                        Box(modifier = Modifier.weight(1f).height(1.dp).background(p.btn.copy(alpha = 0.6f)))
+                    }
+                }
                 val me = msg.senderId == "user"
                 val sys = msg.senderId == "system"
                 val senderColor = agents.firstOrNull {
@@ -1544,16 +1562,12 @@ fun NfdGroupChat(
                 }
             }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(24.dp)
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(p.bgEnd.copy(alpha = 0.55f), Color.Transparent),
-                    ),
-                ),
-        )
+        val jumpScope = androidx.compose.runtime.rememberCoroutineScope()
+        if (shownMessages.isNotEmpty() && listState.firstVisibleItemIndex < shownMessages.lastIndex - 2) {
+            Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).size(48.dp).clip(CircleShape).background(p.btn.copy(alpha = 0.92f)).border(1.dp, p.edge, CircleShape).clickable { jumpScope.launch { listState.animateScrollToItem(shownMessages.lastIndex) } }, contentAlignment = Alignment.Center) {
+                Text(text = "↓", fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = p.btnInk)
+            }
+        }
         }
         // v0.3.5: bar mode Pilih teks — petunjuk + Selesai.
         if (textSelectMsgId != null) {
@@ -1767,7 +1781,8 @@ fun NfdGroupChat(
                 value = input,
                 onValueChange = { input = it },
                 placeholder = "Tulis pesan ke ${group.name}…",
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                singleLine = false,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp, max = 120.dp),
             )
             Box(
                 modifier = Modifier
@@ -2273,7 +2288,7 @@ fun NfdGroupChat(
                         // keyboard. Latar pekat solid Salt di bawah
                         // kaca supaya teks chat di belakang tidak
                         // tembus tumpang tindih (v0.3.7: bukan teal).
-                        .imePadding()
+                        .offset(y = (-imeBottomPx).dp)
                         .padding(bottom = 96.dp)
                         .background(p.solidSurface, RoundedCornerShape(16.dp))
                         .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
