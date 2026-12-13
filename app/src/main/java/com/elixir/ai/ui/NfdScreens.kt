@@ -1104,7 +1104,7 @@ private fun PengaturanPage(
                     fontSize = 15.2.sp, color = p.ink,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                listOf("Warna Solid", "Pemburaman", "Kaca Standar", "Kaca Transparan")
+                listOf("Warna Solid", "Pemburaman", "Kaca Standar", "Kaca Transparan", "Glassmorphism")
                     .forEachIndexed { index, label ->
                         SettingRadioRow(
                             label = label,

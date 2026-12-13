@@ -261,6 +261,7 @@ data class GlassLab(
         0 -> null
         1 -> maxOf(base * 1.8f, 40f)
         3 -> base * 0.7f
+        4 -> maxOf(base * 1.25f, 34f)
         else -> base
     }
 
@@ -269,6 +270,7 @@ data class GlassLab(
         get() = when (materialMode) {
             1 -> 1.6f
             3 -> 0.35f
+            4 -> 0.85f
             else -> 1f
         }
 }
@@ -296,7 +298,7 @@ object GlassLabStore {
             else GlassLab.Default.bottomBlurDp,
             darkMode = if (parts.size >= 7) parts[6] > 0.5f else true,
             followSystem = if (parts.size >= 8) parts[7] > 0.5f else false,
-            materialMode = if (parts.size >= 9) parts[8].toInt().coerceIn(0, 3) else 2,
+            materialMode = if (parts.size >= 9) parts[8].toInt().coerceIn(0, 4) else 2,
             titleBarBg = if (parts.size >= 10) parts[9].toInt().coerceIn(0, 2) else 0,
         )
     }
@@ -852,16 +854,17 @@ fun GlassCard(
             .shadow(
                 elevation = 18.dp,
                 shape = shape,
-                ambientColor = p.gold.copy(alpha = 0.18f),
-                spotColor = p.gold.copy(alpha = 0.22f),
+                ambientColor = p.gold.copy(alpha = 0.07f),
+                spotColor = p.gold.copy(alpha = 0.08f),
             )
+            .clip(shape)
             .then(glassModifier)
             .background(
                 Brush.linearGradient(
                     listOf(
                         Color.White.copy(alpha = 0.14f),
                         Color.Transparent,
-                        p.gold.copy(alpha = 0.07f),
+                        p.gold.copy(alpha = 0.025f),
                     )
                 ),
                 shape,
@@ -925,9 +928,9 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
     return shadow(
         elevation = 14.dp,
         shape = shape,
-        ambientColor = p.gold.copy(alpha = 0.16f),
-        spotColor = p.gold.copy(alpha = 0.20f),
-    ).then(
+        ambientColor = p.gold.copy(alpha = 0.06f),
+        spotColor = p.gold.copy(alpha = 0.075f),
+    ).clip(shape).then(
         if (materialBlur == null) {
             // Warna Solid: permukaan ber-lantai alpha (bubble sendiri)
             // tetap warna aksennya sendiri, bukan glassStrong —
@@ -954,7 +957,7 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
             listOf(
                 Color.White.copy(alpha = 0.12f),
                 Color.Transparent,
-                p.gold.copy(alpha = 0.06f),
+                p.gold.copy(alpha = 0.02f),
             )
         ),
         shape,
