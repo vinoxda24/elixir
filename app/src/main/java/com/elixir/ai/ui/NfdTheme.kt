@@ -742,7 +742,7 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
-                    .blur(wallpaperBlur * 0.5f),
+                    .blur(wallpaperBlur),
             )
         }
         // v0.3.5: Material Warna Solid — latar solid Salt
