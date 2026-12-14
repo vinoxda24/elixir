@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,18 +42,13 @@ fun PermissionsOnboardingDialog(
     onContinue: () -> Unit,
 ) {
     val p = NfdColors
-    AlertDialog(
-        onDismissRequest = {},
-        containerColor = p.solidSurface,
-        modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp)),
-        title = {
-            Text(
-                "Izin aplikasi",
-                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                fontSize = 21.sp, color = p.ink,
-            )
+    GlassDialog(
+        onDismiss = {},
+        title = "Izin aplikasi",
+        confirmButton = {
+            NfdButton(text = "Lanjutkan", solid = true, onClick = onContinue)
         },
-        text = {
+    ) {
             Column {
                 Text(
                     "Elixir butuh beberapa izin supaya rotasi, notifikasi, dan lampiran berjalan:",
@@ -86,11 +80,7 @@ fun PermissionsOnboardingDialog(
                     onRequest = onRequestMedia,
                 )
             }
-        },
-        confirmButton = {
-            NfdButton(text = "Lanjutkan", solid = true, onClick = onContinue)
-        },
-    )
+    }
 }
 
 @Composable

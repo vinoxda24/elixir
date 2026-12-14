@@ -768,6 +768,7 @@ private fun decodeSampled(bytes: ByteArray, maxPx: Int = 640): android.graphics.
 @Composable
 private fun BubbleAttachments(attachments: List<MessageAttachment>, me: Boolean) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
     val context = LocalContext.current
     fun open(att: MessageAttachment) {
         runCatching {
@@ -816,7 +817,7 @@ private fun BubbleAttachments(attachments: List<MessageAttachment>, me: Boolean)
                             .width(if (images.size == 1) 168.dp else 108.dp)
                             .height(if (images.size == 1) 126.dp else 96.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(p.glassSoft)
+                            .background(lab.scaledGlassAlpha(p.glassSoft))
                             .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                             .clickable { open(att) },
                         contentAlignment = Alignment.Center,
@@ -847,7 +848,7 @@ private fun BubbleAttachments(attachments: List<MessageAttachment>, me: Boolean)
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .background(p.glassSoft)
+                    .background(lab.scaledGlassAlpha(p.glassSoft))
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                     .clickable { open(att) }
                     .padding(horizontal = 10.dp, vertical = 7.dp),

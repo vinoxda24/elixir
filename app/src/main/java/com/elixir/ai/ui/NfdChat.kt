@@ -516,8 +516,10 @@ fun AktivitasPage(
                                     .fillMaxWidth(0.85f)
                                     .height((point.count.toFloat() / max * 92).dp.coerceAtLeast(4.dp))
                                     .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 5.dp, bottomEnd = 5.dp))
-                                    .background(
-                                        Brush.verticalGradient(listOf(p.gold2, p.gold))
+                                    .nfdGlass(
+                                        RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 5.dp, bottomEnd = 5.dp),
+                                        Color.White.copy(alpha = 0.55f),
+                                        minTintAlpha = 0.35f,
                                     )
                                     .border(1.dp, p.edgeSoft, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 5.dp, bottomEnd = 5.dp)),
                             )
@@ -1531,7 +1533,7 @@ fun NfdGroupChat(
                                             .fillMaxWidth()
                                             .height(5.dp)
                                             .clip(RoundedCornerShape(999.dp))
-                                            .background(p.glassSoft),
+                                            .background(lab.scaledGlassAlpha(p.glassSoft)),
                                     ) {
                                         if (fraction > 0f) {
                                             Box(
@@ -1776,7 +1778,7 @@ fun NfdGroupChat(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(lab.scaledGlassAlpha(p.glassSoft))
+                    .nfdGlass(RoundedCornerShape(16.dp), p.glassSoft)
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2413,7 +2415,7 @@ fun NfdGroupChat(
                                         .clip(CircleShape)
                                         .then(
                                             if (reactions[msg.id] == emoji)
-                                                Modifier.background(p.gold.copy(alpha = 0.30f))
+                                                Modifier.nfdGlass(CircleShape, p.glassStrong)
                                             else Modifier
                                         )
                                         .border(1.dp, p.edgeSoft, CircleShape)
@@ -2561,7 +2563,6 @@ fun NfdGroupChat(
                         // kaca supaya teks chat di belakang tidak
                         // tembus tumpang tindih (v0.3.7: bukan teal).
                         .padding(bottom = 84.dp)
-                        .background(p.solidSurface, RoundedCornerShape(16.dp))
                         .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                         .clickable(enabled = true, onClick = {}),
                 ) {
@@ -2587,7 +2588,7 @@ fun NfdGroupChat(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(16.dp))
-                                            .background(p.glassSoft, RoundedCornerShape(16.dp))
+                                            .nfdGlass(RoundedCornerShape(16.dp), p.glassSoft)
                                             .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                                             .clickable {
                                                 attachMenuOpen = false
@@ -2609,7 +2610,7 @@ fun NfdGroupChat(
                                             modifier = Modifier
                                                 .size(36.dp)
                                                 .clip(CircleShape)
-                                                .background(p.gold.copy(alpha = 0.16f), CircleShape)
+                                                .nfdGlass(CircleShape, p.glassSoft)
                                                 .border(1.dp, p.edge, CircleShape),
                                             contentAlignment = Alignment.Center,
                                         ) {

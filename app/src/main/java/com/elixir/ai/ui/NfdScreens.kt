@@ -762,7 +762,7 @@ private fun ElixirDrawer(
                                 modifier = Modifier
                                     .size(28.dp)
                                     .clip(RoundedCornerShape(9.dp))
-                                    .background(item.color.copy(alpha = 0.20f))
+                                    .nfdGlass(RoundedCornerShape(9.dp), p.glassSoft)
                                     .border(1.dp, p.edgeSoft, RoundedCornerShape(9.dp)),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -786,7 +786,7 @@ private fun ElixirDrawer(
                                     modifier = Modifier
                                         .size(22.dp)
                                         .clip(CircleShape)
-                                        .background(p.btn.copy(alpha = 0.22f))
+                                        .nfdGlass(CircleShape, p.glassSoft)
                                         .border(1.dp, p.edgeSoft, CircleShape),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -1215,9 +1215,9 @@ private fun PengaturanPage(
                                 .weight(1f)
                                 .sizeIn(minHeight = 40.dp)
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(
-                                    if (on) Color.White.copy(alpha = 0.14f)
-                                    else Color.White.copy(alpha = 0.07f)
+                                .nfdGlass(
+                                    RoundedCornerShape(999.dp),
+                                    if (on) p.glassStrong else p.glassSoft,
                                 )
                                 .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                                 .clickable { serverType = type },

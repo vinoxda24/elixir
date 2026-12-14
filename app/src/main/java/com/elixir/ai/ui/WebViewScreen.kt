@@ -33,17 +33,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -498,29 +495,32 @@ fun WebViewWorkspaceScreen(
     }
 
     if (showTitleDialog) {
-        AlertDialog(
-            onDismissRequest = { showTitleDialog = false },
-            containerColor = p.solidSurface,
-            modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp)),
-            title = { Text("Kasih titel") },
-            text = {
-                OutlinedTextField(
-                    value = titleInput,
-                    onValueChange = { if (it.length <= 32) titleInput = it },
-                    singleLine = true,
-                    label = { Text("Titel ${activeAccount.label}") },
-                    placeholder = { Text("Kosongkan untuk menghapus") }
-                )
-            },
+        GlassDialog(
+            onDismiss = { showTitleDialog = false },
+            title = "Kasih titel",
             confirmButton = {
-                TextButton(onClick = {
+                NfdButton(text = "Simpan", solid = true, onClick = {
                     onSetTitle(titleInput)
                     showTitleDialog = false
-                }) { Text("Simpan") }
+                })
             },
             dismissButton = {
-                TextButton(onClick = { showTitleDialog = false }) { Text("Batal") }
+                NfdButton(text = "Batal", onClick = { showTitleDialog = false })
+            },
+        ) {
+            Column {
+                Text(
+                    text = "Titel ${activeAccount.label}",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    color = p.inkSoft,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                NfdField(
+                    value = titleInput,
+                    onValueChange = { if (it.length <= 32) titleInput = it },
+                    placeholder = "Kosongkan untuk menghapus",
+                )
             }
-        )
+        }
     }
 }
