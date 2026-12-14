@@ -391,7 +391,7 @@ fun NfdTheme(content: @Composable () -> Unit) {
                 android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND,
             )
             activity?.window?.attributes = activity.window.attributes.apply {
-                blurBehindRadius = (effectiveBackgroundBlur(lab.glowAlpha) * 600).toInt() // v0.3.12: 2x lipat, slider tetap 100%
+                blurBehindRadius = (lab.glowAlpha * 600).toInt() // v0.3.12: 2x lipat, slider tetap 100%
             }
         }
     }
@@ -757,17 +757,6 @@ private fun boxBlurBitmap(src: Bitmap, radius: Int, passes: Int): Bitmap {
     return out
 }
 
-/**
- * v0.4.31 (Bos: blur yang ditandai sudah benar tapi salah naruh
- * — hanya sepetak; titik-titik dibuang): blur lembut itu kini
- * lantai dasar BG utama, rata penuh seluruh layar. Slider
- * "Blur latar" tetap mengatur di atas lantai ini (0% = blur
- * lembut dasar, 100% = blur maksimal), jadi wallpaper tidak
- * lagi tajam di luar bercak. Nilai slider Bos tidak diubah.
- */
-private fun effectiveBackgroundBlur(glowAlpha: Float): Float =
-    0.30f + 0.70f * glowAlpha.coerceIn(0f, 1f)
-
 @Composable
 private fun rememberBlurredBackground(src: Bitmap?, glowAlpha: Float): Bitmap? {
     // Kuantisasi 2,5% (v0.4.18: transisi geser slider lebih halus,
@@ -825,16 +814,9 @@ fun NfdBackground(modifier: Modifier = Modifier) {
     val custom = CustomWallpaper.bitmap
     val wallpaper = if (custom != null) null else WallpaperBitmap.bitmap
     val backgroundBitmap = rememberBlurredBackground(
-        custom ?: wallpaper, effectiveBackgroundBlur(lab.glowAlpha),
+        custom ?: wallpaper, lab.glowAlpha,
     )
-    // v0.4.29 (Bos: "sekalian blur bg utama biar ngga kerja
-    // 2kali", simulasi-blur mode Rata): BG utama satu lapis
-    // penuh merata — dasar warna rata, bitmap wallpaper
-    // ter-blur slider "Blur latar" satu lapis, scrim rata.
-    // 3 cahaya radial + gradasi tepi kiri DIHAPUS (itu bercak
-    // terang tidak rata walau slider blur 0). Warna Dynamic
-    // hanya teks/ikon/dll, BG tidak ikut Dynamic.
-    Box(modifier = modifier.fillMaxSize().background(p.bgMid)) {
+    Box(modifier = modifier.fillMaxSize()) {
         // Elixir v0.2.1 (verdict Bos: blur tidak berfungsi di semua
         // tab kecuali panel Lab Kaca): latar lama nyaris rata gelap
         // — wallpaper ter-pre-blur 28dp + scrim menelan pola, cahaya
@@ -867,6 +849,34 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                     .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f },
             )
         }
+        // Radial spek simulasi (amber/teal/biru) — kontras nyata
+        // di belakang kaca, bukan pelangi: tiga warna spek saja.
+        // Bila gambar pilihan Bos terpasang, radial dilewati:
+        // latar = gambar itu sendiri ter-blur gelap halus warna
+        // aslinya (target visual Salt dari video Bos), tanpa
+        // cucian warna tambahan.
+        if (custom == null) BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val w = maxWidth
+            val h = maxHeight
+            Box(
+                modifier = Modifier
+                    .offset(x = w * 0.78f - 170.dp, y = h * 0.08f - 150.dp)
+                    .size(340.dp, 300.dp)
+                    .background(Brush.radialGradient(listOf(p.glow1, Color.Transparent))),
+            )
+            Box(
+                modifier = Modifier
+                    .offset(x = w * 0.08f - 190.dp, y = h * 0.30f - 170.dp)
+                    .size(380.dp, 340.dp)
+                    .background(Brush.radialGradient(listOf(p.glow2, Color.Transparent))),
+            )
+            Box(
+                modifier = Modifier
+                    .offset(x = w * 0.88f - 210.dp, y = h * 0.88f - 190.dp)
+                    .size(420.dp, 380.dp)
+                    .background(Brush.radialGradient(listOf(p.glow3, Color.Transparent))),
+            )
+        }
         // Scrim gelap — keterbacaan. Gambar pilihan Bos digelapkan
         // lebih dalam (hasil Salt: gambar ter-blur sangat gelap,
         // samar warna aslinya); slider Scrim tetap mengatur.
@@ -892,6 +902,13 @@ fun NfdBackground(modifier: Modifier = Modifier) {
         // v0.4.15: lapis gema wallpaper di atas scrim DIHAPUS —
         // alpha-nya 0f (tidak terlihat sama sekali) tapi tetap
         // membayar blur live full-screen tiap frame.
+        // Redam cahaya tepi kiri (arah drawer) biar rata.
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(160.dp)
+                .background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent))),
+        )
         // v0.3.5: Material Warna Solid — latar solid Salt
         // #15121B menutup wallpaper/glow sepenuhnya.
         if (lab.materialMode == 0) {

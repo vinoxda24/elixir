@@ -47,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -236,14 +235,17 @@ fun NfdHome(
         // Kini drawer di-clip persis selebar yang terbuka
         // (tidak pernah di bawah konten) dan lembar konten
         // tanpa tint tembus — bersih seperti Salt.
-        val dialogBlurDp = if (dialogHost.entry != null || showGlassLab) {
-            lab.materialBlur() ?: 0f
-        } else 0f
+        // v0.4.32 (Bos: blur yang ditandai salah naruh, bukan
+        // bikin BG baru): blur seluruh lapisan konten+drawer
+        // saat dialog/Lab Kaca terbuka DICABUT — itu yang bikin
+        // bercak blur melayang di BG kosong di luar panel kaca
+        // (konten ter-blur, lapisan BG tidak). Blur kaca kini
+        // hanya di belakang permukaan kaca sendiri (GlassCard/
+        // dialog via Haze), penempatannya persis di panel.
         Box(
             modifier = Modifier
                 .width((drawerWidthDp * progress).dp)
                 .fillMaxHeight()
-                .then(if (dialogBlurDp > 0f) Modifier.blur(dialogBlurDp.dp) else Modifier)
                 .clipToBounds(),
         ) {
         ElixirDrawer(
@@ -262,7 +264,6 @@ fun NfdHome(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (dialogBlurDp > 0f) Modifier.blur(dialogBlurDp.dp) else Modifier)
                 // graphicsLayer: geser tanpa relayout tiap frame
                 // (offset lama + blur Haze = frame berat/smear).
                 .graphicsLayer {
