@@ -2083,24 +2083,50 @@ fun AccountDropdown(
             )
             Icon(painter = painterResource(R.drawable.ic_dz_chevron_down), contentDescription = null, tint = p.inkSoft, modifier = Modifier.size(14.dp))
         }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp)),
-            // v0.1.12: menu popup (window terpisah — Haze tidak bisa
-            // blur di sana), opasitasnya ikut "Opasitas kaca".
-            containerColor = p.solidSurface,
-        ) {
-            accounts.forEach { account ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "${account.label} (${account.usageQuota?.planName?.ifBlank { "Muse" } ?: "Muse"})",
-                            fontFamily = NeueEinstellung, color = p.ink,
-                        )
-                    },
-                    onClick = { onSelected(account.label); expanded = false },
-                )
+        // v0.4.57 (Bos screenshot form Agen baru): DropdownMenu
+        // Material terbuka ke atas menimpa kartu/form, teks
+        // tumpang tindih. Ganti dialog glass yang sudah ada di
+        // app (GlassDialog, tengah layar, tidak menimpa form),
+        // item nama akun saja tanpa "(Paket gratis)".
+        if (expanded) {
+            GlassDialog(
+                onDismiss = { expanded = false },
+                title = "Petakan ke akun",
+                dismissButton = {
+                    NfdButton(text = "Batal", solid = false, onClick = { expanded = false })
+                },
+            ) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    accounts.forEach { account ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .then(
+                                    if (account.label == selectedLabel) {
+                                        Modifier.background(Color.White.copy(alpha = 0.14f))
+                                            .border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
+                                    } else Modifier
+                                )
+                                .clickable {
+                                    onSelected(account.label)
+                                    expanded = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = account.label,
+                                fontFamily = NeueEinstellung, fontSize = 14.sp,
+                                color = p.ink, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
