@@ -856,6 +856,36 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                     .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f },
             )
         }
+        // v0.4.30 (Bos: "Di Salt banyak titik pantes rapih" +
+        // "Knapa lu ngga bikin kegitu titik blur rapih" + "Itu
+        // kan ngasal"): pola titik TERATUR ala Salt — jarak sama,
+        // ukuran sama, merata seluruh BG, bukan titik acak.
+        // Titik lembut (inti + halo samar) di atas bitmap
+        // ter-blur rata, di bawah scrim rata. Tanpa glow/cahaya.
+        androidx.compose.foundation.Canvas(
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            val step = 28.dp.toPx()
+            val coreR = 1.6.dp.toPx()
+            val haloR = 4.dp.toPx()
+            var y = step / 2f
+            while (y < size.height) {
+                var x = step / 2f
+                while (x < size.width) {
+                    val c = androidx.compose.ui.geometry.Offset(x, y)
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.04f),
+                        radius = haloR, center = c,
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.10f),
+                        radius = coreR, center = c,
+                    )
+                    x += step
+                }
+                y += step
+            }
+        }
         // Scrim gelap — keterbacaan. Gambar pilihan Bos digelapkan
         // lebih dalam (hasil Salt: gambar ter-blur sangat gelap,
         // samar warna aslinya); slider Scrim tetap mengatur.
