@@ -1404,7 +1404,7 @@ private fun PengaturanPage(
                     fontSize = 15.2.sp, color = p.ink,
                 )
                 Text(
-                    text = "Format sama dengan Muse Multi — backup lama bisa dipulihkan di sini.",
+                    text = "Format sama dengan Elixir — backup lama bisa dipulihkan di sini.",
                     fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -2067,30 +2067,81 @@ private fun AkunPage(
         // baru kolom mengembang) — pencarian lewat ikon itu saja.
         GlassCard(shape = RoundedCornerShape(16.dp)) {
             Column(modifier = Modifier.padding(12.dp)) {
+                // v0.4.16 (Bos: "tombol tampilan di naikin biar
+                // seperti ini"): pemilih grid 1/2/3 naik ke baris
+                // pil filter paling atas, sebaris di kanan seperti
+                // halaman Chat/Grup — bukan baris sendiri di bawah
+                // panel. Pil filter bisa digeser di area kirinya,
+                // pemilih grid tetap utuh tidak kepotong.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        NfdAccountFilter.entries.forEach { f ->
+                            GroupFilterPill(
+                                label = f.label, count = null,
+                                on = f == filter, onClick = { filter = f },
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color.White.copy(alpha = 0.07f))
+                            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        listOf(1, 2, 3).forEach { cols ->
+                            val on = cols == gridCols
+                            Box(
+                                modifier = Modifier
+                                    // Ramping seperti di Chat supaya
+                                    // pil filter + grid muat sebaris.
+                                    .size(width = 30.dp, height = 32.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .then(
+                                        if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                                        else Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                                    )
+                                    .clickable { gridCols = cols },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                GridGlyph(
+                                    cols = cols,
+                                    tint = if (on) p.ink else p.inkSoft,
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(7.dp))
+                // Backup & restore (format sama dengan Muse Multi)
+                // + proxy global + tambah akun (turun dari baris
+                // pertama, dulu kepotong di kanan) + sinkron kuota.
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
-                    NfdAccountFilter.entries.forEach { f ->
-                        NfdChip(text = f.label, on = f == filter, onClick = { filter = f })
-                    }
-                    Spacer(modifier = Modifier.width(9.dp))
-                    NfdChip(text = "+ Tambah akun", on = false, onClick = { showAdd = true })
-                    NfdChip(
-                        text = if (syncing) "Menyinkron…" else "Sinkron sekarang",
-                        on = false,
-                        onClick = { if (!syncing) onSyncQuotas() },
-                    )
-                }
-                Spacer(modifier = Modifier.height(7.dp))
-                // Backup & restore (format sama dengan Muse Multi) + proxy global.
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     NfdChip(text = "Backup", on = false, onClick = onExportBackup)
                     NfdChip(text = "Pulihkan", on = false, onClick = onImportBackup)
                     NfdChip(
                         text = if (ProxyManager.isEnabled(context)) "Proxy: aktif" else "Proxy",
                         on = ProxyManager.isEnabled(context),
                         onClick = { showProxy = true },
+                    )
+                    NfdChip(text = "+ Tambah akun", on = false, onClick = { showAdd = true })
+                    NfdChip(
+                        text = if (syncing) "Menyinkron…" else "Sinkron sekarang",
+                        on = false,
+                        onClick = { if (!syncing) onSyncQuotas() },
                     )
                 }
             }
@@ -2101,41 +2152,6 @@ private fun AkunPage(
                 fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.inkSoft,
                 modifier = Modifier.padding(4.dp),
             )
-        }
-        // Toolbar tampilan grid — sama persis halaman Agen.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(modifier = Modifier.weight(1f))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
-                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                listOf(1, 2, 3).forEach { cols ->
-                    val on = cols == gridCols
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 32.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .then(
-                                if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
-                                else Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                            )
-                            .clickable { gridCols = cols },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        GridGlyph(
-                            cols = cols,
-                            tint = if (on) p.ink else p.inkSoft,
-                        )
-                    }
-                }
-            }
         }
         shown.chunked(gridCols).forEach { rowAccounts ->
             Row(

@@ -44,6 +44,9 @@ import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.os.Build
 import androidx.compose.foundation.Image
@@ -633,13 +636,31 @@ object CustomWallpaper {
  * regenerasi tiap pixel; generasi di IO, bitmap lama tetap
  * tampil sampai yang baru siap (tidak kedip/hilang).
  */
+/**
+ * v0.4.16 (Bos: "Ada navy / Tipis"): garis pola navy/biru dari
+ * gambar latar masih tembus tipis. Bitmap latar dinetralkan
+ * grayscale saat dibuat — pola + kecerahan/kontras tetap,
+ * hue-nya hilang. Hanya bitmap latar; aksen Dynamic elemen
+ * UI lain tidak disentuh.
+ */
+private fun neutralBitmap(src: Bitmap): Bitmap {
+    val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+    val paint = Paint().apply {
+        colorFilter = ColorMatrixColorFilter(
+            ColorMatrix().apply { setSaturation(0f) },
+        )
+    }
+    Canvas(out).drawBitmap(src, 0f, 0f, paint)
+    return out
+}
+
 private fun downscaledBlurBitmap(src: Bitmap, glowStep: Float): Bitmap {
-    if (glowStep <= 0f) return src
+    if (glowStep <= 0f) return neutralBitmap(src)
     // Radius lama = glow * 44dp. Pembagi sebanding radius:
     // 100% -> /16,4 (sangat blur), 50% -> /8,7, 25% -> /4,9.
     val divisor = 1f + glowStep * 44f * 0.35f
     val targetW = (src.width / divisor).toInt().coerceAtLeast(24)
-    if (targetW >= src.width) return src
+    if (targetW >= src.width) return neutralBitmap(src)
     val targetH = (src.height.toFloat() * targetW / src.width)
         .toInt().coerceAtLeast(24)
     // Turun bertahap separuh-separuh (rata-rata area, tidak
@@ -653,8 +674,9 @@ private fun downscaledBlurBitmap(src: Bitmap, glowStep: Float): Bitmap {
             true,
         )
     }
-    return if (current.width == targetW && current.height == targetH) current
+    val scaled = if (current.width == targetW && current.height == targetH) current
     else Bitmap.createScaledBitmap(current, targetW, targetH, true)
+    return neutralBitmap(scaled)
 }
 
 @Composable
@@ -663,7 +685,9 @@ private fun rememberBlurredBackground(src: Bitmap?, glowAlpha: Float): Bitmap? {
     val step = (glowAlpha.coerceIn(0f, 1f) * 20f).let {
         kotlin.math.round(it) / 20f
     }
-    var displayed by remember(src) { mutableStateOf(src) }
+    // Awal kosong, bukan bitmap sumber berwarna — tint navy
+    // jangan muncul sesaat sebelum bitmap netral siap.
+    var displayed by remember(src) { mutableStateOf<Bitmap?>(null) }
     // Cache per identitas bitmap sumber + langkah radius.
     val cache = remember(src) { mutableMapOf<Float, Bitmap>() }
     LaunchedEffect(src, step) {

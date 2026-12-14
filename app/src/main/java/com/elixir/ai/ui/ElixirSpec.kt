@@ -114,7 +114,11 @@ fun GlassCircleButton(
                     }
                 } else Modifier.background(lab.scaledGlassAlpha(p.glass), CircleShape)
             )
-            .border(1.dp, p.edge, CircleShape)
+            // v0.4.16 (Bos: garis navy tipis di tombol hamburger):
+            // border dulu p.edge = outlineVariant Dynamic dari
+            // wallpaper, tint navy/birunya kelihatan sebagai garis
+            // lingkaran. Kini putih netral tipis seperti kaca lain.
+            .border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { content() }
