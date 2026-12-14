@@ -2761,10 +2761,13 @@ private fun GroupCard(
     // (GlassCard, warna NFD); yang disamakan kerapian + susunan.
     val p = NfdColors
     val context = LocalContext.current
-    val memberCount = group.memberIds.size
     val members = remember(group.memberIds, accounts) {
         accounts.filter { it.id in group.memberIds }
     }
+    // v0.4.20: jumlah kartu = daftar anggota hasil edit (dedup
+    // kanonis), sama dengan header+chip di chat.
+    val memberCount = dedupMemberLabels(members.map { it.label }).size
+        .coerceAtLeast(if (group.privateAccountId != null) 1 else 0)
     val groupPhotoRevision = ProfilePhotoStore.revision
     val groupPhotoUri = remember(groupPhotoRevision, group.id) {
         ProfilePhotoStore.get(context, "grup-${group.id}")

@@ -760,12 +760,26 @@ fun NfdGroupChat(
     // berkirim di grup ini (mencakup anggota Bridge tanpa akun
     // lokal). Dipakai ulang pemilih mention DAN baris chip anggota.
     val memberLabels = remember(group.memberIds, accounts, messages) {
-        val fromAccounts = accounts.filter { it.id in group.memberIds }.map { it.label }
-        val fromMessages = messages.map { it.senderLabel }
-            .filter { it != "system" && it != "Kamu" }
-        // Dedup otomatis case-insensitive + abaikan spasi/underscore:
-        // label akun menang jadi nama kanonis untuk chip/detail/@mention.
-        dedupMemberLabels(fromAccounts + fromMessages)
+        // v0.4.20 (Bos: "Benerin ngga automatis" + "Sesuai nama" +
+        // koreksi "gw pake edit anggota tinggal lu doang"): chip
+        // mengikuti daftar anggota hasil Edit anggota PERSIS —
+        // anggota yang dihapus chip-nya hilang, pengirim room di
+        // luar daftar TIDAK dimunculkan lagi dari riwayat. Yang
+        // otomatis: nama tampil persis nama pengirim bernama sama
+        // (varian terbanyak, seri = terbaru; mis. FerDo, bukan label
+        // akun "Fer do"), dedup kanonis tetap satu orang.
+        val bestSenderByKey = messages
+            .filter { it.senderLabel.isNotBlank() && it.senderLabel != "system" && it.senderLabel != "Kamu" }
+            .groupBy { canonicalMemberKey(it.senderLabel) }
+            .mapValues { (_, msgs) ->
+                msgs.groupBy { it.senderLabel }.entries
+                    .maxWith(compareBy({ it.value.size }, { e -> e.value.maxOf { m -> m.epochMs } }))
+                    .key
+            }
+        dedupMemberLabels(
+            accounts.filter { it.id in group.memberIds }
+                .map { acc -> bestSenderByKey[canonicalMemberKey(acc.label)] ?: acc.label }
+        )
     }
     // Waktu aktif terakhir per anggota (kunci kanonis, jadi varian
     // nama pengirim tetap nyambung ke chip label akun).
@@ -795,6 +809,11 @@ fun NfdGroupChat(
         agents.firstOrNull { it.name == "Elixir" }?.accountLabel ?: "Bos"
     }
     fun displayMemberLabel(raw: String): String = if (raw == "Kamu") bosLabel else raw
+    // v0.4.20: jumlah header = jumlah daftar anggota hasil Edit
+    // anggota (dedup kanonis), sama persis dengan chip yang
+    // tampil. Chat pribadi tetap 1.
+    val memberCount = if (group.privateAccountId != null) 1
+        else memberLabels.size.coerceAtLeast(1)
     fun lastActiveText(epochMs: Long?): String {
         if (epochMs == null) return ""
         val diffMin = ((System.currentTimeMillis() - epochMs) / 60000L).coerceAtLeast(0)
@@ -1059,7 +1078,7 @@ fun NfdGroupChat(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Text(
-                text = "${group.memberIds.size} anggota · ${when (group.transportMode) { "bridge" -> "Bridge"; "realtime" -> "Realtime"; else -> "Lokal" }} · ${if (group.qaMode) "Tanya Jawab aktif" else "Tanya Jawab mati"}",
+                text = "$memberCount anggota · ${when (group.transportMode) { "bridge" -> "Bridge"; "realtime" -> "Realtime"; else -> "Lokal" }} · ${if (group.qaMode) "Tanya Jawab aktif" else "Tanya Jawab mati"}",
                 fontFamily = NeueEinstellung, fontSize = 10.88.sp, color = p.inkSoft,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -1071,13 +1090,27 @@ fun NfdGroupChat(
         // M-muse Velix) — scroll horizontal, satu chip per anggota:
         // nama + waktu aktif terakhir (+ peran emas bila ada, misal
         // "senior"). Ketuk chip = sisipkan @nama ke composer.
-        val chipMembers = remember(memberLabels, lastActiveByLabel, roleByLabel, bosLabel) {
-            dedupMemberLabels(memberLabels + "Kamu")
+        // v0.4.20: chip urut paling baru aktif di depan; refreshTick
+        // (5 detik) ikut kunci remember supaya label waktu aktif
+        // menua sendiri tanpa reopen, dan pesan baru langsung
+        // menggeser chip pengirimnya ke depan.
+        val chipMembers = remember(memberLabels, lastActiveByLabel, roleByLabel, bosLabel, refreshTick) {
+            memberLabels
                 .map { raw ->
                     val label = displayMemberLabel(raw)
-                    Triple(label, lastActiveText(lastActiveByLabel[canonicalMemberKey(raw)]), roleByLabel[canonicalMemberKey(label)] ?: "")
+                    val epoch = listOfNotNull(
+                        lastActiveByLabel[canonicalMemberKey(raw)],
+                        if (canonicalMemberKey(raw) == canonicalMemberKey(bosLabel))
+                            lastActiveByLabel[canonicalMemberKey("Kamu")] else null,
+                    ).maxOrNull()
+                    Triple(label, epoch, roleByLabel[canonicalMemberKey(label)] ?: "")
                 }
                 .distinctBy { canonicalMemberKey(it.first) }
+                .sortedWith(
+                    compareByDescending<Triple<String, Long?, String>> { it.second ?: -1L }
+                        .thenBy { it.first.lowercase() }
+                )
+                .map { (label, epoch, role) -> Triple(label, lastActiveText(epoch), role) }
         }
         if (chipMembers.isNotEmpty()) {
             Row(
@@ -2472,7 +2505,7 @@ fun NfdGroupChat(
         if (detailOpen) {
             GlassDialog(onDismiss = { detailOpen = false }, title = group.name, confirmButton = { NfdButton(text = "Tutup", solid = true, onClick = { detailOpen = false }) }, dismissButton = {}) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(text = "${group.memberIds.size} anggota · ${when (group.transportMode) { "bridge" -> "Bridge"; "realtime" -> "Realtime"; else -> "Lokal" }}", fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft)
+                    Text(text = "$memberCount anggota · ${when (group.transportMode) { "bridge" -> "Bridge"; "realtime" -> "Realtime"; else -> "Lokal" }}", fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft)
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { memberLabels.chunked(5).forEach { col -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { col.forEach { label -> Text(text = "• $label", fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.ink) } } } }
                 }
             }
