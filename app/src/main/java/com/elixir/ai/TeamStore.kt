@@ -96,7 +96,7 @@ object TeamStore {
     // Baris marker boleh diikuti teks penjelasan di baris berikutnya.
     // Pengirim = pemilih, satu anggota satu vote, vote ulang pindah.
     private val textVoteRegex = Regex(
-        """(?m)^\[(?:tim:polling-vote|vote)]\s+(\S+)\s+opsi\s+(.+?)\s*$"""
+        """(?m)^\[(?:tim:polling-vote]|vote)\s+(\S+)\s+opsi\s+(.+?)\s*$"""
     )
 
     fun hasTextVoteMarker(text: String): Boolean = textVoteRegex.containsMatchIn(text)
@@ -105,12 +105,31 @@ object TeamStore {
     fun stripTextVoteMarker(text: String): String =
         text.replace(textVoteRegex, "").replace(Regex("\n{3,}"), "\n\n").trim()
 
+    // v0.4.26: kunci pemilih kanonis + alias tercatat
+    // (experimid=xpermind, vinoxda9=vinoxda_9, FerDo=Fer do/Ferrdo).
+    private fun canonicalVoterKey(name: String): String =
+        when (val k = name.lowercase().replace(nonAlnumRegex, "")) {
+            "xpermind" -> "experimid"
+            "ferrdo" -> "ferdo"
+            else -> k
+        }
+
     fun importTextVote(context: Context, text: String, sender: String): Boolean {
-        val m = textVoteRegex.find(text) ?: return false
+        // v0.4.26: vote sah hanya baris marker TERAKHIR pesan
+        // (atau satu-satunya isi). Contoh format di tengah kalimat/
+        // penjelasan dan kutipan tidak jadi vote pengirimnya.
+        val lines = text.lines()
+        val lastNonBlank = lines.indexOfLast { it.isNotBlank() }
+        val m = textVoteRegex.findAll(text).lastOrNull { match ->
+            text.substring(0, match.range.first).count { it == '\n' } == lastNonBlank
+        } ?: return false
         val voter = sender.trim()
         if (voter.isBlank() || voter == "Kamu" || voter == "system") return true
         val pollId = m.groupValues[1].trim()
-        val choice = m.groupValues[2].trim().trim('"', '\'')
+        // v0.4.26: vote FerDo "[vote <id> opsi 24]" hilang karena
+        // regex lama menuntut "]" sesudah kata vote; kurung tutup
+        // akhir juga dibuang dari teks opsi.
+        val choice = m.groupValues[2].trim().trim('"', '\'').removeSuffix("]").trim()
         val pollsArr = loadArray(context, "polls")
         var optionIndex = -1
         var pollGroup = ""
@@ -132,14 +151,14 @@ object TeamStore {
             break
         }
         if (optionIndex < 0) return true
-        val voterKey = voter.lowercase().replace(nonAlnumRegex, "")
+        val voterKey = canonicalVoterKey(voter)
         val eventId = "vote_${pollId}_txt_$voterKey"
         val arr = loadArray(context, "pollVotes")
         val out = JSONArray()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             val sameVoter = o.optString("pollId") == pollId &&
-                o.optString("voter").lowercase().replace(nonAlnumRegex, "") == voterKey
+                canonicalVoterKey(o.optString("voter")) == voterKey
             if (o.optString("id") != eventId && !sameVoter) out.put(o)
         }
         out.put(
@@ -367,17 +386,24 @@ object TeamStore {
             // yang terlanjur masuk sebelum update ini.
             val ownVoter = voterId(context)
             val ownName = BridgeSettingsStore.load(context).memberName
+            // v0.4.26: satu anggota satu vote kanonis di hitungan
+            // juga (event dobel JSON+teks / varian nama tidak dobel).
+            val latestByVoter = LinkedHashMap<String, JSONObject>()
             for (v in 0 until votesArr.length()) {
                 val vo = votesArr.optJSONObject(v) ?: continue
+                if (vo.optString("pollId") != o.optString("id")) continue
                 if (vo.optString("id") == "vote_${o.optString("id")}_$ownVoter") continue
-                if (ownName.isNotBlank() && vo.optString("voter") == ownName) continue
-                if (vo.optString("pollId") == o.optString("id")) {
-                    val idx = vo.optInt("optionIndex", -1)
-                    if (idx in eventCounts.indices) {
-                        eventCounts[idx]++
-                        vo.optString("voter").trim().takeIf { it.isNotBlank() }
-                            ?.let { eventVoters[idx].add(it) }
-                    }
+                if (ownName.isNotBlank() && canonicalVoterKey(vo.optString("voter")) == canonicalVoterKey(ownName)) continue
+                val vk = canonicalVoterKey(vo.optString("voter"))
+                    .ifBlank { vo.optString("id") }
+                latestByVoter[vk] = vo
+            }
+            for (vo in latestByVoter.values) {
+                val idx = vo.optInt("optionIndex", -1)
+                if (idx in eventCounts.indices) {
+                    eventCounts[idx]++
+                    vo.optString("voter").trim().takeIf { it.isNotBlank() }
+                        ?.let { eventVoters[idx].add(it) }
                 }
             }
             result.add(
