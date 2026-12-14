@@ -1494,10 +1494,7 @@ private fun WideButton(text: String, primary: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(999.dp))
-            .background(
-                if (primary) Color.White.copy(alpha = 0.14f)
-                else Color.White.copy(alpha = 0.07f)
-            )
+            .nfdGlass(RoundedCornerShape(999.dp), if (primary) p.glassStrong else p.glassSoft)
             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 13.dp),
@@ -1534,7 +1531,7 @@ private fun ServerField(
                 .fillMaxWidth()
                 .sizeIn(minHeight = 44.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White.copy(alpha = 0.06f))
+                .nfdGlass(RoundedCornerShape(16.dp), p.glassSoft)
                 .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                 .padding(start = 14.dp, end = 6.dp, top = 11.dp, bottom = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1610,7 +1607,7 @@ private fun GridGlyph(cols: Int, tint: Color) {
 
 /** Dock setting grid 1/2/3 (pil kaca ikon saja). */
 @Composable
-private fun GridDock(gridCols: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun GridDock(gridCols: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier, cellWidth: androidx.compose.ui.unit.Dp = 36.dp) {
     val p = NfdColors
     Row(
         modifier = modifier
@@ -1629,10 +1626,10 @@ private fun GridDock(gridCols: Int, onPick: (Int) -> Unit, modifier: Modifier = 
             val on = cols == gridCols
             Box(
                 modifier = Modifier
-                    .size(width = 36.dp, height = 34.dp)
+                    .size(width = cellWidth, height = 34.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .then(
-                        if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                        if (on) Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassStrong).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                         else Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                     )
                     .clickable { onPick(cols) },
@@ -2346,7 +2343,7 @@ private fun AkunPage(
                                     .fillMaxWidth()
                                     .height(if (gridCols >= 3) 30.dp else 34.dp)
                                     .clip(RoundedCornerShape(999.dp))
-                                    .background(Color.White.copy(alpha = 0.14f))
+                                    .nfdGlass(RoundedCornerShape(999.dp), p.glassStrong)
                                     .border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                     .clickable { onOpenAccount(account) },
                                 contentAlignment = Alignment.Center,
@@ -2591,55 +2588,19 @@ private fun GrupPage(
                     // pilih akun + tulis pesan.
                     GroupFilterPill(label = "Broadcast", count = null, on = false, onClick = { showBroadcast = true })
                 } else {
-                    // v0.4.7 (Bos): tombol + bikin grup, kaca ngikut
-                    // material, membuka dialog Buat grup yang sama.
-                    Box(
-                        modifier = Modifier
-                            .height(38.dp)
-                            .nfdGlass(RoundedCornerShape(999.dp), p.glassStrong)
-                            .clickable { showCreate = true }
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "+ Buat grup",
-                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp, color = p.ink,
-                        )
-                    }
+                    // v0.4.59 (Bos: "Pil blm glas?"): + Buat grup =
+                    // NfdChip persis, sama Tambah agen/akun.
+                    NfdChip(text = "+ Buat grup", on = false, onClick = { showCreate = true })
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White.copy(alpha = 0.07f))
-                        .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                        .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    listOf(1, 2, 3).forEach { cols ->
-                        val on = cols == gridCols
-                        Box(
-                            modifier = Modifier
-                                // v0.4.13: di Chat, kotak grid sedikit
-                                // lebih ramping supaya tiga pil + grid
-                                // muat sebaris tanpa kepotong.
-                                .size(width = if (pageTitle == "Chat") 30.dp else 36.dp, height = 32.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .then(
-                                    if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
-                                    else Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                                )
-                                .clickable { gridCols = cols; tampilanPrefs.edit().putInt(gridKey, cols).apply() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            GridGlyph(
-                                cols = cols,
-                                tint = if (on) p.ink else p.inkSoft,
-                            )
-                        }
-                    }
-                }
+                // v0.4.59: dock GRUP/CHAT pakai GridDock yang
+                // sudah ada (glass), bukan dock inline polos.
+                // Di Chat sel sedikit ramping biar muat sebaris.
+                GridDock(
+                    gridCols = gridCols,
+                    onPick = { gridCols = it; tampilanPrefs.edit().putInt(gridKey, it).apply() },
+                    cellWidth = if (pageTitle == "Chat") 30.dp else 36.dp,
+                )
             }
         }
         if (visibleGroups.isEmpty()) {
@@ -2772,7 +2733,7 @@ private fun UnreadBadge(count: Int) {
         modifier = Modifier
             .size(24.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.14f))
+            .nfdGlass(CircleShape, p.glassStrong)
             .border(1.dp, p.edge, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
@@ -3048,13 +3009,13 @@ private fun GroupFilterPill(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
             .then(
-                if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                if (on) Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassStrong).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                 // v0.1.12: pil filter (off) ikut Glass Lab.
                 else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .heightIn(min = 40.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -3075,7 +3036,7 @@ private fun GroupFilterPill(
                         .size(20.dp)
                         .clip(CircleShape)
                         .then(
-                            if (on) Modifier.background(p.ink.copy(alpha = 0.25f), CircleShape)
+                            if (on) Modifier.nfdGlass(CircleShape, p.glassStrong)
                                 .border(1.dp, p.edgeSoft, CircleShape)
                             else Modifier.nfdGlass(CircleShape, p.glassStrong)
                                 .border(1.dp, p.edgeSoft, CircleShape)

@@ -1570,7 +1570,7 @@ fun NfdGroupChat(
                 val dayFmt = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale("id", "ID"))
                 if (prevMsg == null || dayFmt.format(java.util.Date(prevMsg.epochMs)) != dayFmt.format(java.util.Date(msg.epochMs))) {
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text(text = dayFmt.format(java.util.Date(msg.epochMs)), fontFamily = NeueEinstellung, fontSize = 11.sp, color = p.inkSoft, modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(lab.scaledGlassAlpha(p.glassSoft)).border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 3.dp))
+                        Text(text = dayFmt.format(java.util.Date(msg.epochMs)), fontFamily = NeueEinstellung, fontSize = 11.sp, color = p.inkSoft, modifier = Modifier.clip(RoundedCornerShape(999.dp)).nfdGlass(RoundedCornerShape(999.dp), p.glassSoft).border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 3.dp))
                     }
                 }
                 if (lastReadAtOpen > 0 && msg.epochMs > lastReadAtOpen && (prevMsg == null || prevMsg.epochMs <= lastReadAtOpen)) {
@@ -1971,7 +1971,7 @@ fun NfdGroupChat(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                    .nfdGlass(CircleShape, p.glassStrong).border(1.dp, p.edge, CircleShape)
                     .clickable {
                         if (input.isNotBlank() || pendingAttachments.isNotEmpty()) {
                             onSend(input, replyTarget)
@@ -2271,7 +2271,7 @@ fun NfdGroupChat(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                                .nfdGlass(RoundedCornerShape(999.dp), p.glassStrong).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                 .clickable {
                                     val gelar = titleDraft.trim()
                                     // v0.4.37: gelar kunci kanonis,
@@ -2319,7 +2319,7 @@ fun NfdGroupChat(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(999.dp))
-                                    .background(Color.White.copy(alpha = 0.07f))
+                                    .nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
                                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                                     .clickable {
                                         input = if (input.isBlank()) "@$displayLabel " else "$input@$displayLabel "
@@ -2339,7 +2339,7 @@ fun NfdGroupChat(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(999.dp))
-                                        .background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                                        .nfdGlass(RoundedCornerShape(999.dp), p.glassStrong).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                         .clickable {
                                             profileLabel = null
                                             onOpenAccount(account)
