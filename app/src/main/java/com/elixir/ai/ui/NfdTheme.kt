@@ -849,75 +849,11 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                     .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f },
             )
         }
-        // Radial spek simulasi (amber/teal/biru) — kontras nyata
-        // di belakang kaca, bukan pelangi: tiga warna spek saja.
-        // Bila gambar pilihan Bos terpasang, radial dilewati:
-        // latar = gambar itu sendiri ter-blur gelap halus warna
-        // aslinya (target visual Salt dari video Bos), tanpa
-        // cucian warna tambahan.
-        if (custom == null) BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val w = maxWidth
-            val h = maxHeight
-            Box(
-                modifier = Modifier
-                    .offset(x = w * 0.78f - 170.dp, y = h * 0.08f - 150.dp)
-                    .size(340.dp, 300.dp)
-                    .background(Brush.radialGradient(listOf(p.glow1, Color.Transparent))),
-            )
-            Box(
-                modifier = Modifier
-                    .offset(x = w * 0.08f - 190.dp, y = h * 0.30f - 170.dp)
-                    .size(380.dp, 340.dp)
-                    .background(Brush.radialGradient(listOf(p.glow2, Color.Transparent))),
-            )
-            Box(
-                modifier = Modifier
-                    .offset(x = w * 0.88f - 210.dp, y = h * 0.88f - 190.dp)
-                    .size(420.dp, 380.dp)
-                    .background(Brush.radialGradient(listOf(p.glow3, Color.Transparent))),
-            )
-        }
-        // Scrim gelap — keterbacaan. Gambar pilihan Bos digelapkan
-        // lebih dalam (hasil Salt: gambar ter-blur sangat gelap,
-        // samar warna aslinya); slider Scrim tetap mengatur.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    p.bgEnd.copy(
-                        // v0.3.5 (Bos: slider mentok background
-                        // masih kurang gelap): rentang scrim
-                        // diperlebar — kurva kubik, default tetap
-                        // mirip lama tapi mentok 100% = 95% hitam,
-                        // jauh lebih gelap dari maks lama 38-45%.
-                        alpha = if (custom != null)
-                            lab.scrimAlpha * 0.38f +
-                                0.57f * lab.scrimAlpha * lab.scrimAlpha * lab.scrimAlpha
-                        else
-                            lab.scrimAlpha * 0.45f +
-                                0.50f * lab.scrimAlpha * lab.scrimAlpha * lab.scrimAlpha,
-                    ),
-                ),
-        )
-        // v0.4.15: lapis gema wallpaper di atas scrim DIHAPUS —
-        // alpha-nya 0f (tidak terlihat sama sekali) tapi tetap
-        // membayar blur live full-screen tiap frame.
-        // Redam cahaya tepi kiri (arah drawer) biar rata.
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .width(160.dp)
-                .background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent))),
-        )
-        // v0.3.5: Material Warna Solid — latar solid Salt
-        // #15121B menutup wallpaper/glow sepenuhnya.
-        if (lab.materialMode == 0) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(p.solidBackground),
-            )
-        }
+        // v0.4.34 (Bos: "Ada bg lain yah? Jadi pucat" -> "Buang"):
+        // lapisan BG tambahan di atas wallpaper DIBUANG — radial
+        // glow, scrim, gradasi hitam tepi kiri, kotak solid.
+        // Wallpaper tampil apa adanya; blur kaca hanya di
+        // belakang permukaan kaca (Haze), bukan lapisan latar.
         // v0.2.1: selubung milky keputihan DIBUANG TOTAL — itu
         // yang bikin background abu-abu keputihan, bukan blur
         // (verdict Bos). Tidak ada lapisan putih di latar lagi.
