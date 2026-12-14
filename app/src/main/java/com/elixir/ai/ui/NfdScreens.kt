@@ -1607,6 +1607,37 @@ private fun GridGlyph(cols: Int, tint: Color) {
     }
 }
 
+/** Dock setting grid 1/2/3 (pil kaca ikon saja). */
+@Composable
+private fun GridDock(gridCols: Int, onPick: (Int) -> Unit) {
+    val p = NfdColors
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(Color.White.copy(alpha = 0.07f))
+            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        listOf(1, 2, 3).forEach { cols ->
+            val on = cols == gridCols
+            Box(
+                modifier = Modifier
+                    .size(width = 36.dp, height = 32.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .then(
+                        if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
+                        else Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                    )
+                    .clickable { onPick(cols) },
+                contentAlignment = Alignment.Center,
+            ) {
+                GridGlyph(cols = cols, tint = if (on) p.ink else p.inkSoft)
+            }
+        }
+    }
+}
+
 @Composable
 private fun AgenPage(
     agents: List<NfdAgent>,
@@ -1646,66 +1677,6 @@ private fun AgenPage(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(if (gridCols == 1) 8.dp else 10.dp),
     ) {
-        // Toolbar tampilan: segmen kaca ikon grid saja (tanpa teks
-        // ukuran — perintah Bos), terpilih teal terang.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // v0.4.40 (Bos): Auto Approve kecil saja, sejajar baris
-            // ikon setting/grid ini — bukan kartu besar selebar layar.
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
-                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                    .padding(start = 12.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = "Auto Approve",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp, color = p.ink, maxLines = 1,
-                )
-                PillSwitch(
-                    checked = autoApprove,
-                    onCheckedChange = {
-                        autoApprove = it
-                        com.elixir.ai.AutoApproveStore.setEnabled(context, it)
-                    },
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
-                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                listOf(1, 2, 3).forEach { cols ->
-                    val on = cols == gridCols
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 32.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .then(
-                                if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
-                                else Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                            )
-                            .clickable { gridCols = cols },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        GridGlyph(
-                            cols = cols,
-                            tint = if (on) p.ink else p.inkSoft,
-                        )
-                    }
-                }
-            }
-        }
         shownAgents.chunked(gridCols).forEach { row ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(
@@ -1804,6 +1775,37 @@ private fun AgenPage(
                     )
                 }
             }
+        }
+        // v0.4.41 (Bos: dock setting pindah ke bawah, beda tab):
+        // tab AGEN — Auto Approve kecil sejajar dock grid di bawah.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.White.copy(alpha = 0.07f))
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                    .padding(start = 12.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "Auto Approve",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp, color = p.ink, maxLines = 1,
+                )
+                PillSwitch(
+                    checked = autoApprove,
+                    onCheckedChange = {
+                        autoApprove = it
+                        com.elixir.ai.AutoApproveStore.setEnabled(context, it)
+                    },
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            GridDock(gridCols = gridCols, onPick = { gridCols = it })
         }
         // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
         Spacer(modifier = Modifier.height(28.dp))
@@ -2105,36 +2107,6 @@ private fun AkunPage(
                             )
                         }
                     }
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Color.White.copy(alpha = 0.07f))
-                            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                            .padding(3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        listOf(1, 2, 3).forEach { cols ->
-                            val on = cols == gridCols
-                            Box(
-                                modifier = Modifier
-                                    // Ramping seperti di Chat supaya
-                                    // pil filter + grid muat sebaris.
-                                    .size(width = 30.dp, height = 32.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .then(
-                                        if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
-                                        else Modifier.border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                                    )
-                                    .clickable { gridCols = cols },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                GridGlyph(
-                                    cols = cols,
-                                    tint = if (on) p.ink else p.inkSoft,
-                                )
-                            }
-                        }
-                    }
                 }
                 Spacer(modifier = Modifier.height(7.dp))
                 // Backup & restore (format sama dengan Muse Multi)
@@ -2305,6 +2277,15 @@ private fun AkunPage(
                 }
                 repeat(gridCols - rowAccounts.size) { Spacer(modifier = Modifier.weight(1f)) }
             }
+        }
+        // v0.4.41 (Bos: dock setting pindah ke bawah, beda tab):
+        // tab AKUN — dock grid di bawah, tidak lagi di atas.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Spacer(modifier = Modifier.weight(1f))
+            GridDock(gridCols = gridCols, onPick = { gridCols = it })
         }
         // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
         Spacer(modifier = Modifier.height(28.dp))
