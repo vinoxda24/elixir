@@ -1380,8 +1380,8 @@ fun NfdGroupChat(
         if (polls.isNotEmpty()) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth(0.84f)
-                    .heightIn(max = 220.dp)
+                    .fillMaxWidth(0.78f)
+                    .heightIn(max = 200.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1406,13 +1406,13 @@ fun NfdGroupChat(
                         // tema gelap glass Elixir, tanpa confetti,
                         // Bos tidak bisa vote, tekan lama hapus.
                         Column(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
-                                text = poll.question.ifBlank { "Pertanyaan poling" },
+                                text = poll.question.ifBlank { "Pertanyaan" },
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp, color = p.ink,
+                                fontSize = 14.sp, color = p.ink,
                             )
                             poll.options.forEach { opt ->
                                 // Persen berdasar anggota (memberCount).
@@ -1434,52 +1434,55 @@ fun NfdGroupChat(
                                         Text(
                                             text = opt.text,
                                             fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                            fontSize = 13.sp, color = p.ink,
+                                            fontSize = 12.sp, color = p.ink,
                                             modifier = Modifier.weight(1f),
                                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                                         )
-                                        // v0.4.25 (Bos): persen di belakang/
-                                        // kanan teks opsi, bukan di depan.
-                                        Text(
-                                            text = "${opt.votes} · ${(fraction * 100).toInt()}%",
-                                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                                            fontSize = 13.sp, color = p.ink,
-                                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                                            modifier = Modifier.width(64.dp),
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(18.dp)
-                                            .clip(RoundedCornerShape(999.dp))
-                                            .background(p.glassSoft),
-                                        contentAlignment = Alignment.CenterStart,
-                                    ) {
-                                        if (fraction > 0f) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth(fraction)
-                                                    .height(18.dp)
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(p.gold),
-                                            )
-                                        }
+                                        // v0.4.28 (Bos, simulasi final): avatar
+                                        // pemilih bertumpuk di kanan samping
+                                        // persen, di atas bar (bukan di dalam
+                                        // bar), maks 3; persen saja, angka
+                                        // jumlah suara dibuang.
                                         if (opt.voters.isNotEmpty()) {
-                                            Row(modifier = Modifier.padding(start = 2.dp)) {
-                                                opt.voters.distinct().forEachIndexed { vi, voter ->
+                                            Row {
+                                                opt.voters.distinct().take(3).forEachIndexed { vi, voter ->
                                                     AccountAvatar(
                                                         account = accounts.firstOrNull {
                                                             canonicalMemberKey(it.label) == canonicalMemberKey(voter)
                                                         },
                                                         label = voter,
-                                                        size = 14.dp,
+                                                        size = 16.dp,
                                                         ringColor = p.edgeSoft,
-                                                        modifier = Modifier.offset(x = (-4 * vi).dp),
+                                                        modifier = Modifier.offset(x = (-5 * vi).dp),
                                                         showRing = false,
                                                     )
                                                 }
                                             }
+                                        }
+                                        Text(
+                                            text = "${(fraction * 100).toInt()}%",
+                                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp, color = p.ink,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                            modifier = Modifier.width(40.dp),
+                                        )
+                                    }
+                                    // Bar tipis/kecil di bawah opsi.
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(5.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(p.glassSoft),
+                                    ) {
+                                        if (fraction > 0f) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth(fraction)
+                                                    .height(5.dp)
+                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .background(p.gold),
+                                            )
                                         }
                                     }
                                 }
@@ -2655,7 +2658,7 @@ fun NfdGroupChat(
         pollToDelete?.let { poll ->
             GlassDialog(
                 onDismiss = { pollToDelete = null },
-                title = "Hapus poling",
+                title = "Hapus",
                 confirmButton = {
                     NfdButton(text = "Hapus", solid = true, onClick = {
                         onDeletePoll(poll.id)
@@ -3604,7 +3607,7 @@ private fun ProfileQuotaRow(label: String, percent: Int?) {
             text = percent?.let { "$it%" } ?: "—",
             fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
             fontSize = 11.52.sp, color = p.ink,
-            modifier = Modifier.width(64.dp),
+            modifier = Modifier.width(38.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.End,
         )
     }

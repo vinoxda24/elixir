@@ -628,7 +628,7 @@ class MainActivity : ComponentActivity() {
                                 val marker = TeamStore.deletePoll(this, pollId, currentOpenGroup.name)
                                 if (marker != null) {
                                     sendTeamMarker(currentOpenGroup, marker)
-                                    Toast.makeText(this, "Poling dihapus", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(this, "Dihapus", Toast.LENGTH_SHORT).show()
                                 }
                             },
                             onToggleQa = { enabled -> setGroupQaMode(currentOpenGroup, enabled) },
