@@ -1,0 +1,14 @@
+<!-- Ikon Dazzle Line Icons (Bos acc simulasi 2026-12-14),
+     sumber koleksi https://www.svgrepo.com/collection/dazzle-line-icons/ ikon pen,
+     set Dazzle UI, atribusi Dazzle UI (CC Attribution di SVG Repo). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path
+        android:pathData="M15.4998 5.5L18.3282 8.32843M3 20.9998L3.04745 20.6676C3.21536 19.4922 3.29932 18.9045 3.49029 18.3559C3.65975 17.869 3.89124 17.406 4.17906 16.9783C4.50341 16.4963 4.92319 16.0766 5.76274 15.237L17.4107 3.58902C18.1918 2.80797 19.4581 2.80797 20.2392 3.58902C21.0202 4.37007 21.0202 5.6364 20.2392 6.41745L8.37744 18.2792C7.61579 19.0408 7.23497 19.4216 6.8012 19.7245C6.41618 19.9933 6.00093 20.216 5.56398 20.388C5.07171 20.5818 4.54375 20.6883 3.48793 20.9013L3 20.9998Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

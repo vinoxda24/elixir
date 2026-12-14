@@ -1582,9 +1582,14 @@ class MainActivity : ComponentActivity() {
                 // tidak ditampilkan sebagai chat. v1.9.139: impor di
                 // IO, bukan main thread.
                 val nonTeamMessages = withContext(Dispatchers.IO) {
-                    result.messages.filter { message ->
-                        !(TeamStore.isTeamMarker(message.text) &&
-                            runCatching { TeamStore.importMarker(this@MainActivity, message.text) }.getOrDefault(true))
+                    result.messages.mapNotNull { message ->
+                        if (TeamStore.hasTextVoteMarker(message.text)) {
+                            runCatching { TeamStore.importMarker(this@MainActivity, message.text, message.from) }
+                            val stripped = TeamStore.stripTextVoteMarker(message.text)
+                            if (stripped.isBlank()) null else message.copy(text = stripped)
+                        } else if (TeamStore.isTeamMarker(message.text) &&
+                            runCatching { TeamStore.importMarker(this@MainActivity, message.text, message.from) }.getOrDefault(true)
+                        ) null else message
                     }
                 }
                 // v1.9.173: marker [pribadi:bos] ke ruang Chat pribadi

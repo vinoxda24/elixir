@@ -78,7 +78,7 @@ object ElixirSpec {
 fun FlameGlyph(open: Boolean, modifier: Modifier = Modifier) {
     val scl by animateFloatAsState(if (open) 1.12f else 1f, tween(420), label = "menuScale")
     Icon(
-        painter = painterResource(R.drawable.ic_menu),
+        painter = painterResource(R.drawable.ic_dz_menu),
         contentDescription = "Menu",
         tint = ElixirSpec.TopIconTint,
         modifier = modifier

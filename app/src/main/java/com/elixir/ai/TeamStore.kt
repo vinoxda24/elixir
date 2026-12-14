@@ -22,7 +22,7 @@ import kotlinx.coroutines.sync.withLock
 // approval izin, stok konten, transfer/daftar skill. Data JSON di
 // SharedPreferences muse_multi_team (ikut backup).
 data class DivisionRoom(val id: String, val name: String, val groupName: String)
-data class PollOption(val text: String, val votes: Int)
+data class PollOption(val text: String, val votes: Int, val voters: List<String> = emptyList())
 data class PinnedMessage(val id: String, val messageId: String, val label: String, val text: String)
 data class TeamPoll(val id: String, val groupId: String, val question: String, val options: List<PollOption>)
 data class ApprovalItem(val id: String, val groupId: String, val text: String, val status: String)
@@ -82,8 +82,72 @@ object TeamStore {
     }
 
     /** Impor marker tim dari Bridge; upsert per id, tanpa duplikat. */
-    fun importMarker(context: Context, text: String): Boolean =
-        runCatching { importMarkerInternal(context, text) }.getOrDefault(true)
+    fun importMarker(context: Context, text: String, sender: String = ""): Boolean =
+        runCatching {
+            importTextVote(context, text, sender) || importMarkerInternal(context, text)
+        }.getOrDefault(true)
+
+    // v0.4.22 (Bos screenshot 17:19 WIB): anggota Muse vote pakai
+    // marker TEKS, bukan JSON:
+    //   [tim:polling-vote] <pollId> opsi <teks opsi persis>
+    //   [tim:polling-vote] <pollId> opsi #<nomor opsi mulai 1>
+    // Baris marker boleh diikuti teks penjelasan di baris berikutnya.
+    // Pengirim = pemilih, satu anggota satu vote, vote ulang pindah.
+    private val textVoteRegex = Regex(
+        """(?m)^\[tim:polling-vote]\s+(\S+)\s+opsi\s+(.+?)\s*$"""
+    )
+
+    fun hasTextVoteMarker(text: String): Boolean = textVoteRegex.containsMatchIn(text)
+
+    /** Buang baris marker vote teks; teks penjelasan tetap tampil. */
+    fun stripTextVoteMarker(text: String): String =
+        text.replace(textVoteRegex, "").replace(Regex("\n{3,}"), "\n\n").trim()
+
+    fun importTextVote(context: Context, text: String, sender: String): Boolean {
+        val m = textVoteRegex.find(text) ?: return false
+        val voter = sender.trim()
+        if (voter.isBlank() || voter == "Kamu" || voter == "system") return true
+        val pollId = m.groupValues[1].trim()
+        val choice = m.groupValues[2].trim().trim('"', '\'')
+        val pollsArr = loadArray(context, "polls")
+        var optionIndex = -1
+        var pollGroup = ""
+        for (i in 0 until pollsArr.length()) {
+            val o = pollsArr.optJSONObject(i) ?: continue
+            if (o.optString("id") != pollId) continue
+            pollGroup = o.optString("groupName")
+            val opts = o.optJSONArray("options") ?: JSONArray()
+            // Teks opsi persis dulu (mis. "25"), baru nomor opsi.
+            for (j in 0 until opts.length()) {
+                if (opts.optJSONObject(j)?.optString("text")?.trim() == choice) {
+                    optionIndex = j; break
+                }
+            }
+            if (optionIndex < 0) {
+                val num = choice.removePrefix("#").toIntOrNull()
+                if (num != null && num in 1..opts.length()) optionIndex = num - 1
+            }
+            break
+        }
+        if (optionIndex < 0) return true
+        val voterKey = voter.lowercase().replace(nonAlnumRegex, "")
+        val eventId = "vote_${pollId}_txt_$voterKey"
+        val arr = loadArray(context, "pollVotes")
+        val out = JSONArray()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val sameVoter = o.optString("pollId") == pollId &&
+                o.optString("voter").lowercase().replace(nonAlnumRegex, "") == voterKey
+            if (o.optString("id") != eventId && !sameVoter) out.put(o)
+        }
+        out.put(
+            JSONObject().put("id", eventId).put("pollId", pollId)
+                .put("optionIndex", optionIndex).put("groupName", pollGroup)
+                .put("voter", voter).put("epochMs", System.currentTimeMillis())
+        )
+        saveArray(context, "pollVotes", out)
+        return true
+    }
 
     // v1.9.136: marker skill-count tertanam di tengah pesan (balasan
     // grup lokal/relay/Bridge) ikut diimpor; pesan tetap tampil.
@@ -294,6 +358,7 @@ object TeamStore {
             val opts = o.optJSONArray("options") ?: JSONArray()
             // v1.9.132: hitungan = vote lama (snapshot) + event per pemilih.
             val eventCounts = IntArray(opts.length())
+            val eventVoters = Array(opts.length()) { mutableListOf<String>() }
             val votesArr = loadArray(context, "pollVotes")
             // v0.4.21 (Bos: "Gw jangan bisa ikut vote"): vote dari
             // perangkat/nama Bos sendiri tidak dihitung lagi, termasuk
@@ -306,7 +371,11 @@ object TeamStore {
                 if (ownName.isNotBlank() && vo.optString("voter") == ownName) continue
                 if (vo.optString("pollId") == o.optString("id")) {
                     val idx = vo.optInt("optionIndex", -1)
-                    if (idx in eventCounts.indices) eventCounts[idx]++
+                    if (idx in eventCounts.indices) {
+                        eventCounts[idx]++
+                        vo.optString("voter").trim().takeIf { it.isNotBlank() }
+                            ?.let { eventVoters[idx].add(it) }
+                    }
                 }
             }
             result.add(
@@ -314,7 +383,11 @@ object TeamStore {
                     o.optString("id"), groupId, o.optString("question"),
                     List(opts.length()) { j ->
                         val oo = opts.optJSONObject(j)
-                        PollOption(oo?.optString("text") ?: "", ((oo?.optInt("votes") ?: 0) + eventCounts[j]).coerceAtLeast(0))
+                        PollOption(
+                            oo?.optString("text") ?: "",
+                            ((oo?.optInt("votes") ?: 0) + eventCounts[j]).coerceAtLeast(0),
+                            eventVoters[j].distinct()
+                        )
                     }
                 )
             )

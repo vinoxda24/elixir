@@ -1,5 +1,10 @@
 package com.elixir.ai.ui
 
+import androidx.compose.ui.res.painterResource
+
+import com.elixir.ai.R
+
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -28,19 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.OpenInBrowser
-import androidx.compose.material.icons.rounded.QueryStats
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -205,7 +197,7 @@ fun WebViewWorkspaceScreen(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Rounded.Home,
+                        painter = painterResource(R.drawable.ic_dz_house_chimney_blank),
                         contentDescription = "Kembali ke daftar akun",
                         tint = WebHeaderText,
                         modifier = Modifier.size(22.dp)
@@ -257,7 +249,7 @@ fun WebViewWorkspaceScreen(
                         }
                         Spacer(modifier = Modifier.width(4.dp))
                         Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            painter = painterResource(R.drawable.ic_dz_chevron_down),
                             contentDescription = "Pindah akun",
                             tint = WebHeaderMuted,
                             modifier = Modifier.size(20.dp)
@@ -304,7 +296,7 @@ fun WebViewWorkspaceScreen(
                 modifier = Modifier.size(44.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Search,
+                    painter = painterResource(R.drawable.ic_dz_search),
                     contentDescription = "Cari di muse.ai",
                     tint = p.gold2,
                     modifier = Modifier.size(24.dp)
@@ -316,7 +308,7 @@ fun WebViewWorkspaceScreen(
                 modifier = Modifier.size(44.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Refresh,
+                    painter = painterResource(R.drawable.ic_dz_rotate),
                     contentDescription = "Muat ulang halaman",
                     tint = WebHeaderText,
                     modifier = Modifier.size(24.dp)
@@ -329,7 +321,7 @@ fun WebViewWorkspaceScreen(
                     modifier = Modifier.size(44.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.MoreVert,
+                        painter = painterResource(R.drawable.ic_dz_dots_vertical),
                         contentDescription = "Menu akun",
                         tint = WebHeaderText,
                         modifier = Modifier.size(24.dp)
@@ -348,7 +340,7 @@ fun WebViewWorkspaceScreen(
                     DropdownMenuItem(
                         text = { Text("Sinkronkan kuota", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(Icons.Rounded.QueryStats, contentDescription = null, tint = p.gold2)
+                            Icon(painterResource(R.drawable.ic_dz_gauge), contentDescription = null, tint = p.gold2)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -358,7 +350,7 @@ fun WebViewWorkspaceScreen(
                     DropdownMenuItem(
                         text = { Text("Pindah akun cepat", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = p.gold2)
+                            Icon(painterResource(R.drawable.ic_dz_arrows_left_right), contentDescription = null, tint = p.gold2)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -368,7 +360,7 @@ fun WebViewWorkspaceScreen(
                     DropdownMenuItem(
                         text = { Text("Buka di browser", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, tint = WebHeaderText)
+                            Icon(painterResource(R.drawable.ic_dz_arrow_up_right_from_square), contentDescription = null, tint = WebHeaderText)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -384,7 +376,7 @@ fun WebViewWorkspaceScreen(
                     DropdownMenuItem(
                         text = { Text("Salin URL", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = WebHeaderText)
+                            Icon(painterResource(R.drawable.ic_dz_clone), contentDescription = null, tint = WebHeaderText)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -397,7 +389,7 @@ fun WebViewWorkspaceScreen(
                     DropdownMenuItem(
                         text = { Text("Chats", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = WebHeaderText)
+                            Icon(painterResource(R.drawable.ic_dz_message_circle), contentDescription = null, tint = WebHeaderText)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -407,7 +399,7 @@ fun WebViewWorkspaceScreen(
                     DropdownMenuItem(
                         text = { Text("Settings", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(Icons.Rounded.MoreHoriz, contentDescription = null, tint = WebHeaderText)
+                            Icon(painterResource(R.drawable.ic_dz_dots_horizontal), contentDescription = null, tint = WebHeaderText)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -417,7 +409,7 @@ fun WebViewWorkspaceScreen(
                     DropdownMenuItem(
                         text = { Text("Kasih titel", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(Icons.Rounded.MoreHoriz, contentDescription = null, tint = WebHeaderText)
+                            Icon(painterResource(R.drawable.ic_dz_dots_horizontal), contentDescription = null, tint = WebHeaderText)
                         },
                         onClick = {
                             overflowMenuExpanded = false
@@ -427,7 +419,7 @@ fun WebViewWorkspaceScreen(
                     DropdownMenuItem(
                         text = { Text("Kembali ke daftar akun", color = WebHeaderText) },
                         leadingIcon = {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, tint = WebHeaderText)
+                            Icon(painterResource(R.drawable.ic_dz_arrow_left), contentDescription = null, tint = WebHeaderText)
                         },
                         onClick = {
                             overflowMenuExpanded = false

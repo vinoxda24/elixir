@@ -1,5 +1,13 @@
 package com.elixir.ai.ui
 
+import androidx.compose.material3.Icon
+
+import androidx.compose.foundation.layout.size
+
+import androidx.compose.ui.res.painterResource
+
+import com.elixir.ai.R
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -112,11 +120,19 @@ private fun PermissionRow(
         }
         Spacer(modifier = Modifier.width(12.dp))
         if (granted) {
-            Text(
-                text = "✓ Aktif",
-                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp, color = p.ok,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_dz_check),
+                    contentDescription = null, tint = p.ok,
+                    modifier = Modifier.size(13.dp),
+                )
+                Spacer(modifier = Modifier.width(3.dp))
+                Text(
+                    text = "Aktif",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp, color = p.ok,
+                )
+            }
         } else {
             NfdButton(text = "Izinkan", onClick = onRequest)
         }

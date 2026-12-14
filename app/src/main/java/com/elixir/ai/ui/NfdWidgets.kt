@@ -1,5 +1,10 @@
 package com.elixir.ai.ui
 
+import androidx.compose.ui.res.painterResource
+
+import com.elixir.ai.R
+
+
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -21,9 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -168,7 +170,7 @@ fun NfdField(
     singleLine: Boolean = true,
     /** v0.1.8: ikon di depan teks (misal kaca pembesar di kolom
      *  pencarian ala video M-muse Velix). Null = tanpa ikon. */
-    leadingIcon: ImageVector? = null,
+    leadingIcon: androidx.compose.ui.graphics.painter.Painter? = null,
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
@@ -205,7 +207,7 @@ fun NfdField(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (leadingIcon != null) {
                         Icon(
-                            imageVector = leadingIcon,
+                            painter = leadingIcon,
                             contentDescription = null,
                             tint = p.inkSoft,
                             modifier = Modifier.size(18.dp),
@@ -346,7 +348,7 @@ fun SectionHead(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Settings,
+                        painter = painterResource(R.drawable.ic_dz_gear),
                         contentDescription = "Lab Kaca",
                         tint = p.gold,
                         modifier = Modifier.size(20.dp),
@@ -654,7 +656,7 @@ fun MessageBubble(
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Schedule,
+                        painter = painterResource(R.drawable.ic_dz_clock),
                         contentDescription = "Antre",
                         tint = p.inkSoft,
                         modifier = Modifier.size(11.dp),
@@ -850,12 +852,21 @@ private fun BubbleAttachments(attachments: List<MessageAttachment>, me: Boolean)
                     .clickable { open(att) }
                     .padding(horizontal = 10.dp, vertical = 7.dp),
             ) {
-                Text(
-                    text = "📎 ${att.name ?: "Lampiran"}",
-                    fontFamily = NeueEinstellung, fontSize = 12.sp,
-                    color = if (me) p.ink else p.inkSoft,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_dz_paperclip),
+                        contentDescription = null,
+                        tint = if (me) p.ink else p.inkSoft,
+                        modifier = Modifier.size(12.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = att.name ?: "Lampiran",
+                        fontFamily = NeueEinstellung, fontSize = 12.sp,
+                        color = if (me) p.ink else p.inkSoft,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

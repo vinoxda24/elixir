@@ -36,29 +36,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.layout.layout
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AttachFile
-import androidx.compose.material.icons.rounded.Audiotrack
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.Poll
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SaveAlt
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material.icons.automirrored.rounded.Reply
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
 import com.elixir.ai.R
@@ -408,10 +385,10 @@ fun AktivitasPage(
             fontSize = 15.2.sp, color = p.ink,
         )
         val tools = listOf(
-            Triple(Icons.Rounded.Sync, "Sinkron kuota", onSyncQuotas),
-            Triple(Icons.Rounded.ChatBubbleOutline, "Obrolan agen", onOpenObrolan),
-            Triple(Icons.Rounded.Settings, "Glass Lab", onOpenGlassLab),
-            Triple(Icons.Rounded.SaveAlt, "Backup", onExportBackup),
+            Triple(painterResource(R.drawable.ic_dz_rotate), "Sinkron kuota", onSyncQuotas),
+            Triple(painterResource(R.drawable.ic_dz_message_square), "Obrolan agen", onOpenObrolan),
+            Triple(painterResource(R.drawable.ic_dz_sliders), "Glass Lab", onOpenGlassLab),
+            Triple(painterResource(R.drawable.ic_dz_download), "Backup", onExportBackup),
         )
         tools.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -423,7 +400,7 @@ fun AktivitasPage(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Icon(
-                                imageVector = icon,
+                                painter = icon,
                                 contentDescription = label,
                                 tint = p.gold2,
                                 modifier = Modifier.size(24.dp),
@@ -695,7 +672,17 @@ fun NfdGroupChat(
     // di bawah header dan memfilter pesan (teks/pengirim).
     var chatSearchOpen by remember { mutableStateOf(false) }
     var chatQuery by remember { mutableStateOf("") }
-    val shownMessages = if (chatQuery.isBlank()) messages else messages.filter {
+    // v0.4.22: baris marker vote teks tidak tampil mentah di chat;
+    // teks penjelasan sesudahnya tetap tampil.
+    val cleanMessages = messages.mapNotNull { msg ->
+        if (!TeamStore.hasTextVoteMarker(msg.text)) msg
+        else {
+            val stripped = TeamStore.stripTextVoteMarker(msg.text)
+            if (stripped.isBlank() && msg.attachmentUri == null && msg.attachments.isEmpty()) null
+            else msg.copy(text = stripped)
+        }
+    }
+    val shownMessages = if (chatQuery.isBlank()) cleanMessages else cleanMessages.filter {
         it.text.contains(chatQuery, ignoreCase = true) ||
             it.senderLabel.contains(chatQuery, ignoreCase = true)
     }
@@ -749,7 +736,16 @@ fun NfdGroupChat(
     // v0.1.8: polling aktif di grup ini (TeamStore) — dibaca ulang
     // tiap refreshTick supaya polling/vote dari anggota lain ikut
     // tampil live.
-    val polls = remember(pinTick, refreshTick, group.id) {
+    // v0.4.22: vote marker teks yang sudah terlanjur masuk riwayat
+    // sebelum update ini ikut diimpor (idempoten, upsert per pemilih).
+    LaunchedEffect(messages) {
+        messages.forEach { msg ->
+            if (TeamStore.hasTextVoteMarker(msg.text)) {
+                runCatching { TeamStore.importTextVote(context, msg.text, msg.senderLabel) }
+            }
+        }
+    }
+    val polls = remember(pinTick, refreshTick, group.id, messages) {
         runCatching { TeamStore.polls(context, group.id, group.name) }.getOrNull() ?: emptyList()
     }
     // v0.1.8: menu lampiran "+" + dialog buat polling.
@@ -760,6 +756,8 @@ fun NfdGroupChat(
     val pollOptions = remember { mutableStateListOf("", "") }
     // v0.4.21: poling yang mau dihapus (tekan lama kartu poling).
     var pollToDelete by remember { mutableStateOf<com.elixir.ai.TeamPoll?>(null) }
+    // v0.4.22: dialog "Lihat hasil" poling gaya Telegram.
+    var pollResultsFor by remember { mutableStateOf<com.elixir.ai.TeamPoll?>(null) }
     // v0.1.8: label anggota grup — akun grup + pengirim yang pernah
     // berkirim di grup ini (mencakup anggota Bridge tanpa akun
     // lokal). Dipakai ulang pemilih mention DAN baris chip anggota.
@@ -990,7 +988,7 @@ fun NfdGroupChat(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Search,
+                    painter = painterResource(R.drawable.ic_dz_search),
                     contentDescription = if (chatSearchOpen) "Tutup pencarian" else "Cari di grup ini",
                     tint = if (chatSearchOpen) p.gold else iconTintIdle,
                     modifier = Modifier.size(22.dp),
@@ -1013,7 +1011,7 @@ fun NfdGroupChat(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Settings,
+                        painter = painterResource(R.drawable.ic_dz_gear),
                         contentDescription = if (controlsOpen) "Tutup kontrol grup" else "Buka kontrol grup",
                         tint = if (controlsOpen) p.gold else iconTintIdle,
                         modifier = Modifier.size(22.dp),
@@ -1180,7 +1178,7 @@ fun NfdGroupChat(
                     value = chatQuery,
                     onValueChange = { chatQuery = it },
                     placeholder = "Cari di grup ini",
-                    leadingIcon = Icons.Rounded.Search,
+                    leadingIcon = painterResource(R.drawable.ic_dz_search),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -1358,7 +1356,6 @@ fun NfdGroupChat(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 polls.forEach { poll ->
-                    val totalVotes = poll.options.sumOf { it.votes }
                     GlassCard(
                         shape = RoundedCornerShape(16.dp),
                         // v0.4.21: tekan lama kartu = hapus poling.
@@ -1367,13 +1364,22 @@ fun NfdGroupChat(
                             onLongClick = { buzzLongPress(buzzCtx); pollToDelete = poll },
                         ),
                     ) {
+                        // v0.4.22 (Bos kirim gambar poling gaya
+                        // Telegram Quiz "Bikin kekgini"): judul besar,
+                        // label Poling + avatar pemilih bertumpuk,
+                        // persen kiri + teks opsi + bar tipis di
+                        // bawah teks, "Lihat hasil" di bawah. Tetap
+                        // tema gelap glass Elixir, tanpa confetti,
+                        // Bos tidak bisa vote, tekan lama hapus.
                         Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            // v0.4.21 (Bos: "Poling itu survey"): ikon
-                            // Survey Salesforce Lightning di depan judul,
-                            // warna aksen tema/Dynamic, bukan emoji.
+                            Text(
+                                text = poll.question,
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp, color = p.ink,
+                            )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -1382,71 +1388,101 @@ fun NfdGroupChat(
                                     painter = painterResource(R.drawable.ic_poll_survey),
                                     contentDescription = null,
                                     tint = p.gold,
-                                    modifier = Modifier.size(17.dp),
+                                    modifier = Modifier.size(15.dp),
                                 )
                                 Text(
-                                    text = poll.question,
+                                    text = "Poling",
                                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp, color = p.ink,
-                                    modifier = Modifier.weight(1f),
+                                    fontSize = 12.sp, color = p.inkSoft,
                                 )
+                                val voterNames = poll.options.flatMap { it.voters }.distinct()
+                                if (voterNames.isNotEmpty()) {
+                                    Row {
+                                        voterNames.take(5).forEachIndexed { vi, voter ->
+                                            AccountAvatar(
+                                                account = accounts.firstOrNull {
+                                                    canonicalMemberKey(it.label) == canonicalMemberKey(voter)
+                                                },
+                                                label = voter,
+                                                size = 18.dp,
+                                                ringColor = p.edgeSoft,
+                                                modifier = Modifier.offset(x = (-6 * vi).dp),
+                                                showRing = false,
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                            poll.options.forEachIndexed { idx, opt ->
-                                val fraction = if (totalVotes > 0) opt.votes.toFloat() / totalVotes else 0f
-                                Box(
+                            val maxVotes = poll.options.maxOfOrNull { it.votes } ?: 0
+                            poll.options.forEach { opt ->
+                                // Persen berdasar anggota (memberCount).
+                                val fraction = (opt.votes.toFloat() / memberCount)
+                                    .coerceIn(0f, 1f)
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(999.dp))
-                                        // v0.1.12: opsi polling ikut "Opasitas kaca".
-                                        // v0.4.21 (Bos: "Bikin kek progges"): latar
-                                        // netral selalu, persen vote ditunjukkan
-                                        // isian progress di dalam opsi.
-                                        .background(lab.scaledGlassAlpha(p.glassSoft))
-                                        .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                                        // v0.4.21 (Bos: "Gw jangan bisa
-                                        // ikut vote"): opsi tidak bisa
-                                        // diklik Bos, hanya progress +
-                                        // angka; tekan lama = hapus poling.
                                         .combinedClickable(
                                             onClick = {},
                                             onLongClick = { buzzLongPress(buzzCtx); pollToDelete = poll },
                                         ),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
-                                    // v0.4.21: isian progress selebar persen
-                                    // vote opsi ini dari total (1/1 penuh,
-                                    // 0 kosong, 3 vs 1 = 75% vs 25%), warna
-                                    // aksen tema/Dynamic, tanpa glow.
-                                    if (fraction > 0f) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth(fraction)
-                                                .height(34.dp)
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(p.gold.copy(alpha = 0.45f)),
-                                        )
-                                    }
                                     Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
+                                        Text(
+                                            text = "${(fraction * 100).toInt()}%",
+                                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp, color = p.ink,
+                                            modifier = Modifier.width(44.dp),
+                                        )
                                         Text(
                                             text = opt.text,
                                             fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                            fontSize = 13.sp, color = p.ink,
+                                            fontSize = 14.sp, color = p.ink,
                                             modifier = Modifier.weight(1f),
-                                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                            maxLines = 2, overflow = TextOverflow.Ellipsis,
                                         )
-                                        Text(
-                                            text = "${(fraction * 100).toInt()}% \u00b7 ${opt.votes}",
-                                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                            fontSize = 12.sp, color = p.ink,
-                                        )
+                                        if (maxVotes > 0 && opt.votes == maxVotes) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_dz_check),
+                                                contentDescription = "Terbanyak",
+                                                tint = p.ok,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 54.dp)
+                                            .height(5.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(p.glassSoft),
+                                    ) {
+                                        if (fraction > 0f) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth(fraction)
+                                                    .height(5.dp)
+                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .background(p.gold),
+                                            )
+                                        }
                                     }
                                 }
                             }
+                            Text(
+                                text = "Lihat hasil",
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp, color = p.gold,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { pollResultsFor = poll }
+                                    .padding(vertical = 2.dp),
+                            )
                         }
                     }
                 }
@@ -1532,7 +1568,7 @@ fun NfdGroupChat(
                     Box(modifier = Modifier.fillMaxWidth()) {
                         if (swipeX != 0f && !sys) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Reply,
+                                painter = painterResource(R.drawable.ic_dz_reply),
                                 contentDescription = "Kutip",
                                 tint = p.gold2.copy(
                                     alpha = (kotlin.math.abs(swipeX) / 56f).coerceIn(0f, 1f),
@@ -1595,7 +1631,7 @@ fun NfdGroupChat(
                         Box(modifier = Modifier.weight(1f, fill = false)) {
                         if (swipeX != 0f) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Reply,
+                                painter = painterResource(R.drawable.ic_dz_reply),
                                 contentDescription = "Kutip",
                                 tint = p.gold2.copy(
                                     alpha = (kotlin.math.abs(swipeX) / 56f).coerceIn(0f, 1f),
@@ -1861,7 +1897,7 @@ fun NfdGroupChat(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Add,
+                    painter = painterResource(R.drawable.ic_dz_plus),
                     contentDescription = "Lampiran",
                     tint = p.gold,
                     modifier = Modifier.size(26.dp),
@@ -1889,7 +1925,7 @@ fun NfdGroupChat(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.Send,
+                    painter = painterResource(R.drawable.ic_dz_send),
                     contentDescription = "Kirim",
                     tint = p.ink,
                     modifier = Modifier.size(22.dp),
@@ -2278,7 +2314,7 @@ fun NfdGroupChat(
                         androidx.compose.foundation.layout.FlowRow(modifier = Modifier.padding(vertical = 6.dp), maxItemsInEachRow = 2) {
                             @Composable
                             fun item(
-                                icon: androidx.compose.ui.graphics.vector.ImageVector,
+                                icon: androidx.compose.ui.graphics.painter.Painter,
                                 label: String,
                                 danger: Boolean = false,
                                 action: () -> Unit,
@@ -2292,7 +2328,7 @@ fun NfdGroupChat(
                                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                                 ) {
                                     Icon(
-                                        imageVector = icon,
+                                        painter = icon,
                                         contentDescription = label,
                                         tint = if (danger) Color(0xFFF87171) else p.inkSoft,
                                         modifier = Modifier.size(17.dp),
@@ -2306,21 +2342,21 @@ fun NfdGroupChat(
                                 }
                             }
                             if (mine) {
-                                item(Icons.Rounded.Edit, "Edit") {
+                                item(painterResource(R.drawable.ic_dz_pen), "Edit") {
                                     editText = msg.text
                                     editMsg = msg
                                     msgMenu = null
                                 }
-                                item(Icons.Rounded.Delete, "Hapus", danger = true) {
+                                item(painterResource(R.drawable.ic_dz_trash), "Hapus", danger = true) {
                                     onDeleteMessage(msg)
                                     msgMenu = null
                                     Toast.makeText(context, "Pesan dihapus", Toast.LENGTH_SHORT).show()
                                 }
-                                item(Icons.Rounded.ContentCopy, "Pilih teks") {
+                                item(painterResource(R.drawable.ic_dz_clone), "Pilih teks") {
                                     textSelectMsgId = msg.id
                                     msgMenu = null
                                 }
-                                item(Icons.Rounded.PushPin, "Pin") {
+                                item(painterResource(R.drawable.ic_dz_thumbtack), "Pin") {
                                     onSendMarkerText(TeamStore.pinMessage(
                                         context, group.id, group.name, msg.id, msg.senderLabel,
                                         BridgeQuote.displayText(msg.text)))
@@ -2331,25 +2367,25 @@ fun NfdGroupChat(
                                     msgMenu = null
                                 }
                             } else {
-                                item(Icons.AutoMirrored.Rounded.Reply, "Balas") {
+                                item(painterResource(R.drawable.ic_dz_reply), "Balas") {
                                     // v0.3.6 (Bos): Balas = kutip
                                     // saja, tanpa @mention otomatis.
                                     replyTarget = msg
                                     msgMenu = null
                                 }
-                                item(Icons.Rounded.ContentCopy, "Salin") {
+                                item(painterResource(R.drawable.ic_dz_clone), "Salin") {
                                     copyMessages(listOf(msg))
                                     msgMenu = null
                                 }
-                                item(Icons.Rounded.ContentCopy, "Pilih teks") {
+                                item(painterResource(R.drawable.ic_dz_clone), "Pilih teks") {
                                     textSelectMsgId = msg.id
                                     msgMenu = null
                                 }
-                                item(Icons.Rounded.CheckCircle, "Pilih") {
+                                item(painterResource(R.drawable.ic_dz_circle_check), "Pilih") {
                                     selectedIds = setOf(msg.id)
                                     msgMenu = null
                                 }
-                                item(Icons.Rounded.PushPin, "Pin") {
+                                item(painterResource(R.drawable.ic_dz_thumbtack), "Pin") {
                                     onSendMarkerText(TeamStore.pinMessage(
                                         context, group.id, group.name, msg.id, msg.senderLabel,
                                         BridgeQuote.displayText(msg.text)))
@@ -2359,7 +2395,7 @@ fun NfdGroupChat(
                                     Toast.makeText(context, "Pesan dipin", Toast.LENGTH_SHORT).show()
                                     msgMenu = null
                                 }
-                                item(Icons.Rounded.Share, "Bagikan") {
+                                item(painterResource(R.drawable.ic_dz_arrow_up_from_square), "Bagikan") {
                                     val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                                         type = "text/plain"
                                         putExtra(
@@ -2416,12 +2452,12 @@ fun NfdGroupChat(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         listOf(
-                            Triple("Kamera", Icons.Rounded.PhotoCamera, GroupAttachAction.CAMERA),
-                            Triple("Foto", Icons.Rounded.Image, GroupAttachAction.PHOTO),
-                            Triple("Video", Icons.Rounded.Videocam, GroupAttachAction.VIDEO),
-                            Triple("Audio", Icons.Rounded.Audiotrack, GroupAttachAction.AUDIO),
-                            Triple("File", Icons.Rounded.AttachFile, GroupAttachAction.FILE),
-                            Triple("Polling", Icons.Rounded.Poll, GroupAttachAction.POLL),
+                            Triple("Kamera", painterResource(R.drawable.ic_dz_camera), GroupAttachAction.CAMERA),
+                            Triple("Foto", painterResource(R.drawable.ic_dz_image), GroupAttachAction.PHOTO),
+                            Triple("Video", painterResource(R.drawable.ic_dz_video), GroupAttachAction.VIDEO),
+                            Triple("Audio", painterResource(R.drawable.ic_dz_music), GroupAttachAction.AUDIO),
+                            Triple("File", painterResource(R.drawable.ic_dz_file), GroupAttachAction.FILE),
+                            Triple("Polling", painterResource(R.drawable.ic_dz_chart_bar), GroupAttachAction.POLL),
                         ).chunked(3).forEach { rowItems ->
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 rowItems.forEach { (label, icon, action) ->
@@ -2455,7 +2491,7 @@ fun NfdGroupChat(
                                                 .border(1.dp, p.edge, CircleShape),
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            Icon(imageVector = icon, contentDescription = null, tint = p.gold, modifier = Modifier.size(21.dp))
+                                            Icon(painter = icon, contentDescription = null, tint = p.gold, modifier = Modifier.size(21.dp))
                                         }
                                     }
                                 }
@@ -2586,7 +2622,7 @@ fun NfdGroupChat(
         // Glass Lab/Material; Warna Solid = tanpa blur),
         // permukaan dialog tetap kaca seperti semula.
         val overlayOpen = showTaskDialog || profileLabel != null ||
-            msgMenu != null || attachMenuOpen || pollDialogOpen || pollToDelete != null ||
+            msgMenu != null || attachMenuOpen || pollDialogOpen || pollToDelete != null || pollResultsFor != null ||
             detailOpen || editMsg != null
         val overlayBlurDp = if (overlayOpen) lab.materialBlur() ?: 0f else 0f
         Column(
@@ -2624,6 +2660,35 @@ fun NfdGroupChat(
                     text = "\u201c${poll.question}\u201d dihapus permanen dari grup ini.",
                     fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
                 )
+            }
+        }
+        // v0.4.22: "Lihat hasil" — rincian siapa vote opsi apa.
+        pollResultsFor?.let { poll ->
+            GlassDialog(
+                onDismiss = { pollResultsFor = null },
+                title = poll.question,
+                confirmButton = {
+                    NfdButton(text = "Tutup", solid = true, onClick = { pollResultsFor = null })
+                },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    poll.options.forEach { opt ->
+                        val fraction = (opt.votes.toFloat() / memberCount).coerceIn(0f, 1f)
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "${opt.text} \u00b7 ${(fraction * 100).toInt()}% \u00b7 ${opt.votes} vote",
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp, color = p.ink,
+                            )
+                            Text(
+                                text = if (opt.voters.isNotEmpty()) opt.voters.joinToString(", ")
+                                    else if (opt.votes > 0) "Pemilih tidak tercatat"
+                                    else "Belum ada yang vote",
+                                fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -3043,7 +3108,7 @@ private fun RoundSelectMark(checked: Boolean) {
     ) {
         if (checked) {
             Icon(
-                imageVector = Icons.Rounded.Check,
+                painter = painterResource(R.drawable.ic_dz_check),
                 contentDescription = null,
                 tint = Color.Black,
                 modifier = Modifier.size(14.dp),

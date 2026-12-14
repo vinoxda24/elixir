@@ -184,9 +184,16 @@ class BridgePollingService : Service() {
                 val cursor = cursors[group.id] ?: 0L
                 // v1.9.127: marker fitur tim diimpor ke data lokal,
                 // tidak ditampilkan sebagai chat.
-                val nonTeamMessages = result.messages.filter { message ->
-                    !(TeamStore.isTeamMarker(message.text) &&
-                        runCatching { TeamStore.importMarker(this, message.text) }.getOrDefault(true))
+                // v0.4.22: vote marker teks anggota diimpor, baris
+                // marker disembunyikan, penjelasan tetap tampil.
+                val nonTeamMessages = result.messages.mapNotNull { message ->
+                    if (TeamStore.hasTextVoteMarker(message.text)) {
+                        runCatching { TeamStore.importMarker(this, message.text, message.from) }
+                        val stripped = TeamStore.stripTextVoteMarker(message.text)
+                        if (stripped.isBlank()) null else message.copy(text = stripped)
+                    } else if (TeamStore.isTeamMarker(message.text) &&
+                        runCatching { TeamStore.importMarker(this, message.text, message.from) }.getOrDefault(true)
+                    ) null else message
                 }
                 // v1.9.173: marker [pribadi:bos] masuk ruang Chat pribadi
                 // pengirim, disembunyikan dari chat grup.
@@ -572,9 +579,15 @@ class BridgePollingService : Service() {
                     PrivateBridge.normalize(row.sender) ==
                         PrivateBridge.normalize(settings.memberName)
                 if (ownMessage) return@forEach
-                // Marker fitur tim: impor, tidak tampil sebagai chat.
-                if (TeamStore.isTeamMarker(row.text) &&
-                    runCatching { TeamStore.importMarker(this, row.text) }
+                // v0.4.22: vote marker teks anggota diimpor; baris
+                // marker tidak tampil, penjelasan sesudahnya tampil
+                // (dipotong saat pesan lokal dibuat di bawah).
+                if (TeamStore.hasTextVoteMarker(row.text)) {
+                    runCatching { TeamStore.importMarker(this, row.text, row.sender) }
+                    if (TeamStore.stripTextVoteMarker(row.text).isBlank()) return@forEach
+                } else if (TeamStore.isTeamMarker(row.text) &&
+                    // Marker fitur tim: impor, tidak tampil sebagai chat.
+                    runCatching { TeamStore.importMarker(this, row.text, row.sender) }
                         .getOrDefault(true)
                 ) {
                     return@forEach
@@ -651,7 +664,7 @@ class BridgePollingService : Service() {
                         id = localId,
                         groupId = group.id,
                         senderLabel = row.sender,
-                        text = quote?.text ?: row.text,
+                        text = TeamStore.stripTextVoteMarker(quote?.text ?: row.text),
                         epochMs = System.currentTimeMillis(),
                         senderId = "bridge:${row.sender}",
                         attachmentUri = row.attachments.firstOrNull()?.uri,

@@ -28,21 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.graphics.Brush
@@ -104,16 +89,17 @@ import kotlinx.coroutines.launch
 // topbar pil kaca, hero, 4 kartu statistik, 5 halaman, dock kaca bawah.
 // ======================================================================
 
-enum class NfdTab(val label: String, val icon: ImageVector) {
+// v0.4.22: ikon Dazzle Line Icons (acc Bos atas simulasi).
+enum class NfdTab(val label: String, val icon: Int) {
     // v0.3.1 (Bos): menu Chat = daftar chat (Chat pribadi/Grup/
     // Semua), daftar akun jadi menu Akun tersendiri.
-    CHAT("Chat", Icons.Rounded.ChatBubbleOutline),
-    AKUN("Akun", Icons.Rounded.AccountCircle),
-    GRUP("Grup", Icons.Rounded.Group),
-    AGEN("Agen", Icons.Rounded.Person),
-    AKTIVITAS("Aktivitas & Tools", Icons.Rounded.BarChart),
-    PENGATURAN("Pengaturan", Icons.Rounded.Settings),
-    OBROLAN("Obrolan", Icons.Rounded.ChatBubbleOutline),
+    CHAT("Chat", R.drawable.ic_dz_message_circle),
+    AKUN("Akun", R.drawable.ic_dz_circle_user),
+    GRUP("Grup", R.drawable.ic_dz_users),
+    AGEN("Agen", R.drawable.ic_dz_user),
+    AKTIVITAS("Aktivitas & Tools", R.drawable.ic_dz_chart_column),
+    PENGATURAN("Pengaturan", R.drawable.ic_dz_gear),
+    OBROLAN("Obrolan", R.drawable.ic_dz_message_square),
 }
 
 enum class NfdAccountFilter(val label: String) {
@@ -781,7 +767,7 @@ private fun ElixirDrawer(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = item.tab.icon,
+                                    painter = painterResource(item.tab.icon),
                                     contentDescription = item.label,
                                     tint = item.color,
                                     modifier = Modifier.size(if (isTools) 16.dp else 17.dp),
@@ -983,7 +969,7 @@ private fun ElixirTopBar(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Close,
+                                painter = painterResource(R.drawable.ic_dz_xmark),
                                 contentDescription = "Hapus pencarian",
                                 tint = p.inkSoft,
                                 modifier = Modifier.size(12.dp),
@@ -994,7 +980,7 @@ private fun ElixirTopBar(
             }
             GlassCircleButton(onClick = onSearchToggle) {
                 Icon(
-                    imageVector = Icons.Rounded.Search,
+                    painter = painterResource(R.drawable.ic_dz_search),
                     contentDescription = "Cari",
                     tint = if (searchOpen) p.gold2 else p.ink,
                     modifier = Modifier.size(ElixirSpec.TopIcon),
@@ -1004,7 +990,7 @@ private fun ElixirTopBar(
             // kanan bilah atas, sejajar rapi.
             GlassCircleButton(onClick = { if (!syncing) onSyncQuotas() }) {
                 Icon(
-                    imageVector = Icons.Rounded.Sync,
+                    painter = painterResource(R.drawable.ic_dz_rotate),
                     contentDescription = if (syncing) "Menyinkron…" else "Sinkron kuota",
                     tint = if (syncing) p.gold2 else p.ink,
                     modifier = Modifier.size(ElixirSpec.TopIcon),
@@ -1014,7 +1000,7 @@ private fun ElixirTopBar(
             // Sinkron kuota: ikon saja.
             GlassCircleButton(onClick = { if (!syncing) onSyncQuotas() }) {
                 Icon(
-                    imageVector = Icons.Rounded.Sync,
+                    painter = painterResource(R.drawable.ic_dz_rotate),
                     contentDescription = if (syncing) "Menyinkron…" else "Sinkron kuota",
                     tint = if (syncing) p.gold2 else p.ink,
                     modifier = Modifier.size(ElixirSpec.TopIcon),
@@ -2010,7 +1996,7 @@ fun AccountDropdown(
                 modifier = Modifier.weight(1f),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Text("▾", fontFamily = NeueEinstellung, fontSize = 14.sp, color = p.inkSoft)
+            Icon(painter = painterResource(R.drawable.ic_dz_chevron_down), contentDescription = null, tint = p.inkSoft, modifier = Modifier.size(14.dp))
         }
         DropdownMenu(
             expanded = expanded,
@@ -2820,7 +2806,7 @@ private fun GroupCard(
                     ringColor = p.gold2, showRing = false)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                if (group.pinned) Icon(Icons.Rounded.PushPin, contentDescription = "Disematkan", tint = p.gold,
+                if (group.pinned) Icon(painterResource(R.drawable.ic_dz_thumbtack), contentDescription = "Disematkan", tint = p.gold,
                     modifier = Modifier.size(12.dp).padding(end = 2.dp))
                 Text(text = group.name, fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                     fontSize = if (gridCols >= 3) 13.sp else 14.5.sp, color = p.ink,
@@ -2885,7 +2871,7 @@ private fun GroupCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (group.pinned) {
                         Icon(
-                            imageVector = Icons.Rounded.PushPin,
+                            painter = painterResource(R.drawable.ic_dz_thumbtack),
                             contentDescription = "Disematkan",
                             tint = p.gold,
                             modifier = Modifier
