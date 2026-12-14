@@ -1614,10 +1614,12 @@ private fun GridDock(gridCols: Int, onPick: (Int) -> Unit) {
     val p = NfdColors
     Row(
         modifier = Modifier
+            .height(38.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(Color.White.copy(alpha = 0.14f))
             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             .padding(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         listOf(1, 2, 3).forEach { cols ->
@@ -1693,8 +1695,12 @@ private fun AgenPage(
             // v0.4.52 (Bos: "Tambah agen-- auto approve---"):
             // tombol Tambah agen di atas, urutan pertama,
             // lalu Auto Approve, dock grid tetap kanan.
+            // v0.4.54 (Bos: "Kenapa pilnya beda?"): pil atas
+            // AGEN disamakan persis — tinggi 38dp, sudut 999,
+            // tint glass 0.14, border sama.
             Box(
                 modifier = Modifier
+                    .height(38.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(Color.White.copy(alpha = 0.14f))
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
@@ -1706,7 +1712,7 @@ private fun AgenPage(
                             showAgentForm = true
                         }
                     }
-                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                    .padding(horizontal = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -1717,10 +1723,11 @@ private fun AgenPage(
             }
             Row(
                 modifier = Modifier
+                    .height(38.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(Color.White.copy(alpha = 0.14f))
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                    .padding(start = 10.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
+                    .padding(start = 10.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
