@@ -92,7 +92,15 @@ import kotlinx.coroutines.launch
 // huruf+angka saja, lowercase. Spasi/underscore/kapital beda tetap
 // orang yang sama; label akun (pertama) jadi nama tampil + @mention.
 internal fun canonicalMemberKey(label: String): String =
-    label.lowercase().filter { it.isLetterOrDigit() }
+    when (val k = label.lowercase().filter { it.isLetterOrDigit() }) {
+        // v0.4.36 (Bos: experimid vs xpermind "Cuma namanya
+        // doang yg beda padahal"): alias nama beda total yang
+        // tercatat, sama seperti kunci vote v0.4.26. Satu orang
+        // di chip/gelar/foto/kartu profil, tidak dobel.
+        "xpermind" -> "experimid"
+        "ferrdo" -> "ferdo"
+        else -> k
+    }
 
 internal fun dedupMemberLabels(labels: List<String>): List<String> =
     labels.filter { it.isNotBlank() }.distinctBy { canonicalMemberKey(it) }
@@ -118,7 +126,7 @@ internal fun accountForMemberLabel(
             canonicalMemberKey(it.label) == canonicalMemberKey(agent.accountLabel)
         }?.let { return it }
     }
-    val aliasKey = mapOf("rocky" to "skyzthz", "skyzthz" to "rocky")[key] ?: return null
+    val aliasKey = mapOf("rocky" to "skyzthz", "skyzthz" to "rocky", "experimid" to "xpermind", "xpermind" to "experimid")[key] ?: return null
     return accounts.firstOrNull { canonicalMemberKey(it.label) == aliasKey }
 }
 
@@ -811,7 +819,16 @@ fun NfdGroupChat(
             }
         dedupMemberLabels(
             accounts.filter { it.id in group.memberIds }
-                .map { acc -> bestSenderByKey[canonicalMemberKey(acc.label)] ?: acc.label }
+                .map { acc ->
+                    val best = bestSenderByKey[canonicalMemberKey(acc.label)]
+                    // v0.4.36: alias beda total (experimid di grup,
+                    // akun xpermind) nama tampil = label akun,
+                    // sama persis dengan kartu profilnya.
+                    if (best != null &&
+                        best.lowercase().filter { it.isLetterOrDigit() } !=
+                        acc.label.lowercase().filter { it.isLetterOrDigit() }
+                    ) acc.label else best ?: acc.label
+                }
         )
     }
     // Waktu aktif terakhir per anggota (kunci kanonis, jadi varian
@@ -2141,6 +2158,9 @@ fun NfdGroupChat(
         // tombol Mention + Buka akun. Scrim ketuk = tutup.
         profileLabel?.let { label ->
             val account = accountForMemberLabel(accounts, label, agents)
+            // v0.4.36: nama tampil label akun menang, kartu sama
+            // persis dari chip anggota maupun akun.
+            val displayLabel = account?.label ?: label
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -2160,14 +2180,14 @@ fun NfdGroupChat(
                     ) {
                         AccountAvatar(
                             account = account,
-                            label = label,
+                            label = displayLabel,
                             size = 52.dp,
                             ringColor = p.btn,
                             showRing = false,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = label,
+                            text = displayLabel,
                             fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                             fontSize = 18.4.sp, color = p.ink, maxLines = 1,
                         )
@@ -2202,8 +2222,8 @@ fun NfdGroupChat(
                                 .background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                 .clickable {
                                     val gelar = titleDraft.trim()
-                                    titlePrefs.edit().putString(label, gelar).apply()
-                                    titles = titles + (label to gelar)
+                                    titlePrefs.edit().putString(displayLabel, gelar).apply()
+                                    titles = titles + (displayLabel to gelar)
                                     Toast.makeText(context, "Gelar disimpan", Toast.LENGTH_SHORT).show()
                                     profileLabel = null
                                 }
@@ -2231,7 +2251,7 @@ fun NfdGroupChat(
                                     .background(Color.White.copy(alpha = 0.07f))
                                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                                     .clickable {
-                                        input = if (input.isBlank()) "@$label " else "$input@$label "
+                                        input = if (input.isBlank()) "@$displayLabel " else "$input@$displayLabel "
                                         profileLabel = null
                                     }
                                     .padding(vertical = 11.dp),
