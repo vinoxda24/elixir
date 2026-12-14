@@ -1671,8 +1671,14 @@ class MainActivity : ComponentActivity() {
         // v1.9.82: saat ada lari service, service juga menulis pesan —
         // muat ulang dulu supaya pesan service tidak tertimpa simpanan lokal
         // yang kedaluwarsa.
+        // v0.4.14 (Bos): merge, jangan ganti total — pesan lokal yang
+        // belum tersimpan (persist debounce 600ms, mis. Broadcast ke
+        // banyak chat pribadi berurutan) hilang kalau diganti dari disk.
+        // Sama seperti appendBridgeMessages.
         if (relayRunningGroupId != null || autoRunningGroupId != null) {
-            groupMessages = groupRepository.loadMessages()
+            val loaded = groupRepository.loadMessages()
+            val loadedIds = loaded.mapTo(HashSet()) { it.id }
+            groupMessages = loaded + groupMessages.filter { it.id !in loadedIds }
         }
         if (text.isBlank() && attachments.isEmpty()) return
         val message = LocalGroupMessage(

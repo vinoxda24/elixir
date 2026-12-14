@@ -2971,74 +2971,14 @@ fun BroadcastDialog(
             NfdButton(text = "Batal", onClick = onDismiss)
         },
     ) {
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
-        ) {
+        // v0.4.14 (Bos): kolom pesan di atas, daftar akun grid 3
+        // kolom di bawahnya (scroll di dalam dialog), tombol tetap.
+        Column {
             Text(
                 "Kirim ke chat pribadi akun terpilih",
                 fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        if (allSelected) selected.clear()
-                        else {
-                            selected.clear()
-                            selected.addAll(accounts.map { it.id })
-                        }
-                    }
-                    .padding(vertical = 4.dp),
-            ) {
-                Checkbox(
-                    checked = allSelected,
-                    onCheckedChange = { checked ->
-                        selected.clear()
-                        if (checked) selected.addAll(accounts.map { it.id })
-                    },
-                    colors = CheckboxDefaults.colors(
-                        checkedColor = p.gold,
-                        uncheckedColor = p.inkSoft,
-                        checkmarkColor = Color.White,
-                    ),
-                )
-                Text(
-                    text = "Semua akun",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp, color = p.ink,
-                )
-            }
-            accounts.forEach { account ->
-                val checked = account.id in selected
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            if (checked) selected.remove(account.id) else selected.add(account.id)
-                        }
-                        .padding(vertical = 4.dp),
-                ) {
-                    Checkbox(
-                        checked = checked,
-                        onCheckedChange = {
-                            if (it) selected.add(account.id) else selected.remove(account.id)
-                        },
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = p.gold,
-                            uncheckedColor = p.inkSoft,
-                            checkmarkColor = Color.White,
-                        ),
-                    )
-                    Text(
-                        text = account.label,
-                        fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
             NfdField(
                 value = text,
                 onValueChange = { text = it },
@@ -3046,6 +2986,64 @@ fun BroadcastDialog(
                 singleLine = false,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
             )
+            Spacer(modifier = Modifier.height(12.dp))
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 264.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                val items: List<MuseAccount?> = listOf(null) + accounts
+                items.chunked(3).forEach { rowItems ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        rowItems.forEach { account ->
+                            val isAll = account == null
+                            val checked = if (isAll) allSelected else account!!.id in selected
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable {
+                                        if (isAll) {
+                                            if (allSelected) selected.clear()
+                                            else {
+                                                selected.clear()
+                                                selected.addAll(accounts.map { it.id })
+                                            }
+                                        } else if (checked) selected.remove(account!!.id)
+                                        else selected.add(account!!.id)
+                                    }
+                                    .padding(vertical = 2.dp),
+                            ) {
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { value ->
+                                        if (isAll) {
+                                            selected.clear()
+                                            if (value) selected.addAll(accounts.map { it.id })
+                                        } else if (value) selected.add(account!!.id)
+                                        else selected.remove(account!!.id)
+                                    },
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = p.gold,
+                                        uncheckedColor = p.inkSoft,
+                                        checkmarkColor = Color.White,
+                                    ),
+                                )
+                                Text(
+                                    text = if (isAll) "Semua akun" else account!!.label,
+                                    fontFamily = NeueEinstellung,
+                                    fontWeight = if (isAll) FontWeight.SemiBold else FontWeight.Normal,
+                                    fontSize = 14.sp, color = p.ink,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        repeat(3 - rowItems.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
         }
     }
 }
