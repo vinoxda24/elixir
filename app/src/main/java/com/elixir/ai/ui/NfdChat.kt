@@ -1417,13 +1417,16 @@ fun NfdGroupChat(
         if (polls.isNotEmpty()) {
             // v0.4.38 (Bos: panel vote pindah ke tengah): panel
             // kecil ringkas di tengah horizontal layar, isi sama.
+            // v0.4.50 (Bos): panel vote tetap tengah tapi ambil
+            // tinggi alaminya penuh di layout — tanpa cap/scroll
+            // yang bikin panel menimpa pesan di bawahnya dan
+            // menyisakan ruang kosong. Pesan berikutnya mulai
+            // sesudah panel dengan jarak normal.
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .fillMaxWidth(0.78f)
-                    .heightIn(max = 200.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                    .padding(bottom = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 polls.forEach { poll ->
