@@ -2938,6 +2938,118 @@ fun EditMembersDialog(
     }
 }
 
+/** v0.4.12 (Bos): dialog Broadcast halaman Chat — pilih akun
+ *  (default semua tercentang), tulis pesan, kirim sekali ke
+ *  chat pribadi tiap akun terpilih lewat broadcastPrivate. */
+@Composable
+fun BroadcastDialog(
+    accounts: List<MuseAccount>,
+    onDismiss: () -> Unit,
+    onSend: (List<String>, String) -> Unit,
+) {
+    val p = NfdColors
+    var text by remember { mutableStateOf("") }
+    val selected = remember {
+        mutableStateListOf<String>().apply { addAll(accounts.map { it.id }) }
+    }
+    val allSelected = accounts.isNotEmpty() && selected.size == accounts.size
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = "Broadcast",
+        confirmButton = {
+            NfdButton(
+                text = "Kirim ke ${selected.size} akun",
+                solid = true,
+                enabled = selected.isNotEmpty() && text.isNotBlank(),
+                onClick = {
+                    if (selected.isEmpty() || text.isBlank()) return@NfdButton
+                    onSend(selected.map { "acc:$it" }, text.trim())
+                },
+            )
+        },
+        dismissButton = {
+            NfdButton(text = "Batal", onClick = onDismiss)
+        },
+    ) {
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                "Kirim ke chat pribadi akun terpilih",
+                fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        if (allSelected) selected.clear()
+                        else {
+                            selected.clear()
+                            selected.addAll(accounts.map { it.id })
+                        }
+                    }
+                    .padding(vertical = 4.dp),
+            ) {
+                Checkbox(
+                    checked = allSelected,
+                    onCheckedChange = { checked ->
+                        selected.clear()
+                        if (checked) selected.addAll(accounts.map { it.id })
+                    },
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = p.gold,
+                        uncheckedColor = p.inkSoft,
+                        checkmarkColor = Color.White,
+                    ),
+                )
+                Text(
+                    text = "Semua akun",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp, color = p.ink,
+                )
+            }
+            accounts.forEach { account ->
+                val checked = account.id in selected
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            if (checked) selected.remove(account.id) else selected.add(account.id)
+                        }
+                        .padding(vertical = 4.dp),
+                ) {
+                    Checkbox(
+                        checked = checked,
+                        onCheckedChange = {
+                            if (it) selected.add(account.id) else selected.remove(account.id)
+                        },
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = p.gold,
+                            uncheckedColor = p.inkSoft,
+                            checkmarkColor = Color.White,
+                        ),
+                    )
+                    Text(
+                        text = account.label,
+                        fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            NfdField(
+                value = text,
+                onValueChange = { text = it },
+                placeholder = "Tulis pesan broadcast…",
+                singleLine = false,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun StatsRow(
     accounts: List<MuseAccount>,

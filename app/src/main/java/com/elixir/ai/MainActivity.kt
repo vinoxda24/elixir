@@ -714,6 +714,7 @@ class MainActivity : ComponentActivity() {
                                 onRunDiscussion = { topic -> runDiscussion(topic) },
                                 onClearAgentLog = { agent -> clearAgentLog(agent) },
                                 onStopRelay = { stopRelay() },
+                                onBroadcastPrivate = { keys, text -> broadcastPrivate(keys, text) },
                             ),
                         )
                     }

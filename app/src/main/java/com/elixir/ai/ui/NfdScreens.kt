@@ -162,6 +162,9 @@ class NfdActions(
     val onRunDiscussion: (String) -> Unit,
     val onClearAgentLog: (NfdAgent) -> Unit,
     val onStopRelay: () -> Unit,
+    // v0.4.12 (Bos): Broadcast halaman Chat → kirim masal ke
+    // chat pribadi akun terpilih (broadcastPrivate MainActivity).
+    val onBroadcastPrivate: (List<String>, String) -> Unit = { _, _ -> },
 )
 
 // ======================================================================
@@ -352,6 +355,7 @@ fun NfdHome(
                             searchQuery = chatQuery,
                             pageTitle = "Chat",
                             initialFilter = "pribadi",
+                            onBroadcastPrivate = actions.onBroadcastPrivate,
                         )
                         NfdTab.GRUP -> GrupPage(
                             groups = groups,
@@ -2414,11 +2418,13 @@ private fun GrupPage(
     searchQuery: String = "",
     pageTitle: String = "Grup",
     initialFilter: String = "grup",
+    onBroadcastPrivate: (List<String>, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val p = NfdColors
     val lab = LocalGlassLab.current
     var showCreate by remember { mutableStateOf(false) }
+    var showBroadcast by remember { mutableStateOf(false) }
     // Menu long-press kartu grup: Edit, Hapus, Tambah.
     var menuGroup by remember { mutableStateOf<LocalGroup?>(null) }
     var renameTarget by remember { mutableStateOf<LocalGroup?>(null) }
@@ -2517,6 +2523,27 @@ private fun GrupPage(
                 }
             }
         }
+        // v0.4.12 (Bos, simulasi acc): pil Broadcast hanya di
+        // halaman Chat, di atas daftar chat pribadi. Klik →
+        // dialog pilih akun + tulis pesan, kirim sekali ke
+        // chat pribadi tiap akun terpilih.
+        if (pageTitle == "Chat") {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(38.dp)
+                    .nfdGlass(RoundedCornerShape(999.dp), p.glassStrong)
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                    .clickable { showBroadcast = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Broadcast",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp, color = p.ink,
+                )
+            }
+        }
         if (visibleGroups.isEmpty()) {
             Text(
                 text = when (filter) {
@@ -2558,6 +2585,16 @@ private fun GrupPage(
         Spacer(modifier = Modifier.height(28.dp))
     }
 
+    if (showBroadcast) {
+        BroadcastDialog(
+            accounts = accounts,
+            onDismiss = { showBroadcast = false },
+            onSend = { keys, text ->
+                showBroadcast = false
+                onBroadcastPrivate(keys, text)
+            },
+        )
+    }
     if (showCreate) {
         CreateGroupDialog(
             accounts = accounts,
