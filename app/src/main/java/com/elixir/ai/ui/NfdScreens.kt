@@ -784,10 +784,11 @@ private fun ElixirDrawer(
                             if (item.badge != null) {
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(99.dp))
+                                        .size(22.dp)
+                                        .clip(CircleShape)
                                         .background(p.btn.copy(alpha = 0.22f))
-                                        .border(1.dp, p.edgeSoft, RoundedCornerShape(99.dp))
-                                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                                        .border(1.dp, p.edgeSoft, CircleShape),
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = item.badge,
@@ -2998,16 +2999,18 @@ private fun GroupFilterPill(
                 maxLines = 1, softWrap = false,
             )
             if (count != null) {
+                // v0.4.48 (Bos: "Bikin bundar bg nomor"): bg angka
+                // lingkaran sempurna diameter tetap, bukan oval.
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
+                        .size(20.dp)
+                        .clip(CircleShape)
                         .then(
-                            if (on) Modifier.background(p.ink.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
-                                .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                            // v0.1.12: lencana jumlah (off) ikut Glass Lab.
-                            else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassStrong)
-                        )
-                        .padding(horizontal = 6.dp, vertical = 1.dp),
+                            if (on) Modifier.background(p.ink.copy(alpha = 0.25f), CircleShape)
+                                .border(1.dp, p.edgeSoft, CircleShape)
+                            else Modifier.nfdGlass(CircleShape, p.glassStrong)
+                                .border(1.dp, p.edgeSoft, CircleShape)
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
