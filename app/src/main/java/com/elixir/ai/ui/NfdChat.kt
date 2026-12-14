@@ -1405,8 +1405,11 @@ fun NfdGroupChat(
         // (dari TeamStore, ikut marker anggota lain): pertanyaan +
         // pilihan yang bisa diketuk untuk vote, jumlah + bilah suara.
         if (polls.isNotEmpty()) {
+            // v0.4.38 (Bos: panel vote pindah ke tengah): panel
+            // kecil ringkas di tengah horizontal layar, isi sama.
             Column(
                 modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
                     .fillMaxWidth(0.78f)
                     .heightIn(max = 200.dp)
                     .verticalScroll(rememberScrollState())
