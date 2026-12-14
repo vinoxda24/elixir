@@ -391,7 +391,7 @@ fun NfdTheme(content: @Composable () -> Unit) {
                 android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND,
             )
             activity?.window?.attributes = activity.window.attributes.apply {
-                blurBehindRadius = (lab.glowAlpha * 600).toInt() // v0.3.12: 2x lipat, slider tetap 100%
+                blurBehindRadius = (effectiveBackgroundBlur(lab.glowAlpha) * 600).toInt() // v0.3.12: 2x lipat, slider tetap 100%
             }
         }
     }
@@ -757,6 +757,17 @@ private fun boxBlurBitmap(src: Bitmap, radius: Int, passes: Int): Bitmap {
     return out
 }
 
+/**
+ * v0.4.31 (Bos: blur yang ditandai sudah benar tapi salah naruh
+ * — hanya sepetak; titik-titik dibuang): blur lembut itu kini
+ * lantai dasar BG utama, rata penuh seluruh layar. Slider
+ * "Blur latar" tetap mengatur di atas lantai ini (0% = blur
+ * lembut dasar, 100% = blur maksimal), jadi wallpaper tidak
+ * lagi tajam di luar bercak. Nilai slider Bos tidak diubah.
+ */
+private fun effectiveBackgroundBlur(glowAlpha: Float): Float =
+    0.30f + 0.70f * glowAlpha.coerceIn(0f, 1f)
+
 @Composable
 private fun rememberBlurredBackground(src: Bitmap?, glowAlpha: Float): Bitmap? {
     // Kuantisasi 2,5% (v0.4.18: transisi geser slider lebih halus,
@@ -814,7 +825,7 @@ fun NfdBackground(modifier: Modifier = Modifier) {
     val custom = CustomWallpaper.bitmap
     val wallpaper = if (custom != null) null else WallpaperBitmap.bitmap
     val backgroundBitmap = rememberBlurredBackground(
-        custom ?: wallpaper, lab.glowAlpha,
+        custom ?: wallpaper, effectiveBackgroundBlur(lab.glowAlpha),
     )
     // v0.4.29 (Bos: "sekalian blur bg utama biar ngga kerja
     // 2kali", simulasi-blur mode Rata): BG utama satu lapis
@@ -855,36 +866,6 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                     // memudar ke hitam di tepi layar (strip atas).
                     .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f },
             )
-        }
-        // v0.4.30 (Bos: "Di Salt banyak titik pantes rapih" +
-        // "Knapa lu ngga bikin kegitu titik blur rapih" + "Itu
-        // kan ngasal"): pola titik TERATUR ala Salt — jarak sama,
-        // ukuran sama, merata seluruh BG, bukan titik acak.
-        // Titik lembut (inti + halo samar) di atas bitmap
-        // ter-blur rata, di bawah scrim rata. Tanpa glow/cahaya.
-        androidx.compose.foundation.Canvas(
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            val step = 28.dp.toPx()
-            val coreR = 1.6.dp.toPx()
-            val haloR = 4.dp.toPx()
-            var y = step / 2f
-            while (y < size.height) {
-                var x = step / 2f
-                while (x < size.width) {
-                    val c = androidx.compose.ui.geometry.Offset(x, y)
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.04f),
-                        radius = haloR, center = c,
-                    )
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.10f),
-                        radius = coreR, center = c,
-                    )
-                    x += step
-                }
-                y += step
-            }
         }
         // Scrim gelap — keterbacaan. Gambar pilihan Bos digelapkan
         // lebih dalam (hasil Salt: gambar ter-blur sangat gelap,
