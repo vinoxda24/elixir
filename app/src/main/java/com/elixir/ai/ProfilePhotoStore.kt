@@ -29,6 +29,7 @@ object ProfilePhotoStore {
     private const val PREFS = "muse_multi_profile_photos"
     private const val KEY = "photos_json"
     private const val KEY_APPLIED = "applied_marker_ids_json"
+    private const val KEY_APPLIED_NAME = "applied_name_marker_ids_json"
 
     var revision by mutableIntStateOf(0)
         private set
@@ -40,6 +41,17 @@ object ProfilePhotoStore {
 
     fun parseMarkerUrl(text: String): String? =
         markerRegex.find(text.trimStart())?.groupValues?.getOrNull(1)
+
+    // v0.4.64 (Bos: anggota ganti nama sendiri lewat rt.py):
+    // [nama-profil: Nama Baru] dari pengirim = nama tampilnya.
+    private val nameMarkerRegex = Regex(
+        """^\[nama-profil\s*:\s*([^\]\n]{1,40})\]""",
+        RegexOption.IGNORE_CASE
+    )
+
+    fun parseNameMarker(text: String): String? =
+        nameMarkerRegex.find(text.trimStart())?.groupValues?.getOrNull(1)
+            ?.trim()?.takeIf { it.isNotBlank() }
 
     // v0.4.37: foto orang disimpan kunci kanonis+alias
     // (MemberIdentity), sama untuk grup dan akun. Kunci grup
@@ -95,24 +107,24 @@ object ProfilePhotoStore {
         revision++
     }
 
-    private fun appliedMarkerId(context: Context, name: String): Long {
+    private fun appliedMarkerId(context: Context, name: String, key: String = KEY_APPLIED): Long {
         val raw = context.applicationContext
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_APPLIED, null) ?: return 0L
+            .getString(key, null) ?: return 0L
         return runCatching {
             readKeys(name).maxOfOrNull { JSONObject(raw).optLong(it, 0L) } ?: 0L
         }.getOrDefault(0L)
     }
 
-    private fun saveAppliedMarkerId(context: Context, name: String, markerId: Long) {
+    private fun saveAppliedMarkerId(context: Context, name: String, markerId: Long, key: String = KEY_APPLIED) {
         if (markerId <= 0L) return
         val prefs = context.applicationContext
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val obj = runCatching {
-            JSONObject(prefs.getString(KEY_APPLIED, null) ?: "{}")
+            JSONObject(prefs.getString(key, null) ?: "{}")
         }.getOrDefault(JSONObject())
         obj.put(storageKey(name), markerId)
-        prefs.edit().putString(KEY_APPLIED, obj.toString()).apply()
+        prefs.edit().putString(key, obj.toString()).apply()
     }
 
     /**
@@ -213,6 +225,94 @@ object ProfilePhotoStore {
             )
         }
         return result.isSuccess
+    }
+
+
+    /**
+     * Terapkan marker [nama-profil: Nama] (v0.4.64): anggota
+     * mengganti nama tampilnya sendiri lewat rt.py nama. Akun
+     * lokal yang cocok (label/detected/alias nama lama) di-rename
+     * persis rename manual Bos: alias nama lama -> id akun, foto +
+     * gelar + label agen ikut pindah, jadi chip/kartu profil/
+     * bubble/kartu akun sinkron satu kontak. Marker id yang sudah
+     * diterapkan dilewati, jadi edit manual Bos yang lebih baru
+     * tidak ditimpa pemindaian ulang. True bila nama berubah.
+     */
+    fun applyNameMarker(
+        context: Context,
+        senderName: String,
+        text: String,
+        markerId: Long = 0L
+    ): Boolean {
+        val newName = parseNameMarker(text) ?: return false
+        if (markerId > 0L &&
+            markerId <= appliedMarkerId(context, senderName, KEY_APPLIED_NAME)
+        ) {
+            return false
+        }
+        val accountRepository = AccountRepository(context)
+        val accounts = accountRepository.loadAccounts()
+        val aliasPrefs = context.getSharedPreferences(
+            "elixir_member_aliases", Context.MODE_PRIVATE)
+        val aliasId = aliasPrefs.getString(
+            MemberIdentity.canonicalKey(senderName), null)
+        val matched = accounts.firstOrNull { it.id == aliasId }
+            ?: accounts.firstOrNull {
+                MemberIdentity.samePerson(it.label, senderName) ||
+                    MemberIdentity.samePerson(
+                        it.detectedName.orEmpty(), senderName)
+            }
+        saveAppliedMarkerId(context, senderName, markerId, KEY_APPLIED_NAME)
+        if (matched == null || matched.label == newName) return false
+        accountRepository.saveAccounts(
+            accounts.map {
+                if (it.id == matched.id) it.copy(label = newName) else it
+            }
+        )
+        val aliasEditor = aliasPrefs.edit()
+        aliasEditor.putString(
+            MemberIdentity.canonicalKey(matched.label), matched.id)
+        aliasEditor.putString(
+            MemberIdentity.canonicalKey(senderName), matched.id)
+        matched.detectedName?.takeIf { it.isNotBlank() }?.let {
+            aliasEditor.putString(MemberIdentity.canonicalKey(it), matched.id)
+        }
+        aliasEditor.apply()
+        migrate(context, matched.label, newName)
+        val titlePrefs = context.getSharedPreferences(
+            "elixir_titles", Context.MODE_PRIVATE)
+        val gelar = titlePrefs.all.entries.firstOrNull {
+            it.value is String &&
+                MemberIdentity.samePerson(it.key, matched.label)
+        }?.value as? String
+        if (gelar != null) {
+            val editor = titlePrefs.edit()
+            titlePrefs.all.keys
+                .filter { MemberIdentity.samePerson(it, matched.label) }
+                .forEach { editor.remove(it) }
+            editor.putString(MemberIdentity.canonicalKey(newName), gelar)
+            editor.apply()
+        }
+        runCatching {
+            val agents = com.elixir.ai.ui.AgentStore.load(context)
+            if (agents.any {
+                    MemberIdentity.samePerson(it.accountLabel, matched.label)
+                }
+            ) {
+                com.elixir.ai.ui.AgentStore.save(
+                    context,
+                    agents.map {
+                        if (MemberIdentity.samePerson(
+                                it.accountLabel, matched.label)
+                        ) it.copy(accountLabel = newName) else it
+                    }
+                )
+            }
+        }
+        revision++
+        RelayLog.add(
+            "NAMA", "nama profil $senderName diganti jadi $newName dari marker")
+        return true
     }
 
     /** Pangkas direktori avatars: maks 40 file, buang yang >30 hari. */

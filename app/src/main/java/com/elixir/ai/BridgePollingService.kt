@@ -243,7 +243,8 @@ class BridgePollingService : Service() {
                 } else {
                     nonTeamMessages.filter {
                         PrivateBridge.parseToBos(it.text) == null &&
-                            ProfilePhotoStore.parseMarkerUrl(it.text) == null
+                            ProfilePhotoStore.parseMarkerUrl(it.text) == null &&
+                            ProfilePhotoStore.parseNameMarker(it.text) == null
                     }
                 }
                 if (visibleMessages.isNotEmpty()) {
@@ -334,7 +335,9 @@ class BridgePollingService : Service() {
         pendingNotifies.forEach { it() }
         var markersApplied = false
         pendingMarkers.forEach { marker ->
-            if (ProfilePhotoStore.applyMarker(this, marker.from, marker.text, marker.id)) {
+            if (ProfilePhotoStore.applyMarker(this, marker.from, marker.text, marker.id) ||
+                ProfilePhotoStore.applyNameMarker(this, marker.from, marker.text, marker.id)
+            ) {
                 markersApplied = true
             }
         }
@@ -595,7 +598,9 @@ class BridgePollingService : Service() {
                 // Foto profil: markerId 0 karena ruang id realtime beda
                 // dari Bridge; baris hanya diproses sekali berkat cursor.
                 // v1.9.206 (P10): unduhan avatar sesudah kunci lepas.
-                if (ProfilePhotoStore.parseMarkerUrl(row.text) != null) {
+                if (ProfilePhotoStore.parseMarkerUrl(row.text) != null ||
+                    ProfilePhotoStore.parseNameMarker(row.text) != null
+                ) {
                     pendingMarkers.add(row)
                     return@forEach
                 }
@@ -738,7 +743,9 @@ class BridgePollingService : Service() {
         pendingNotifies.forEach { it() }
         var markersApplied = false
         pendingMarkers.forEach { row ->
-            if (ProfilePhotoStore.applyMarker(this, row.sender, row.text, 0L)) {
+            if (ProfilePhotoStore.applyMarker(this, row.sender, row.text, 0L) ||
+                ProfilePhotoStore.applyNameMarker(this, row.sender, row.text, 0L)
+            ) {
                 markersApplied = true
             }
         }

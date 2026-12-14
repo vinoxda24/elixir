@@ -1656,14 +1656,23 @@ class MainActivity : ComponentActivity() {
                             this@MainActivity, message.from, message.text,
                             message.id
                         )
+                        ProfilePhotoStore.applyNameMarker(
+                            this@MainActivity, message.from, message.text,
+                            message.id
+                        )
                     }
                 }
                 // v1.9.174: segarkan avatar di memori setelah marker foto.
                 val reloadedAccounts = withContext(Dispatchers.IO) { accountRepository.loadAccounts() }
-                if (reloadedAccounts.map { it.id to it.avatarUri } != accounts.map { it.id to it.avatarUri }) {
+                if (reloadedAccounts.map { Triple(it.id, it.avatarUri, it.label) } !=
+                    accounts.map { Triple(it.id, it.avatarUri, it.label) }
+                ) {
                     accounts = accounts.map { current ->
                         reloadedAccounts.firstOrNull { it.id == current.id }
-                            ?.let { current.copy(avatarUri = it.avatarUri) } ?: current
+                            ?.let {
+                                current.copy(
+                                    avatarUri = it.avatarUri, label = it.label)
+                            } ?: current
                     }
                 }
                 val visibleMessages = if (group.privateAccountId != null) {
@@ -1671,7 +1680,8 @@ class MainActivity : ComponentActivity() {
                 } else {
                     nonTeamMessages.filter {
                         PrivateBridge.parseToBos(it.text) == null &&
-                            ProfilePhotoStore.parseMarkerUrl(it.text) == null
+                            ProfilePhotoStore.parseMarkerUrl(it.text) == null &&
+                            ProfilePhotoStore.parseNameMarker(it.text) == null
                     }
                 }
                 // v1.9.138: satu batch = satu update state + satu simpan,

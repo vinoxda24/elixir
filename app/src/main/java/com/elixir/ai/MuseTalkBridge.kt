@@ -264,7 +264,8 @@ object MuseTalkBridgeClient {
                     !item.optBoolean("deleted", false)
                 ) {
                     val text = item.optString("text")
-                    if (ProfilePhotoStore.parseMarkerUrl(text) != null) {
+                    if (ProfilePhotoStore.parseMarkerUrl(text) != null ||
+                        ProfilePhotoStore.parseNameMarker(text) != null) {
                         add(
                             BridgeIncomingMessage(
                                 id = item.optLong("id", 0L),
@@ -275,7 +276,11 @@ object MuseTalkBridgeClient {
                     }
                 }
             }
-        }.groupBy { PrivateBridge.normalize(it.from) }
+        }.groupBy {
+                PrivateBridge.normalize(it.from) +
+                    if (ProfilePhotoStore.parseNameMarker(it.text) != null)
+                        "|nama" else "|foto"
+            }
             .values.mapNotNull { it.maxByOrNull { marker -> marker.id } }
         return BridgeSyncResult(
             messages = incoming,
