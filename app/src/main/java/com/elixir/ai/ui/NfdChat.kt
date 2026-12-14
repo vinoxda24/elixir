@@ -1202,10 +1202,18 @@ fun NfdGroupChat(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
-                        Text(
-                            text = label,
-                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp, color = p.ink, maxLines = 1,
+                        // v0.4.43 (Bos: "Keknya lebih bagus kalo
+                        // di situ nama di ganti PP mreka"): chip
+                        // tampil PP anggota menggantikan teks
+                        // nama, dari sumber PP yang sama jadi
+                        // otomatis ikut berubah; waktu + gelar
+                        // tetap, ketuk chip tetap kartu profil.
+                        AccountAvatar(
+                            account = accountForMemberLabel(accounts, label, agents, memberAliases),
+                            label = label,
+                            size = 22.dp,
+                            ringColor = p.edgeSoft,
+                            showRing = false,
                         )
                         if (activeText.isNotBlank()) {
                             Text(
