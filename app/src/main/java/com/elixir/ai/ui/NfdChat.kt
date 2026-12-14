@@ -82,7 +82,9 @@ import com.elixir.ai.BridgeQuote
 import com.elixir.ai.TeamStore
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 // v0.4.11 (Bos: anggota duplikat FerDo/Fer do, Eosxda/eosxda,
@@ -699,14 +701,15 @@ fun NfdGroupChat(
     var chatQuery by remember { mutableStateOf("") }
     // v0.4.22: baris marker vote teks tidak tampil mentah di chat;
     // teks penjelasan sesudahnya tetap tampil.
-    val cleanMessages = messages.mapNotNull { msg ->
+    // v0.4.24: di-remember, regex marker tidak jalan tiap recompose.
+    val cleanMessages = remember(messages) { messages.mapNotNull { msg ->
         if (!TeamStore.hasTextVoteMarker(msg.text)) msg
         else {
             val stripped = TeamStore.stripTextVoteMarker(msg.text)
             if (stripped.isBlank() && msg.attachmentUri == null && msg.attachments.isEmpty()) null
             else msg.copy(text = stripped)
         }
-    }
+    } }
     val shownMessages = if (chatQuery.isBlank()) cleanMessages else cleanMessages.filter {
         it.text.contains(chatQuery, ignoreCase = true) ||
             it.senderLabel.contains(chatQuery, ignoreCase = true)
@@ -763,9 +766,12 @@ fun NfdGroupChat(
     // tampil live.
     // v0.4.22: vote marker teks yang sudah terlanjur masuk riwayat
     // sebelum update ini ikut diimpor (idempoten, upsert per pemilih).
+    // v0.4.24: impor vote history di IO + hanya pesan marker,
+    // defensif try/catch sempit, tidak blokir main thread/startup.
     LaunchedEffect(messages) {
-        messages.forEach { msg ->
-            if (TeamStore.hasTextVoteMarker(msg.text)) {
+        val markerMsgs = messages.filter { it.text.contains("[tim:polling-vote]") }
+        if (markerMsgs.isNotEmpty()) withContext(Dispatchers.IO) {
+            markerMsgs.forEach { msg ->
                 runCatching { TeamStore.importTextVote(context, msg.text, msg.senderLabel) }
             }
         }
@@ -1441,8 +1447,8 @@ fun NfdGroupChat(
                             val maxVotes = poll.options.maxOfOrNull { it.votes } ?: 0
                             poll.options.forEach { opt ->
                                 // Persen berdasar anggota (memberCount).
-                                val fraction = (opt.votes.toFloat() / memberCount)
-                                    .coerceIn(0f, 1f)
+                                val fraction = (opt.votes.toFloat() / memberCount.coerceAtLeast(1))
+                                    .takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -2698,7 +2704,7 @@ fun NfdGroupChat(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     poll.options.forEach { opt ->
-                        val fraction = (opt.votes.toFloat() / memberCount).coerceIn(0f, 1f)
+                        val fraction = (opt.votes.toFloat() / memberCount.coerceAtLeast(1)).takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = "${opt.text} \u00b7 ${(fraction * 100).toInt()}% \u00b7 ${opt.votes} vote",

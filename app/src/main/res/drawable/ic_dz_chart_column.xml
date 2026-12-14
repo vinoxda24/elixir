@@ -1,10 +1,16 @@
-<!-- Ikon Dazzle Line Icons (Bos acc simulasi 2026-12-14),
-     sumber koleksi https://www.svgrepo.com/collection/dazzle-line-icons/ ikon chart-column,
-     set Dazzle UI, atribusi Dazzle UI (CC Attribution di SVG Repo). -->
+<!-- Ikon Dazzle Line Icons (Bos acc simulasi 2026-12-14), ikon chart-column,
+     sumber koleksi https://www.svgrepo.com/collection/dazzle-line-icons/
+     set Dazzle UI, atribusi Dazzle UI (CC Attribution di SVG Repo).
+     v0.4.24: path stroke bersih menggantikan outline hasil trace
+     yang sangat besar (diduga FC saat startup). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
     <path
-        android:pathData="M21 22C21.5523 22 22 21.5523 22 21C22 20.4477 21.5523 20 21 20V22ZM4 3C4 2.44772 3.55228 2 3 2C2.44772 2 2 2.44772 2 3H4ZM4.63803 20.673L4.18404 21.564H4.18404L4.63803 20.673ZM3.32698 19.362L4.21799 18.908L4.21799 18.908L3.32698 19.362ZM16 10C16 9.44772 15.5523 9 15 9C14.4477 9 14 9.44772 14 10H16ZM14 17C14 17.5523 14.4477 18 15 18C15.5523 18 16 17.5523 16 17H14ZM8 13C8 12.4477 7.55228 12 7 12C6.44772 12 6 12.4477 6 13H8ZM6 17C6 17.5523 6.44772 18 7 18C7.55228 18 8 17.5523 8 17H6ZM20 5C20 4.44772 19.5523 4 19 4C18.4477 4 18 4.44772 18 5H20ZM18 17C18 17.5523 18.4477 18 19 18C19.5523 18 20 17.5523 20 17H18ZM12 7C12 6.44772 11.5523 6 11 6C10.4477 6 10 6.44772 10 7H12ZM10 17C10 17.5523 10.4477 18 11 18C11.5523 18 12 17.5523 12 17H10ZM21 20H7.8V22H21V20ZM4 16.2V3H2V16.2H4ZM7.8 20C6.94342 20 6.36113 19.9992 5.91104 19.9624C5.47262 19.9266 5.24842 19.8617 5.09202 19.782L4.18404 21.564C4.66937 21.8113 5.18608 21.9099 5.74817 21.9558C6.2986 22.0008 6.97642 22 7.8 22V20ZM2 16.2C2 17.0236 1.99922 17.7014 2.04419 18.2518C2.09012 18.8139 2.18868 19.3306 2.43597 19.816L4.21799 18.908C4.1383 18.7516 4.07337 18.5274 4.03755 18.089C4.00078 17.6389 4 17.0566 4 16.2H2ZM5.09202 19.782C4.71569 19.5903 4.40973 19.2843 4.21799 18.908L2.43597 19.816C2.81947 20.5686 3.43139 21.1805 4.18404 21.564L5.09202 19.782ZM14 10V17H16V10H14ZM6 13V17H8V13H6ZM18 5V17H20V5H18ZM10 7V17H12V7H10Z"
-        android:fillColor="#FF000000" />
+        android:pathData="M5 20V12M11 20V5M17 20V9M21 20H3"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>
