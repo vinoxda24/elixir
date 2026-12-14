@@ -273,11 +273,19 @@ fun WebViewWorkspaceScreen(
                                 )
                             },
                             leadingIcon = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(account.accentColor)
+                                // v0.4.39 (Bos: titik hijau ganti PP
+                                // sesuai yg mreka pake, otomatis
+                                // berubah kalo mreka ubah): foto
+                                // profil akun dari sumber yang sama
+                                // dengan kartu akun/grup
+                                // (ProfilePhotoStore revision),
+                                // jadi ikut berubah sendiri.
+                                AccountAvatar(
+                                    account = account,
+                                    label = account.label,
+                                    size = 28.dp,
+                                    ringColor = account.accentColor,
+                                    showRing = false
                                 )
                             },
                             onClick = {
