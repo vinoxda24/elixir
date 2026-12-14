@@ -1380,7 +1380,7 @@ fun NfdGroupChat(
         if (polls.isNotEmpty()) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxWidth(0.84f)
                     .heightIn(max = 220.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 2.dp),
@@ -1414,34 +1414,6 @@ fun NfdGroupChat(
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp, color = p.ink,
                             )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                            ) {
-                                Text(
-                                    text = "Poling",
-                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp, color = p.inkSoft,
-                                )
-                                val voterNames = poll.options.flatMap { it.voters }.distinct()
-                                if (voterNames.isNotEmpty()) {
-                                    Row {
-                                        voterNames.take(5).forEachIndexed { vi, voter ->
-                                            AccountAvatar(
-                                                account = accounts.firstOrNull {
-                                                    canonicalMemberKey(it.label) == canonicalMemberKey(voter)
-                                                },
-                                                label = voter,
-                                                size = 14.dp,
-                                                ringColor = p.edgeSoft,
-                                                modifier = Modifier.offset(x = (-4 * vi).dp),
-                                                showRing = false,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            val maxVotes = poll.options.maxOfOrNull { it.votes } ?: 0
                             poll.options.forEach { opt ->
                                 // Persen berdasar anggota (memberCount).
                                 val fraction = (opt.votes.toFloat() / memberCount.coerceAtLeast(1))
@@ -1466,40 +1438,48 @@ fun NfdGroupChat(
                                             modifier = Modifier.weight(1f),
                                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                                         )
-                                        if (maxVotes > 0 && opt.votes == maxVotes) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.ic_dz_check),
-                                                contentDescription = "Terbanyak",
-                                                tint = p.ok,
-                                                modifier = Modifier.size(14.dp),
-                                            )
-                                        }
                                         // v0.4.25 (Bos): persen di belakang/
                                         // kanan teks opsi, bukan di depan.
                                         Text(
-                                            text = "${(fraction * 100).toInt()}%",
+                                            text = "${opt.votes} · ${(fraction * 100).toInt()}%",
                                             fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp, color = p.ink,
                                             textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                                            modifier = Modifier.width(38.dp),
+                                            modifier = Modifier.width(64.dp),
                                         )
                                     }
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(start = 0.dp)
-                                            .height(3.dp)
+                                            .height(18.dp)
                                             .clip(RoundedCornerShape(999.dp))
                                             .background(p.glassSoft),
+                                        contentAlignment = Alignment.CenterStart,
                                     ) {
                                         if (fraction > 0f) {
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxWidth(fraction)
-                                                    .height(3.dp)
+                                                    .height(18.dp)
                                                     .clip(RoundedCornerShape(999.dp))
                                                     .background(p.gold),
                                             )
+                                        }
+                                        if (opt.voters.isNotEmpty()) {
+                                            Row(modifier = Modifier.padding(start = 2.dp)) {
+                                                opt.voters.distinct().forEachIndexed { vi, voter ->
+                                                    AccountAvatar(
+                                                        account = accounts.firstOrNull {
+                                                            canonicalMemberKey(it.label) == canonicalMemberKey(voter)
+                                                        },
+                                                        label = voter,
+                                                        size = 14.dp,
+                                                        ringColor = p.edgeSoft,
+                                                        modifier = Modifier.offset(x = (-4 * vi).dp),
+                                                        showRing = false,
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -3624,7 +3604,7 @@ private fun ProfileQuotaRow(label: String, percent: Int?) {
             text = percent?.let { "$it%" } ?: "—",
             fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
             fontSize = 11.52.sp, color = p.ink,
-            modifier = Modifier.width(38.dp),
+            modifier = Modifier.width(64.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.End,
         )
     }
