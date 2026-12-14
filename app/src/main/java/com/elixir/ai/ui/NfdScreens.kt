@@ -1822,9 +1822,12 @@ private fun AgenPage(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // v0.4.58 (Bos: "Bgnya juga kacau"): tombol form
+                    // glass komponen yang sudah ada, bukan bg abu
+                    // solid polos beda sendiri.
                     NfdButton(
                         text = if (editTarget != null) "Simpan perubahan" else "Tambah agen",
-                        solid = true,
+                        glass = true,
                         onClick = {
                             // v0.4.44 (Bos: "agen juga ngga bisa
                             // di tambah kah?"): dulu peran kosong
@@ -1890,7 +1893,7 @@ private fun AgenPage(
             onDismiss = { deleteTarget = null },
             title = "Hapus agen ${agent.name}?",
             confirmButton = {
-                NfdButton(text = "Hapus", solid = true, onClick = {
+                NfdButton(text = "Hapus", glass = true, onClick = {
                     onAgentsChanged(agents.filterNot { it.id == agent.id })
                     deleteTarget = null
                 })
@@ -2107,7 +2110,7 @@ fun AccountDropdown(
                                 .clip(RoundedCornerShape(12.dp))
                                 .then(
                                     if (account.label == selectedLabel) {
-                                        Modifier.background(Color.White.copy(alpha = 0.14f))
+                                        Modifier.nfdGlass(RoundedCornerShape(12.dp), p.glassSoft)
                                             .border(1.dp, p.edgeSoft, RoundedCornerShape(12.dp))
                                     } else Modifier
                                 )
@@ -2743,7 +2746,7 @@ private fun GrupPage(
             onDismiss = { deleteTarget = null },
             title = "Hapus grup ${group.name}?",
             confirmButton = {
-                NfdButton(text = "Hapus", solid = true, onClick = {
+                NfdButton(text = "Hapus", glass = true, onClick = {
                     onDeleteGroup(group)
                     deleteTarget = null
                 })
