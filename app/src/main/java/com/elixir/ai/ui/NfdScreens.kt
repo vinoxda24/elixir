@@ -1615,7 +1615,7 @@ private fun GridDock(gridCols: Int, onPick: (Int) -> Unit) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(Color.White.copy(alpha = 0.07f))
+            .background(Color.White.copy(alpha = 0.14f))
             .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -1696,7 +1696,7 @@ private fun AgenPage(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
+                    .background(Color.White.copy(alpha = 0.14f))
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                     .clickable {
                         if (showAgentForm && editTarget == null) {
@@ -1718,7 +1718,7 @@ private fun AgenPage(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
+                    .background(Color.White.copy(alpha = 0.14f))
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
                     .padding(start = 10.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,

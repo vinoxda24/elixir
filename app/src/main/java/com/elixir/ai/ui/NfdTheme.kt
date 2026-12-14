@@ -906,12 +906,12 @@ fun GlassCard(
             .clip(shape)
             .hazeChild(state = hazeState) {
                 blurRadius = materialBlur.dp
-                backgroundColor = lab.scaledGlassAlpha(p.glass)
+                backgroundColor = lab.scaledGlassAlpha(p.glass, minAlpha = 0.14f)
                 noiseFactor = 0f
             }
     } else {
         // Fallback tanpa Haze: permukaan translusen + border terang.
-        Modifier.background(lab.scaledGlassAlpha(p.glass), shape)
+        Modifier.background(lab.scaledGlassAlpha(p.glass, minAlpha = 0.14f), shape)
     }
     Box(
         modifier = modifier
