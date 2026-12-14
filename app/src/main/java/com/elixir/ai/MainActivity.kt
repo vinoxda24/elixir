@@ -624,9 +624,12 @@ class MainActivity : ComponentActivity() {
                                     Toast.makeText(this, "Polling butuh pertanyaan + minimal 2 pilihan.", Toast.LENGTH_SHORT).show()
                                 }
                             },
-                            onVotePoll = { pollId, idx ->
-                                val marker = TeamStore.votePoll(this, pollId, idx, currentOpenGroup.name)
-                                if (marker != null) sendTeamMarker(currentOpenGroup, marker)
+                            onDeletePoll = { pollId ->
+                                val marker = TeamStore.deletePoll(this, pollId, currentOpenGroup.name)
+                                if (marker != null) {
+                                    sendTeamMarker(currentOpenGroup, marker)
+                                    Toast.makeText(this, "Poling dihapus", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             onToggleQa = { enabled -> setGroupQaMode(currentOpenGroup, enabled) },
                             onSetTransportMode = { mode -> setTransportMode(currentOpenGroup, mode) },

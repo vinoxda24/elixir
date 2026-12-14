@@ -295,8 +295,15 @@ object TeamStore {
             // v1.9.132: hitungan = vote lama (snapshot) + event per pemilih.
             val eventCounts = IntArray(opts.length())
             val votesArr = loadArray(context, "pollVotes")
+            // v0.4.21 (Bos: "Gw jangan bisa ikut vote"): vote dari
+            // perangkat/nama Bos sendiri tidak dihitung lagi, termasuk
+            // yang terlanjur masuk sebelum update ini.
+            val ownVoter = voterId(context)
+            val ownName = BridgeSettingsStore.load(context).memberName
             for (v in 0 until votesArr.length()) {
                 val vo = votesArr.optJSONObject(v) ?: continue
+                if (vo.optString("id") == "vote_${o.optString("id")}_$ownVoter") continue
+                if (ownName.isNotBlank() && vo.optString("voter") == ownName) continue
                 if (vo.optString("pollId") == o.optString("id")) {
                     val idx = vo.optInt("optionIndex", -1)
                     if (idx in eventCounts.indices) eventCounts[idx]++
@@ -341,6 +348,9 @@ object TeamStore {
     }
 
     fun votePoll(context: Context, pollId: String, optionIndex: Int, groupName: String = ""): String? {
+        // v0.4.21: Bos pemilik app tidak ikut vote polingnya.
+        return null
+        @Suppress("UNREACHABLE_CODE")
         val pollsArr = loadArray(context, "polls")
         var pollGroup = groupName
         var valid = false
@@ -368,6 +378,36 @@ object TeamStore {
         out.put(item)
         saveArray(context, "pollVotes", out)
         return marker("polling-vote", item)
+    }
+
+    // v0.4.21 (Bos: "Hapus poling gimana?"): hapus poling permanen
+    // dari grup + semua vote-nya. Marker deleted:true sudah diimpor
+    // importMarkerInternal (pola deleteDivision/deleteSkill), jadi
+    // anggota lain yang menerima marker ikut kehilangan polingnya.
+    fun deletePoll(context: Context, pollId: String, groupName: String = ""): String? {
+        if (pollId.isBlank()) return null
+        val arr = loadArray(context, "polls")
+        val out = JSONArray()
+        var found = false
+        var pollGroup = groupName
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (o.optString("id") == pollId) {
+                found = true
+                if (pollGroup.isBlank()) pollGroup = o.optString("groupName")
+            } else out.put(o)
+        }
+        if (!found) return null
+        saveArray(context, "polls", out)
+        val votes = loadArray(context, "pollVotes")
+        val votesOut = JSONArray()
+        for (i in 0 until votes.length()) {
+            val o = votes.optJSONObject(i) ?: continue
+            if (o.optString("pollId") != pollId) votesOut.put(o)
+        }
+        saveArray(context, "pollVotes", votesOut)
+        return marker("polling", JSONObject().put("id", pollId)
+            .put("groupName", pollGroup).put("deleted", true))
     }
 
     // ---- Pin pesan v1.9.166 ----

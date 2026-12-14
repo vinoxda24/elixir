@@ -60,6 +60,8 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import com.elixir.ai.R
 import androidx.compose.material3.Text
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
@@ -589,7 +591,9 @@ fun NfdGroupChat(
     onRemoveAttachment: (GroupAttachment) -> Unit = {},
     onAttachAction: (GroupAttachAction) -> Unit = {},
     onCreatePoll: (String, List<String>) -> Unit = { _, _ -> },
-    onVotePoll: (String, Int) -> Unit = { _, _ -> },
+    /** v0.4.21: hapus poling (tekan lama kartu) — MainActivity
+     *  menghapus dari TeamStore + mengirim marker deleted. */
+    onDeletePoll: (String) -> Unit = {},
     /** v0.1.6: kontrol grup pindah dari kartu daftar ke layar chat
      *  (tab Grup kini ringkas ala Muse Multi; kontrol tinggal di
      *  chat seperti GroupChatView Muse Multi). */
@@ -754,8 +758,8 @@ fun NfdGroupChat(
     var pollDialogOpen by remember { mutableStateOf(false) }
     var pollQuestion by remember { mutableStateOf("") }
     val pollOptions = remember { mutableStateListOf("", "") }
-    // Pilihan polling yang sudah Bos vote (lokal, untuk sorot).
-    var myVotes by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    // v0.4.21: poling yang mau dihapus (tekan lama kartu poling).
+    var pollToDelete by remember { mutableStateOf<com.elixir.ai.TeamPoll?>(null) }
     // v0.1.8: label anggota grup — akun grup + pengirim yang pernah
     // berkirim di grup ini (mencakup anggota Bridge tanpa akun
     // lokal). Dipakai ulang pemilih mention DAN baris chip anggota.
@@ -1355,38 +1359,70 @@ fun NfdGroupChat(
             ) {
                 polls.forEach { poll ->
                     val totalVotes = poll.options.sumOf { it.votes }
-                    GlassCard(shape = RoundedCornerShape(16.dp)) {
+                    GlassCard(
+                        shape = RoundedCornerShape(16.dp),
+                        // v0.4.21: tekan lama kartu = hapus poling.
+                        modifier = Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClick = { buzzLongPress(buzzCtx); pollToDelete = poll },
+                        ),
+                    ) {
                         Column(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Text(
-                                text = "📊 ${poll.question}",
-                                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp, color = p.ink,
-                            )
+                            // v0.4.21 (Bos: "Poling itu survey"): ikon
+                            // Survey Salesforce Lightning di depan judul,
+                            // warna aksen tema/Dynamic, bukan emoji.
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_poll_survey),
+                                    contentDescription = null,
+                                    tint = p.gold,
+                                    modifier = Modifier.size(17.dp),
+                                )
+                                Text(
+                                    text = poll.question,
+                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp, color = p.ink,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                             poll.options.forEachIndexed { idx, opt ->
-                                val voted = myVotes[poll.id] == idx
                                 val fraction = if (totalVotes > 0) opt.votes.toFloat() / totalVotes else 0f
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(999.dp))
                                         // v0.1.12: opsi polling ikut "Opasitas kaca".
-                                        .background(if (voted) p.gold.copy(alpha = 0.25f) else lab.scaledGlassAlpha(p.glassSoft))
-                                        .border(1.dp, if (voted) p.gold else p.edgeSoft, RoundedCornerShape(999.dp))
-                                        .clickable {
-                                            onVotePoll(poll.id, idx)
-                                            myVotes = myVotes + (poll.id to idx)
-                                            pinTick++
-                                        },
+                                        // v0.4.21 (Bos: "Bikin kek progges"): latar
+                                        // netral selalu, persen vote ditunjukkan
+                                        // isian progress di dalam opsi.
+                                        .background(lab.scaledGlassAlpha(p.glassSoft))
+                                        .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                                        // v0.4.21 (Bos: "Gw jangan bisa
+                                        // ikut vote"): opsi tidak bisa
+                                        // diklik Bos, hanya progress +
+                                        // angka; tekan lama = hapus poling.
+                                        .combinedClickable(
+                                            onClick = {},
+                                            onLongClick = { buzzLongPress(buzzCtx); pollToDelete = poll },
+                                        ),
                                 ) {
+                                    // v0.4.21: isian progress selebar persen
+                                    // vote opsi ini dari total (1/1 penuh,
+                                    // 0 kosong, 3 vs 1 = 75% vs 25%), warna
+                                    // aksen tema/Dynamic, tanpa glow.
                                     if (fraction > 0f) {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth(fraction)
-                                                .height(32.dp)
-                                                .background(p.gold.copy(alpha = 0.25f)),
+                                                .height(34.dp)
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .background(p.gold.copy(alpha = 0.45f)),
                                         )
                                     }
                                     Row(
@@ -1404,8 +1440,9 @@ fun NfdGroupChat(
                                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
-                                            text = "${opt.votes}",
-                                            fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,
+                                            text = "${(fraction * 100).toInt()}% \u00b7 ${opt.votes}",
+                                            fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp, color = p.ink,
                                         )
                                     }
                                 }
@@ -2549,7 +2586,7 @@ fun NfdGroupChat(
         // Glass Lab/Material; Warna Solid = tanpa blur),
         // permukaan dialog tetap kaca seperti semula.
         val overlayOpen = showTaskDialog || profileLabel != null ||
-            msgMenu != null || attachMenuOpen || pollDialogOpen ||
+            msgMenu != null || attachMenuOpen || pollDialogOpen || pollToDelete != null ||
             detailOpen || editMsg != null
         val overlayBlurDp = if (overlayOpen) lab.materialBlur() ?: 0f else 0f
         Column(
@@ -2567,6 +2604,28 @@ fun NfdGroupChat(
         GroupTaskProfileSection()
         GroupMsgMenuSection()
         GroupPollDialogSection()
+        // v0.4.21: konfirmasi hapus poling (tekan lama kartu).
+        pollToDelete?.let { poll ->
+            GlassDialog(
+                onDismiss = { pollToDelete = null },
+                title = "Hapus poling",
+                confirmButton = {
+                    NfdButton(text = "Hapus", solid = true, onClick = {
+                        onDeletePoll(poll.id)
+                        pollToDelete = null
+                        pinTick++
+                    })
+                },
+                dismissButton = {
+                    NfdButton(text = "Batal", onClick = { pollToDelete = null })
+                },
+            ) {
+                Text(
+                    text = "\u201c${poll.question}\u201d dihapus permanen dari grup ini.",
+                    fontFamily = NeueEinstellung, fontSize = 13.sp, color = p.inkSoft,
+                )
+            }
+        }
     }
 }
 
