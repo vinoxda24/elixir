@@ -2165,7 +2165,6 @@ private fun AkunPage(
             ) {
                 rowAccounts.forEach { account ->
                     val status = accountStatusOf(account)
-                    val plan = account.usageQuota?.planName?.takeIf { it.isNotBlank() } ?: "Muse"
                     GlassCard(
                         modifier = Modifier.weight(1f).combinedClickable(
                             onClick = { onOpenAccount(account) },
@@ -2197,7 +2196,7 @@ private fun AkunPage(
                                     Text(text = account.label, fontFamily = NeueEinstellung,
                                         fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
                                         color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(text = "Muse $plan • $status • Weekly " +
+                                    Text(text = "$status • Weekly " +
                                         (account.usageQuota?.weeklyUsedPercent?.let { "$it%" } ?: "—") +
                                         " • Additional " +
                                         (account.usageQuota?.additionalUsedPercent?.let { "$it%" } ?: "—"),
@@ -2247,14 +2246,14 @@ private fun AkunPage(
                                 )
                             }
                             Spacer(modifier = Modifier.height(7.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = "Muse $plan",
-                                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp, color = p.gold, letterSpacing = 0.5.sp,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
+                            // v0.4.49 (Bos: "Kata muse paket gratis
+                            // hapus"): teks paket di kartu akun
+                            // dihapus, pil status tetap di kanan.
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 StatusPill(status)
                             }
                             Spacer(modifier = Modifier.height(9.dp))
