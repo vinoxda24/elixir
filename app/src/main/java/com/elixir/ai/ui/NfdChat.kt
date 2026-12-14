@@ -453,6 +453,30 @@ fun AktivitasPage(
                 if (row.size < 2) Spacer(modifier = Modifier.weight(1f))
             }
         }
+        // v0.4.62 urutan final Bos: Tools, Rincian (Sesi),
+        // Statistik aktivitas, Grafik.
+        // Kartu Sesi (telemetri lokal — WebView hangat, cookie, RAM).
+        telemetry?.let { t ->
+            GlassCard(shape = RoundedCornerShape(16.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+                    Text(
+                        text = "Sesi",
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                        fontSize = 18.sp, color = p.ink,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    SessionRow(label = "WebView hangat", value = "${t.warmWebViewCount}")
+                    SessionRow(label = "Profil ber-cookie", value = "${t.cookieProfileCount}")
+                    SessionRow(label = "Versi WebView", value = t.webViewVersion)
+                    SessionRow(label = "RAM app", value = "${t.appHeapUsedMb} / ${t.appHeapMaxMb} MB")
+                    SessionRow(label = "RAM perangkat", value = "${t.deviceRamPercent}% terpakai")
+                    SessionRow(
+                        label = "muse.ai",
+                        value = when (t.museOnline) { true -> "online"; false -> "offline"; null -> "—" },
+                    )
+                }
+            }
+        }
         StatsRow(accounts = accounts, agents = agents, groupMessages = groupMessages)
         // Grafik (file: .chart-card).
         // v0.4.61 (Bos: "Kebalik acak acakan"): dulu Row tinggi
@@ -506,28 +530,6 @@ fun AktivitasPage(
                             maxLines = 1,
                         )
                     }
-                }
-            }
-        }
-        // Kartu Sesi (telemetri lokal — WebView hangat, cookie, RAM).
-        telemetry?.let { t ->
-            GlassCard(shape = RoundedCornerShape(16.dp)) {
-                Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-                    Text(
-                        text = "Sesi",
-                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                        fontSize = 18.sp, color = p.ink,
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    SessionRow(label = "WebView hangat", value = "${t.warmWebViewCount}")
-                    SessionRow(label = "Profil ber-cookie", value = "${t.cookieProfileCount}")
-                    SessionRow(label = "Versi WebView", value = t.webViewVersion)
-                    SessionRow(label = "RAM app", value = "${t.appHeapUsedMb} / ${t.appHeapMaxMb} MB")
-                    SessionRow(label = "RAM perangkat", value = "${t.deviceRamPercent}% terpakai")
-                    SessionRow(
-                        label = "muse.ai",
-                        value = when (t.museOnline) { true -> "online"; false -> "offline"; null -> "—" },
-                    )
                 }
             }
         }
