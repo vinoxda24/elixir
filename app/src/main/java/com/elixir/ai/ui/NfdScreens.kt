@@ -2121,23 +2121,21 @@ private fun AkunPage(
                 // halaman Chat/Grup — bukan baris sendiri di bawah
                 // panel. Pil filter bisa digeser di area kirinya,
                 // pemilih grid tetap utuh tidak kepotong.
-                Row(
+                // v0.4.46 (Bos: "Semua ,aktif dll jadiin native
+                // kalo ngga muat muncul di bawahnya"): pil filter
+                // membungkus native — tidak muat sebaris, pil
+                // berikutnya turun di bawahnya, bukan kepotong/
+                // geser horizontal. Semua pil kelihatan utuh.
+                androidx.compose.foundation.layout.FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        NfdAccountFilter.entries.forEach { f ->
-                            GroupFilterPill(
-                                label = f.label, count = null,
-                                on = f == filter, onClick = { filter = f },
-                            )
-                        }
+                    NfdAccountFilter.entries.forEach { f ->
+                        GroupFilterPill(
+                            label = f.label, count = null,
+                            on = f == filter, onClick = { filter = f },
+                        )
                     }
                 }
                 Spacer(modifier = Modifier.height(7.dp))
@@ -2149,10 +2147,10 @@ private fun AkunPage(
                 // Backup/Pulihkan/Proxy/+Tambah akun/Sinkron
                 // ini, bukan di bawah halaman, bukan baris
                 // pil filter pertama.
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
                     NfdChip(text = "Backup", on = false, onClick = onExportBackup)
                     NfdChip(text = "Pulihkan", on = false, onClick = onImportBackup)
