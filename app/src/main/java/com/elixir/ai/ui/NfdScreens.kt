@@ -103,7 +103,7 @@ enum class NfdTab(val label: String, val icon: Int) {
 }
 
 enum class NfdAccountFilter(val label: String) {
-    SEMUA("Semua"), AKTIF("Aktif"), BATAS("Dekat batas"), ISTIRAHAT("Istirahat"),
+    SEMUA("All"), AKTIF("Aktif"), BATAS("Dekat batas"), ISTIRAHAT("Istirahat"),
 }
 
 data class FeedItem(val time: String, val who: String, val text: String)
@@ -2115,21 +2115,16 @@ private fun AkunPage(
         // baru kolom mengembang) — pencarian lewat ikon itu saja.
         GlassCard(shape = RoundedCornerShape(16.dp)) {
             Column(modifier = Modifier.padding(12.dp)) {
-                // v0.4.16 (Bos: "tombol tampilan di naikin biar
-                // seperti ini"): pemilih grid 1/2/3 naik ke baris
-                // pil filter paling atas, sebaris di kanan seperti
-                // halaman Chat/Grup — bukan baris sendiri di bawah
-                // panel. Pil filter bisa digeser di area kirinya,
-                // pemilih grid tetap utuh tidak kepotong.
-                // v0.4.46 (Bos: "Semua ,aktif dll jadiin native
-                // kalo ngga muat muncul di bawahnya"): pil filter
-                // membungkus native — tidak muat sebaris, pil
-                // berikutnya turun di bawahnya, bukan kepotong/
-                // geser horizontal. Semua pil kelihatan utuh.
-                androidx.compose.foundation.layout.FlowRow(
+                // v0.4.47 (Bos acc simulasi: "Gitu maksud gw"):
+                // panel pil AKUN pas 2 baris — baris 1 All,
+                // Aktif, Dekat batas, Istirahat, Proxy; baris 2
+                // +Tambah akun kiri, dock grid kanan. Pil
+                // Sinkron/Backup/Pulihkan dihapus dari panel ini
+                // (backup/restore tetap di Pengaturan).
+                Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     NfdAccountFilter.entries.forEach { f ->
                         GroupFilterPill(
@@ -2137,34 +2132,19 @@ private fun AkunPage(
                             on = f == filter, onClick = { filter = f },
                         )
                     }
-                }
-                Spacer(modifier = Modifier.height(7.dp))
-                // Backup & restore (format sama dengan Muse Multi)
-                // + proxy global + tambah akun (turun dari baris
-                // pertama, dulu kepotong di kanan) + sinkron kuota.
-                // v0.4.45 (Bos: "seharunya letak nya di pil
-                // singkron"): dock grid tab AKUN sebaris pil
-                // Backup/Pulihkan/Proxy/+Tambah akun/Sinkron
-                // ini, bukan di bawah halaman, bukan baris
-                // pil filter pertama.
-                androidx.compose.foundation.layout.FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    NfdChip(text = "Backup", on = false, onClick = onExportBackup)
-                    NfdChip(text = "Pulihkan", on = false, onClick = onImportBackup)
-                    NfdChip(
-                        text = if (ProxyManager.isEnabled(context)) "Proxy: aktif" else "Proxy",
+                    GroupFilterPill(
+                        label = "Proxy", count = null,
                         on = ProxyManager.isEnabled(context),
                         onClick = { showProxy = true },
                     )
+                }
+                Spacer(modifier = Modifier.height(7.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     NfdChip(text = "+ Tambah akun", on = false, onClick = { showAdd = true })
-                    NfdChip(
-                        text = if (syncing) "Menyinkron…" else "Sinkron sekarang",
-                        on = false,
-                        onClick = { if (!syncing) onSyncQuotas() },
-                    )
                     GridDock(gridCols = gridCols, onPick = { gridCols = it })
                 }
             }
