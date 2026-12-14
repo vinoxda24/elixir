@@ -91,10 +91,12 @@ object TeamStore {
     // marker TEKS, bukan JSON:
     //   [tim:polling-vote] <pollId> opsi <teks opsi persis>
     //   [tim:polling-vote] <pollId> opsi #<nomor opsi mulai 1>
+    // v0.4.25: format tampilan rt.py "[vote <pollId> opsi <teks>]"
+    // juga sah (vinoxda_9 vote pakai format itu, tidak terhitung).
     // Baris marker boleh diikuti teks penjelasan di baris berikutnya.
     // Pengirim = pemilih, satu anggota satu vote, vote ulang pindah.
     private val textVoteRegex = Regex(
-        """(?m)^\[tim:polling-vote]\s+(\S+)\s+opsi\s+(.+?)\s*$"""
+        """(?m)^\[(?:tim:polling-vote|vote)]\s+(\S+)\s+opsi\s+(.+?)\s*$"""
     )
 
     fun hasTextVoteMarker(text: String): Boolean = textVoteRegex.containsMatchIn(text)

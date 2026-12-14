@@ -769,7 +769,7 @@ fun NfdGroupChat(
     // v0.4.24: impor vote history di IO + hanya pesan marker,
     // defensif try/catch sempit, tidak blokir main thread/startup.
     LaunchedEffect(messages) {
-        val markerMsgs = messages.filter { it.text.contains("[tim:polling-vote]") }
+        val markerMsgs = messages.filter { it.text.contains("[tim:polling-vote]") || it.text.contains("[vote ") }
         if (markerMsgs.isNotEmpty()) withContext(Dispatchers.IO) {
             markerMsgs.forEach { msg ->
                 runCatching { TeamStore.importTextVote(context, msg.text, msg.senderLabel) }
@@ -1383,8 +1383,8 @@ fun NfdGroupChat(
                     .fillMaxWidth()
                     .heightIn(max = 220.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 polls.forEach { poll ->
                     GlassCard(
@@ -1395,6 +1395,9 @@ fun NfdGroupChat(
                             onLongClick = { buzzLongPress(buzzCtx); pollToDelete = poll },
                         ),
                     ) {
+                        // v0.4.25 (Bos: "Kegedean panel poling" + "Ikon poling
+                        // hapus ajh"): kartu ringkas, ikon survey dihapus
+                        // tanpa pengganti, pertanyaan judul di atas label.
                         // v0.4.22 (Bos kirim gambar poling gaya
                         // Telegram Quiz "Bikin kekgini"): judul besar,
                         // label Poling + avatar pemilih bertumpuk,
@@ -1403,28 +1406,22 @@ fun NfdGroupChat(
                         // tema gelap glass Elixir, tanpa confetti,
                         // Bos tidak bisa vote, tekan lama hapus.
                         Column(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(
-                                text = poll.question,
+                                text = poll.question.ifBlank { "Pertanyaan poling" },
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp, color = p.ink,
+                                fontSize = 15.sp, color = p.ink,
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                             ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_poll_survey),
-                                    contentDescription = null,
-                                    tint = p.gold,
-                                    modifier = Modifier.size(15.dp),
-                                )
                                 Text(
                                     text = "Poling",
                                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp, color = p.inkSoft,
+                                    fontSize = 11.sp, color = p.inkSoft,
                                 )
                                 val voterNames = poll.options.flatMap { it.voters }.distinct()
                                 if (voterNames.isNotEmpty()) {
@@ -1435,9 +1432,9 @@ fun NfdGroupChat(
                                                     canonicalMemberKey(it.label) == canonicalMemberKey(voter)
                                                 },
                                                 label = voter,
-                                                size = 18.dp,
+                                                size = 14.dp,
                                                 ringColor = p.edgeSoft,
-                                                modifier = Modifier.offset(x = (-6 * vi).dp),
+                                                modifier = Modifier.offset(x = (-4 * vi).dp),
                                                 showRing = false,
                                             )
                                         }
@@ -1456,22 +1453,16 @@ fun NfdGroupChat(
                                             onClick = {},
                                             onLongClick = { buzzLongPress(buzzCtx); pollToDelete = poll },
                                         ),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        Text(
-                                            text = "${(fraction * 100).toInt()}%",
-                                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp, color = p.ink,
-                                            modifier = Modifier.width(44.dp),
-                                        )
                                         Text(
                                             text = opt.text,
                                             fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                            fontSize = 14.sp, color = p.ink,
+                                            fontSize = 13.sp, color = p.ink,
                                             modifier = Modifier.weight(1f),
                                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                                         )
@@ -1480,15 +1471,24 @@ fun NfdGroupChat(
                                                 painter = painterResource(R.drawable.ic_dz_check),
                                                 contentDescription = "Terbanyak",
                                                 tint = p.ok,
-                                                modifier = Modifier.size(16.dp),
+                                                modifier = Modifier.size(14.dp),
                                             )
                                         }
+                                        // v0.4.25 (Bos): persen di belakang/
+                                        // kanan teks opsi, bukan di depan.
+                                        Text(
+                                            text = "${(fraction * 100).toInt()}%",
+                                            fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp, color = p.ink,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                            modifier = Modifier.width(38.dp),
+                                        )
                                     }
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(start = 54.dp)
-                                            .height(5.dp)
+                                            .padding(start = 0.dp)
+                                            .height(3.dp)
                                             .clip(RoundedCornerShape(999.dp))
                                             .background(p.glassSoft),
                                     ) {
@@ -1496,7 +1496,7 @@ fun NfdGroupChat(
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxWidth(fraction)
-                                                    .height(5.dp)
+                                                    .height(3.dp)
                                                     .clip(RoundedCornerShape(999.dp))
                                                     .background(p.gold),
                                             )
@@ -1507,12 +1507,12 @@ fun NfdGroupChat(
                             Text(
                                 text = "Lihat hasil",
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp, color = p.gold,
+                                fontSize = 12.sp, color = p.gold,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { pollResultsFor = poll }
-                                    .padding(vertical = 2.dp),
+                                    .padding(vertical = 0.dp),
                             )
                         }
                     }
