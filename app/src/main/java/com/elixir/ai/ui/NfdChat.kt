@@ -64,7 +64,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +75,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clipToBounds
@@ -857,23 +861,10 @@ fun NfdGroupChat(
             listState.scrollToItem(shownMessages.lastIndex)
         }
     }
-    Box(modifier = Modifier.fillMaxSize()) {
-        // v0.2.1: sumber Haze hanya lapisan latar — dulu membungkus
-        // seluruh layar chat termasuk bubble/composer kaca, jadi
-        // blur tidak pernah bekerja di sini (akar sama NfdHome).
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier),
-        ) {
-            NfdBackground()
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-        ) {
+    // v0.4.17: sub-composable hasil pecahan NfdGroupChat
+    // (method raksasa lewat batas JIT 16952 instruksi).
+    @Composable
+    fun androidx.compose.foundation.layout.ColumnScope.GroupHeaderSection() {
         // Header kaca — SATU BARIS ala Muse Multi (v0.1.8):
         // kembali + PP grup + Nama + Rincian (tepat tengah vertikal)
         // + ikon cari + gerigi. Toggle Tanya Jawab pindah ke panel
@@ -1157,6 +1148,11 @@ fun NfdGroupChat(
                 )
             }
         }
+    }
+    // v0.4.17: sub-composable hasil pecahan NfdGroupChat
+    // (method raksasa lewat batas JIT 16952 instruksi).
+    @Composable
+    fun androidx.compose.foundation.layout.ColumnScope.GroupControlsSection() {
         // v0.1.8 (koreksi): panel kontrol DISEMBUNYIKAN — tidak
         // tampil di halaman chat grup. Dibuka lewat ikon gerigi di
         // header (sejajar avatar grup); ketuk lagi untuk tutup.
@@ -1371,16 +1367,11 @@ fun NfdGroupChat(
                 }
             }
         }
-        // Isi chat (daftar pesan + composer) digeser visual mengikuti
-        // keyboard; header + bar Tanya Jawab tetap diam. clipToBounds
-        // memotong daftar yang terangkat supaya tidak menimpa header.
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .clipToBounds()
-                .graphicsLayer { translationY = -imeBottomPx.toFloat() },
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+    }
+    // v0.4.17: sub-composable hasil pecahan NfdGroupChat
+    // (method raksasa lewat batas JIT 16952 instruksi).
+    @Composable
+    fun androidx.compose.foundation.layout.ColumnScope.GroupMessagesListSection() {
         Box(modifier = Modifier.weight(1f)) {
         LazyColumn(
             state = listState,
@@ -1567,6 +1558,11 @@ fun NfdGroupChat(
             }
         }
         }
+    }
+    // v0.4.17: sub-composable hasil pecahan NfdGroupChat
+    // (method raksasa lewat batas JIT 16952 instruksi).
+    @Composable
+    fun androidx.compose.foundation.layout.ColumnScope.GroupComposerSection() {
         // v0.3.5: bar mode Pilih teks — petunjuk + Selesai.
         if (textSelectMsgId != null) {
             Row(
@@ -1804,10 +1800,29 @@ fun NfdGroupChat(
                 )
             }
         }
-            } // Column dalam Box geser
-        } // Box geser (isi chat)
-        } // Column luar
-
+    }
+    // v0.4.17: pembungkus isi chat (Box geser keyboard).
+    @Composable
+    fun androidx.compose.foundation.layout.ColumnScope.GroupBodySection() {
+        // Isi chat (daftar pesan + composer) digeser visual mengikuti
+        // keyboard; header + bar Tanya Jawab tetap diam. clipToBounds
+        // memotong daftar yang terangkat supaya tidak menimpa header.
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .clipToBounds()
+                .graphicsLayer { translationY = -imeBottomPx.toFloat() },
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                GroupMessagesListSection()
+                GroupComposerSection()
+            }
+        }
+    }
+    // v0.4.17: sub-composable hasil pecahan NfdGroupChat
+    // (method raksasa lewat batas JIT 16952 instruksi).
+    @Composable
+    fun GroupTaskProfileSection() {
         // v0.3.6 (Bos): panel "Tugas lagi dikerjakan" sama
         // Muse Multi — daftar tugas terakhir per anggota,
         // legenda berjalan/stuk/selesai/gagal, tekan lama
@@ -2107,6 +2122,11 @@ fun NfdGroupChat(
                 }
             }
         }
+    }
+    // v0.4.17: sub-composable hasil pecahan NfdGroupChat
+    // (method raksasa lewat batas JIT 16952 instruksi).
+    @Composable
+    fun GroupMsgMenuSection() {
         // v0.2.4: menu tekan lama ala Telegram (video Bos) —
         // baris reaksi emoji di atas, menu ringkas berikon di
         // bawahnya, kaca blur inline. Pesan orang lain: Balas,
@@ -2350,6 +2370,11 @@ fun NfdGroupChat(
             }
         }
 
+    }
+    // v0.4.17: sub-composable hasil pecahan NfdGroupChat
+    // (method raksasa lewat batas JIT 16952 instruksi).
+    @Composable
+    fun GroupPollDialogSection() {
         // v0.1.8: DIALOG BUAT POLLING — pertanyaan + 2..5 pilihan,
         // "Buat polling" menyimpan ke TeamStore dan mengirim marker
         // ke anggota lain (Bridge + realtime mode SKY).
@@ -2446,6 +2471,44 @@ fun NfdGroupChat(
             }
         }
     }
+    Box(modifier = Modifier.fillMaxSize()) {
+        // v0.2.1: sumber Haze hanya lapisan latar — dulu membungkus
+        // seluruh layar chat termasuk bubble/composer kaca, jadi
+        // blur tidak pernah bekerja di sini (akar sama NfdHome).
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (hazeState != null) Modifier.haze(state = hazeState) else Modifier),
+        ) {
+            NfdBackground()
+        }
+        // v0.4.17 (Bos: "blurnya ilang", kartu profil solid/
+        // tembus tajam): sumber Haze hanya wallpaper, isi chat
+        // bukan sumber blur, jadi kaca dialog tidak pernah
+        // mem-blur chat di belakangnya. Isi chat di-blur
+        // langsung selama overlay/dialog terbuka (radius ikut
+        // Glass Lab/Material; Warna Solid = tanpa blur),
+        // permukaan dialog tetap kaca seperti semula.
+        val overlayOpen = showTaskDialog || profileLabel != null ||
+            msgMenu != null || attachMenuOpen || pollDialogOpen ||
+            detailOpen || editMsg != null
+        val overlayBlurDp = if (overlayOpen) lab.materialBlur() ?: 0f else 0f
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (overlayBlurDp > 0f) Modifier.blur(overlayBlurDp.dp) else Modifier)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
+        GroupHeaderSection()
+        GroupControlsSection()
+        GroupBodySection()
+        } // Column luar
+
+        GroupTaskProfileSection()
+        GroupMsgMenuSection()
+        GroupPollDialogSection()
+    }
 }
 
 // ======================================================================
@@ -2491,6 +2554,30 @@ fun Modifier.expandedScrim(): Modifier = layout { measurable, constraints ->
     }
 }
 
+/**
+ * v0.4.17: host dialog di akar NfdHome. Dialog dirender di
+ * luar kotak konten supaya konten (daftar/chat) bisa di-blur
+ * di belakangnya tanpa ikut mem-blur dialognya sendiri.
+ * Tanpa host (mis. layar chat grup) dialog tampil inline
+ * seperti semula dan isi chat yang di-blur.
+ */
+class GlassDialogHost {
+    var entry by mutableStateOf<Pair<Any, @Composable () -> Unit>?>(null)
+}
+
+val LocalGlassDialogHost = compositionLocalOf<GlassDialogHost?> { null }
+
+@Composable
+private fun HostedDialog(ui: @Composable () -> Unit): Boolean {
+    val host = LocalGlassDialogHost.current ?: return false
+    val token = remember { Any() }
+    SideEffect { host.entry = token to ui }
+    DisposableEffect(token) {
+        onDispose { if (host.entry?.first === token) host.entry = null }
+    }
+    return true
+}
+
 @Composable
 fun GlassDialog(
     onDismiss: () -> Unit,
@@ -2503,6 +2590,7 @@ fun GlassDialog(
 ) {
     val p = NfdColors
     val drawerShift = LocalDrawerShiftDp.current
+    val ui: @Composable () -> Unit = {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -2548,6 +2636,8 @@ fun GlassDialog(
             }
         }
     }
+    }
+    if (!HostedDialog(ui)) ui()
 }
 
 @Composable
@@ -2612,6 +2702,7 @@ fun GroupMenuDialog(
 ) {
     val p = NfdColors
     val drawerShift = LocalDrawerShiftDp.current
+    val ui: @Composable () -> Unit = {
     // v0.3.21 (Bos): menu tekan lama kartu grup jadi KACA —
     // panel inline GlassCard (pola panel tugas/Lab Kaca),
     // bukan AlertDialog solid. Item + fungsi tidak berubah.
@@ -2675,6 +2766,8 @@ fun GroupMenuDialog(
             }
         }
     }
+    }
+    if (!HostedDialog(ui)) ui()
 }
 
 @Composable

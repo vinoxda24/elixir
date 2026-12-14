@@ -61,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -198,6 +199,12 @@ fun NfdHome(
 ) {
     val p = NfdColors
     val hazeState = LocalHazeState.current
+    val lab = LocalGlassLab.current
+    // v0.4.17 (Bos: blur dialog ilang): dialog halaman
+    // dirender host di akar ini, konten di belakangnya
+    // di-blur langsung (sumber Haze hanya wallpaper, isi
+    // halaman tidak pernah ter-blur oleh kaca dialog).
+    val dialogHost = remember { GlassDialogHost() }
     var showGlassLab by remember { mutableStateOf(false) }
     var drawerOpen by remember { mutableStateOf(false) }
     var chatSearchOpen by remember { mutableStateOf(false) }
@@ -242,10 +249,14 @@ fun NfdHome(
         // Kini drawer di-clip persis selebar yang terbuka
         // (tidak pernah di bawah konten) dan lembar konten
         // tanpa tint tembus — bersih seperti Salt.
+        val dialogBlurDp = if (dialogHost.entry != null || showGlassLab) {
+            lab.materialBlur() ?: 0f
+        } else 0f
         Box(
             modifier = Modifier
                 .width((drawerWidthDp * progress).dp)
                 .fillMaxHeight()
+                .then(if (dialogBlurDp > 0f) Modifier.blur(dialogBlurDp.dp) else Modifier)
                 .clipToBounds(),
         ) {
         ElixirDrawer(
@@ -264,6 +275,7 @@ fun NfdHome(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .then(if (dialogBlurDp > 0f) Modifier.blur(dialogBlurDp.dp) else Modifier)
                 // graphicsLayer: geser tanpa relayout tiap frame
                 // (offset lama + blur Haze = frame berat/smear).
                 .graphicsLayer {
@@ -290,7 +302,10 @@ fun NfdHome(
                     )
                 },
         ) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalDrawerShiftDp provides drawerWidthDp * progress) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalDrawerShiftDp provides drawerWidthDp * progress,
+                LocalGlassDialogHost provides dialogHost,
+            ) {
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
@@ -429,6 +444,9 @@ fun NfdHome(
             // di-scroll/diklik; tutup drawer via hamburger,
             // geser kiri, atau pilih menu.
         }
+        // Dialog ter-host: di atas konten ter-blur, dialognya
+        // sendiri tetap tajam berkaca seperti semula.
+        dialogHost.entry?.second?.invoke()
         if (showGlassLab) {
             GlassLabDialog(onDismiss = { showGlassLab = false })
         }
