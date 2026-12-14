@@ -29,25 +29,39 @@ import org.json.JSONObject
 
 
 /** v0.4.6 (Bos): Auto Approve ala ekstensi Auto Approve for Muse.
- *  Saklar di halaman Agen, default MATI — Bos yang menyalakan.
+ *  Saklar di halaman Agen. v0.4.51 (Bos: "Auto approve aktif kan"):
+ *  default MENYALA, instalasi lama yang mati ikut menyala sekali
+ *  migrasi; sesudah itu pilihan manual Bos dihormati.
  *  JS di WebView muse.ai mengecek flag ini lewat bridge tiap scan,
  *  jadi saklar berlaku langsung tanpa reload halaman. */
 object AutoApproveStore {
     private const val PREFS = "elixir_auto_approve"
     private const val KEY = "enabled"
+    private const val KEY_MIGRATED_ON = "migrated_on_v0451"
 
     fun isEnabled(context: Context): Boolean =
         runCatching {
-            context.applicationContext
+            val prefs = context.applicationContext
                 .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getBoolean(KEY, false)
-        }.getOrDefault(false)
+            if (!prefs.getBoolean(KEY_MIGRATED_ON, false)) {
+                prefs.edit()
+                    .putBoolean(KEY, true)
+                    .putBoolean(KEY_MIGRATED_ON, true)
+                    .apply()
+                true
+            } else {
+                prefs.getBoolean(KEY, true)
+            }
+        }.getOrDefault(true)
 
     fun setEnabled(context: Context, enabled: Boolean) {
         runCatching {
             context.applicationContext
                 .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putBoolean(KEY, enabled).apply()
+                .edit()
+                .putBoolean(KEY, enabled)
+                .putBoolean(KEY_MIGRATED_ON, true)
+                .apply()
         }
     }
 }

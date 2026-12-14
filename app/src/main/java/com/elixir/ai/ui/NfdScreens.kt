@@ -1650,7 +1650,7 @@ private fun AgenPage(
 ) {
     val p = NfdColors
     val context = LocalContext.current
-    // v0.4.6 (Bos): saklar Auto Approve di halaman Agen, default mati.
+    // v0.4.6 (Bos): saklar Auto Approve di halaman Agen; v0.4.51 aktif.
     var autoApprove by remember {
         mutableStateOf(com.elixir.ai.AutoApproveStore.isEnabled(context))
     }
