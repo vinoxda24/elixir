@@ -50,6 +50,7 @@ import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.os.Build
 import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -676,14 +677,92 @@ private fun downscaledBlurBitmap(src: Bitmap, glowStep: Float): Bitmap {
     }
     val scaled = if (current.width == targetW && current.height == targetH) current
     else Bitmap.createScaledBitmap(current, targetW, targetH, true)
-    return neutralBitmap(scaled)
+    // v0.4.18 (Bos: "Blurnya bisa di lembutin?" — setelan Lab Kaca
+    // Besar blur 21dp/Blur latar 37%): bitmap kecil yang langsung
+    // di-upscale full-screen hasilnya berpola kotak/pixel, tepi pola
+    // wallpaper kasar. Lembutkan kualitasnya TANPA mengubah nilai
+    // slider/kekuatan/kepekatan: box-blur 3 pass (mendekati Gaussian)
+    // di bitmap kecil supaya tepi pola melebur, lalu upscale
+    // bertahap 2x bilinear sampai ~4x target — interpolasi akhir di
+    // layar jadi gradasi halus, bukan blok pixel.
+    val softened = boxBlurBitmap(
+        scaled,
+        radius = (targetW / 16).coerceIn(3, 10),
+        passes = 3,
+    )
+    var up = softened
+    val upTargetW = minOf(src.width, targetW * 4)
+    while (up.width < upTargetW) {
+        val nextW = minOf(upTargetW, up.width * 2)
+        val nextH = (up.height.toFloat() * nextW / up.width).toInt().coerceAtLeast(1)
+        up = Bitmap.createScaledBitmap(up, nextW, nextH, true)
+    }
+    return neutralBitmap(up)
+}
+
+/** Box blur separable multi-pass di bitmap kecil (cache latar).
+ *  3 pass box ≈ Gaussian: tepi pola melebur halus tanpa pola kotak. */
+private fun boxBlurBitmap(src: Bitmap, radius: Int, passes: Int): Bitmap {
+    if (radius <= 0) return src
+    val w = src.width
+    val h = src.height
+    var pixels = IntArray(w * h)
+    src.getPixels(pixels, 0, w, 0, 0, w, h)
+    val tmp = IntArray(w * h)
+    repeat(passes) {
+        // Horizontal
+        for (y in 0 until h) {
+            val row = y * w
+            var a = 0; var r = 0; var g = 0; var b = 0
+            for (x in -radius..radius) {
+                val px = pixels[row + x.coerceIn(0, w - 1)]
+                a += px ushr 24; r += (px shr 16) and 0xFF
+                g += (px shr 8) and 0xFF; b += px and 0xFF
+            }
+            val count = radius * 2 + 1
+            for (x in 0 until w) {
+                tmp[row + x] = ((a / count) shl 24) or ((r / count) shl 16) or
+                    ((g / count) shl 8) or (b / count)
+                val outPx = pixels[row + (x - radius).coerceIn(0, w - 1)]
+                val inPx = pixels[row + (x + radius + 1).coerceIn(0, w - 1)]
+                a += (inPx ushr 24) - (outPx ushr 24)
+                r += ((inPx shr 16) and 0xFF) - ((outPx shr 16) and 0xFF)
+                g += ((inPx shr 8) and 0xFF) - ((outPx shr 8) and 0xFF)
+                b += (inPx and 0xFF) - (outPx and 0xFF)
+            }
+        }
+        // Vertikal
+        for (x in 0 until w) {
+            var a = 0; var r = 0; var g = 0; var b = 0
+            for (y in -radius..radius) {
+                val px = tmp[y.coerceIn(0, h - 1) * w + x]
+                a += px ushr 24; r += (px shr 16) and 0xFF
+                g += (px shr 8) and 0xFF; b += px and 0xFF
+            }
+            val count = radius * 2 + 1
+            for (y in 0 until h) {
+                pixels[y * w + x] = ((a / count) shl 24) or ((r / count) shl 16) or
+                    ((g / count) shl 8) or (b / count)
+                val outPx = tmp[(y - radius).coerceIn(0, h - 1) * w + x]
+                val inPx = tmp[(y + radius + 1).coerceIn(0, h - 1) * w + x]
+                a += (inPx ushr 24) - (outPx ushr 24)
+                r += ((inPx shr 16) and 0xFF) - ((outPx shr 16) and 0xFF)
+                g += ((inPx shr 8) and 0xFF) - ((outPx shr 8) and 0xFF)
+                b += (inPx and 0xFF) - (outPx and 0xFF)
+            }
+        }
+    }
+    val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    out.setPixels(pixels, 0, w, 0, 0, w, h)
+    return out
 }
 
 @Composable
 private fun rememberBlurredBackground(src: Bitmap?, glowAlpha: Float): Bitmap? {
-    // Kuantisasi 5%: maks 21 tingkat, cache per bitmap+langkah.
-    val step = (glowAlpha.coerceIn(0f, 1f) * 20f).let {
-        kotlin.math.round(it) / 20f
+    // Kuantisasi 2,5% (v0.4.18: transisi geser slider lebih halus,
+    // dulu 5% terasa patah): maks 41 tingkat, cache per bitmap+langkah.
+    val step = (glowAlpha.coerceIn(0f, 1f) * 40f).let {
+        kotlin.math.round(it) / 40f
     }
     // Awal kosong, bukan bitmap sumber berwarna — tint navy
     // jangan muncul sesaat sebelum bitmap netral siap.
@@ -696,7 +775,12 @@ private fun rememberBlurredBackground(src: Bitmap?, glowAlpha: Float): Bitmap? {
             cache.containsKey(step) -> cache[step]
             else -> withContext(Dispatchers.IO) {
                 downscaledBlurBitmap(src, step)
-            }.also { cache[step] = it }
+            }.also {
+                // Bitmap hasil upscale bertahap lebih besar — cache
+                // dibatasi 3 langkah terakhir saja.
+                while (cache.size >= 3) cache.remove(cache.keys.first())
+                cache[step] = it
+            }
         }
     }
     return displayed
@@ -755,6 +839,9 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 bitmap = backgroundBitmap.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                // v0.4.18: interpolasi kualitas tinggi — upscale latar
+                // ter-blur halus, tidak berpola kotak.
+                filterQuality = FilterQuality.High,
                 modifier = Modifier
                     .fillMaxSize()
                     // v0.2.3: skala 1,12 — tepi gambar tidak

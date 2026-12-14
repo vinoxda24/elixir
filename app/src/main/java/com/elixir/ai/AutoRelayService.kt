@@ -110,11 +110,37 @@ class AutoRelayService : Service() {
             ACTION_START -> {
                 val run = runFromIntent(intent) ?: return START_STICKY
                 if (loopJob?.isActive == true) {
-                    RelayLog.add("ROTASI", "lari baru ditolak — masih ada lari berjalan")
+                    // v0.4.18: jangan ditolak/dibuang — antre persisten,
+                    // dilanjutkan service sendiri sesudah lari ini selesai
+                    // (Broadcast ke banyak akun berurutan sampai habis).
+                    val queued = RelayRunStore.enqueue(this, run)
+                    RelayLog.add(
+                        "ROTASI",
+                        if (queued) "lari \"${run.groupName}\" diantre (lari lain masih berjalan)"
+                        else "lari \"${run.groupName}\" sudah berjalan/terantre — tidak didobel"
+                    )
                     return START_STICKY
                 }
                 startForegroundForRun(run)
                 startRun(run, resumed = false)
+            }
+            ACTION_PROCESS_QUEUE -> {
+                // v0.4.18: tendangan dari Activity (app dibuka / Broadcast
+                // baru) — lanjutkan lari tersimpan atau antrean berikutnya
+                // bila service sedang diam. Lari tersimpan yang tidak ada
+                // service-nya dulu memblokir semua kiriman selamanya.
+                if (loopJob?.isActive != true) {
+                    val saved = RelayRunStore.load(this)
+                    val next = saved?.copy(resumed = true)
+                        ?: RelayRunStore.dequeueNext(this)
+                    if (next != null) {
+                        RelayLog.add("ROTASI", "lanjutkan ${if (saved != null) "lari tersimpan" else "antrean"} grup \"${next.groupName}\"")
+                        startForegroundForRun(next)
+                        startRun(next, resumed = saved != null)
+                    } else {
+                        stopSelf()
+                    }
+                }
             }
             ACTION_STOP_AUTO, ACTION_STOP_RELAY, ACTION_STOP_ALL -> {
                 requestStop()
@@ -131,10 +157,12 @@ class AutoRelayService : Service() {
             // lari tersimpan, atau berhenti bila tidak ada lari aktif.
             null -> {
                 val saved = RelayRunStore.load(this)
-                if (saved != null) {
-                    RelayLog.add("ROTASI", "service restart — lanjutkan lari grup \"${saved.groupName}\" dari putaran ${saved.currentRound}")
-                    startForegroundForRun(saved)
-                    startRun(saved.copy(resumed = true), resumed = true)
+                val next = saved?.copy(resumed = true)
+                    ?: RelayRunStore.dequeueNext(this)
+                if (next != null) {
+                    RelayLog.add("ROTASI", "service restart — lanjutkan ${if (saved != null) "lari" else "antrean"} grup \"${next.groupName}\" dari putaran ${next.currentRound}")
+                    startForegroundForRun(next)
+                    startRun(next, resumed = saved != null)
                 } else {
                     stopSelf()
                 }
@@ -172,7 +200,8 @@ class AutoRelayService : Service() {
 
     private fun startRun(run: RelayRun, resumed: Boolean) {
         if (loopJob?.isActive == true) {
-            RelayLog.add("ROTASI", "lari baru ditolak — masih ada lari berjalan")
+            RelayRunStore.enqueue(this, run)
+            RelayLog.add("ROTASI", "lari \"${run.groupName}\" diantre (lari lain masih berjalan)")
             return
         }
         stopRequested = false
@@ -286,6 +315,8 @@ class AutoRelayService : Service() {
      *  dan keluar sendiri. Bila 5 detik kemudian loop masih jalan, batalkan
      *  paksa sebagai pengaman. */
     private fun requestStop() {
+        // Berhenti = buang juga antrean Broadcast berikutnya.
+        RelayRunStore.clearQueue(this)
         if (loopJob?.isActive != true && currentRun == null) {
             RelayRunStore.clear(this)
             stopSelf()
@@ -312,6 +343,18 @@ class AutoRelayService : Service() {
         currentRun = null
         currentStatusText = ""
         currentStageAccountId = null
+        // v0.4.18: lanjutkan antrean Broadcast/chat pribadi berikutnya
+        // dari service sendiri — tidak bergantung receiver Activity
+        // yang bisa mati/terlewat. loopJob lari ini sedang mengakhiri
+        // dirinya, jadi kosongkan dulu supaya startRun tidak menolak.
+        loopJob = null
+        val next = if (stopRequested) null else RelayRunStore.dequeueNext(this)
+        if (next != null) {
+            RelayLog.add("ROTASI", "lanjut antrean grup \"${next.groupName}\" (${RelayRunStore.loadQueue(this).size} tersisa)")
+            startForegroundForRun(next)
+            startRun(next, resumed = false)
+            return
+        }
         runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         stopSelf()
     }
@@ -407,6 +450,7 @@ class AutoRelayService : Service() {
         const val EXTRA_PROGRESS_MAX_TURNS = "progress_max_turns"
 
         private const val ACTION_START = "com.elixir.ai.AUTO_START"
+        private const val ACTION_PROCESS_QUEUE = "com.elixir.ai.AUTO_PROCESS_QUEUE"
         private const val ACTION_UPDATE = "com.elixir.ai.AUTO_UPDATE"
         private const val CHANNEL_ID = "auto_relay"
         private const val NOTIF_ID = 9101
@@ -443,6 +487,19 @@ class AutoRelayService : Service() {
                 putExtra(EXTRA_DELAY_SEC, group.autoDelaySec.coerceIn(0, 120))
             }
             ContextCompat.startForegroundService(context, intent)
+        }
+
+        /** v0.4.18: bangunkan service untuk melanjutkan lari tersimpan /
+         *  antrean Broadcast bila sedang diam (app dibuka, Broadcast baru). */
+        fun processQueue(context: Context) {
+            // Tidak ada yang dilanjutkan = jangan bangunkan FGS kosong.
+            if (RelayRunStore.load(context) == null &&
+                RelayRunStore.loadQueue(context).isEmpty()
+            ) return
+            val intent = Intent(context, AutoRelayService::class.java).apply {
+                action = ACTION_PROCESS_QUEUE
+            }
+            runCatching { ContextCompat.startForegroundService(context, intent) }
         }
 
         fun updateProgress(context: Context, groupName: String, turns: Int, maxTurns: Int) {

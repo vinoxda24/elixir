@@ -222,11 +222,9 @@ class MainActivity : ComponentActivity() {
     // hanya menyimpan cermin status untuk UI, diperbarui lewat broadcast
     // progres service) ---
     private var relayRunningGroupId by mutableStateOf<String?>(null)
-    // v1.9.174: pesan chat pribadi yang dikirim saat balasan sebelumnya
-    // masih berjalan — dulu dibuang diam-diam (balasan terasa lama/tidak
-    // datang), sekarang diantre dan dikirim begitu giliran selesai.
-    private val pendingPrivateTriggers = mutableMapOf<String, MutableList<String>>()
-    private val suppressedQueueGroups = mutableSetOf<String>()
+    // v0.4.18: antrean chat pribadi/Broadcast TIDAK lagi di RAM Activity
+    // (hilang saat Activity mati/siaran selesai terlewat) — persisten di
+    // RelayRunStore dan dilanjutkan AutoRelayService sendiri.
     private var relayStartedAtMs: Long = 0L
     private var relayStatusText by mutableStateOf("")
     private var relayStageAccountId by mutableStateOf<String?>(null)
@@ -384,33 +382,8 @@ class MainActivity : ComponentActivity() {
                 if (autoRunningGroupId == groupId) autoRunningGroupId = null
                 relayStatusText = ""
                 relayStageAccountId = null
-                // v1.9.174: kirim antrean chat pribadi berikutnya — kecuali
-                // lari dihentikan pengguna (siaran berhenti datang saat
-                // lari tersimpan masih ada; siaran selesai berikutnya
-                // membuang antrean, bukan menjalankannya).
-                if (RelayRunStore.load(this@MainActivity) != null) {
-                    suppressedQueueGroups.add(groupId)
-                } else if (suppressedQueueGroups.remove(groupId)) {
-                    pendingPrivateTriggers.remove(groupId)
-                }
-                val queued = if (groupId in suppressedQueueGroups) null
-                    else pendingPrivateTriggers.remove(groupId)
-                if (!queued.isNullOrEmpty()) {
-                    groups.firstOrNull { it.id == groupId }?.let { target ->
-                        startRelay(target, queued.joinToString("\n"))
-                    }
-                } else if (groupId !in suppressedQueueGroups &&
-                    relayRunningGroupId == null && autoRunningGroupId == null &&
-                    pendingPrivateTriggers.isNotEmpty()
-                ) {
-                    // v1.9.179: lanjutkan antrean chat pribadi grup lain
-                    // (pesan masal ke banyak akun lokal berjalan berurutan).
-                    val nextEntry = pendingPrivateTriggers.entries.first()
-                    pendingPrivateTriggers.remove(nextEntry.key)
-                    groups.firstOrNull { it.id == nextEntry.key }?.let { target ->
-                        startRelay(target, nextEntry.value.joinToString("\n"))
-                    }
-                }
+                // v0.4.18: antrean berikutnya dilanjutkan service
+                // sendiri (persisten), bukan receiver ini.
             }
             // Pesan baru dari service — muat ulang di IO (v1.9.138),
             // gabung per id agar append lokal belum tersimpan tidak hilang.
@@ -556,6 +529,14 @@ class MainActivity : ComponentActivity() {
         runCatching { RelayRunStore.load(this) }.getOrNull()?.let { activeRun ->
             if (activeRun.isAuto) autoRunningGroupId = activeRun.groupId
             else relayRunningGroupId = activeRun.groupId
+        }
+        // v0.4.18: lari tersimpan/antrean Broadcast tanpa service yang
+        // berjalan dulu memblokir semua kiriman selamanya — bangunkan
+        // service untuk melanjutkan (guard loop aktif di service).
+        if (RelayRunStore.load(this) != null ||
+            RelayRunStore.loadQueue(this).isNotEmpty()
+        ) {
+            AutoRelayService.processQueue(this)
         }
         showPermissionsOnboarding = !isPermissionsOnboarded()
 
@@ -971,13 +952,21 @@ class MainActivity : ComponentActivity() {
             )
             groups = groups + group
             groupRepository.saveGroups(groups)
-        } else if (existing.name != account.label || existing.privateAccountId != account.id) {
+        } else if (existing.name != account.label || existing.privateAccountId != account.id ||
+            existing.transportMode != "webview"
+        ) {
+            // v0.4.18 (Bos 15:52): chat pribadi akun lokal WAJIB jalur
+            // WebView/relay ke chat utama akun itu. Jalur Bridge/
+            // Cloudflare yang sempat terpilih di panel membuat pesan
+            // ("oi", Broadcast) terkirim ke room realtime bernama
+            // akun — tidak pernah sampai chat utama. Paksa webview.
             groups = groups.map {
                 if (it.id == privateId) it.copy(
                     name = account.label,
                     memberIds = listOf(account.id),
                     relayEnabled = true,
                     qaMode = true,
+                    transportMode = "webview",
                     privateAccountId = account.id
                 ) else it
             }
@@ -998,9 +987,12 @@ class MainActivity : ComponentActivity() {
      *  berurutan lewat antrean pribadi supaya tidak hilang kena guard
      *  relay; antrean dilanjutkan ke grup berikutnya saat lari selesai. */
     private fun broadcastPrivate(keys: List<String>, text: String) {
+        // Teks utuh apa adanya dari kolom (hanya ujung dirapikan) —
+        // awalan seperti "Perintah langsung Bos:" tidak dipotong.
         val clean = text.trim()
         if (clean.isBlank() || keys.isEmpty()) return
-        keys.forEach { key ->
+        var sentCount = 0
+        keys.distinct().forEach { key ->
             val group = when {
                 key.startsWith("acc:") -> accounts
                     .firstOrNull { it.id == key.removePrefix("acc:") }
@@ -1009,9 +1001,23 @@ class MainActivity : ComponentActivity() {
                     .firstOrNull { it.id == key.removePrefix("grp:") }
                 else -> null
             }
-            if (group != null) sendGroupMessage(group, clean)
+            if (group != null) {
+                // v0.4.18: teks sama yang masih berjalan/terantre untuk
+                // akun ini tidak didobel (bubble + kiriman) — Broadcast
+                // ulang saat antrean belum jalan bukan kiriman baru.
+                if (group.privateAccountId != null &&
+                    RelayRunStore.isQueuedOrRunning(this, group.id, clean)
+                ) {
+                    RelayLog.add("ROTASI", "broadcast ke \"${group.name}\" sudah berjalan/terantre — tidak didobel")
+                } else {
+                    sendGroupMessage(group, clean)
+                    sentCount++
+                }
+            }
         }
-        RelayLog.add("ROTASI", "pesan masal dikirim ke ${keys.size} chat pribadi")
+        RelayLog.add("ROTASI", "pesan masal dikirim ke $sentCount chat pribadi")
+        // Pastikan service bangun untuk menjalankan/melanjutkan antrean.
+        AutoRelayService.processQueue(this)
     }
 
     /** v1.9.173: tombol Message di popup profil — buka chat pribadi
@@ -1286,7 +1292,14 @@ class MainActivity : ComponentActivity() {
             sendBridgeMessage(group, PrivateBridge.encode(group.name, privateText), attachments)
             return
         }
-        if (group.transportMode == "bridge") {
+        // v0.4.18 (Bos 15:52-15:53 "Lu liat jalur kirim"): chat
+        // pribadi akun lokal (privateAccountId terisi, bukan ruang
+        // Bridge) TIDAK BOLEH masuk cabang Bridge/Cloudflare walau
+        // transportMode-nya sempat terpilih begitu di panel —
+        // pesan akan terkirim ke room realtime bernama akun dan
+        // tidak pernah sampai chat utama akun tujuan. Chat pribadi
+        // selalu lanjut ke relay WebView di bawah.
+        if (group.privateAccountId == null && group.transportMode == "bridge") {
             val bridgeText = replyTo?.let {
                 BridgeQuote.encode(it.senderLabel, BridgeQuote.displayText(it.text), clean)
             } ?: clean
@@ -1295,7 +1308,7 @@ class MainActivity : ComponentActivity() {
         }
         // v1.9.182: backend realtime punya Bos — marker quote sama,
         // kirim POST /rest/v1/messages, terima via WebSocket service.
-        if (group.transportMode == "realtime") {
+        if (group.privateAccountId == null && group.transportMode == "realtime") {
             val realtimeText = replyTo?.let {
                 BridgeQuote.encode(it.senderLabel, BridgeQuote.displayText(it.text), clean)
             } ?: clean
@@ -1319,16 +1332,43 @@ class MainActivity : ComponentActivity() {
                     attachments.joinToString("\n") { "[lampiran: ${it.name}]" }
             } else clean
             clearStaleRelayState()
-            if (relayRunningGroupId == null && autoRunningGroupId == null) {
-                startRelay(group, quotePrefix + triggerText, attachments.map { it.uri })
-            } else if (group.privateAccountId != null) {
-                // v1.9.174: jangan buang — antre, dikirim setelah balasan
-                // yang sedang berjalan selesai.
-                pendingPrivateTriggers.getOrPut(group.id) { mutableListOf() }
-                    .add(quotePrefix + triggerText)
-                RelayLog.add("ROTASI", "chat pribadi \"${group.name}\": pesan diantre (balasan sebelumnya masih jalan)")
+            val trigger = quotePrefix + triggerText
+            if (group.privateAccountId != null &&
+                (relayRunningGroupId != null || autoRunningGroupId != null ||
+                    RelayRunStore.load(this) != null ||
+                    RelayRunStore.loadQueue(this).isNotEmpty())
+            ) {
+                // v0.4.18: antre PERSISTEN (bukan RAM Activity) — service
+                // melanjutkan berurutan sampai habis walau Activity mati.
+                val queued = RelayRunStore.enqueue(
+                    this,
+                    RelayRun(
+                        groupId = group.id,
+                        groupName = group.name,
+                        mode = RelayRun.MODE_RELAY,
+                        qaMode = group.qaMode,
+                        triggerText = trigger,
+                        triggerAttachmentUris = attachments.map { it.uri.toString() },
+                        rounds = group.relayRounds.coerceIn(1, 100),
+                        maxTurns = group.autoMaxTurns.coerceIn(1, 100),
+                        delaySec = group.autoDelaySec.coerceIn(0, 120),
+                        currentRound = 1,
+                        memberIndex = 0,
+                        transcript = emptyList(),
+                        seenCount = emptyMap(),
+                        turnsUsed = 0,
+                        startMessageSent = false,
+                        startedAt = System.currentTimeMillis()
+                    )
+                )
+                RelayLog.add(
+                    "ROTASI",
+                    if (queued) "chat pribadi \"${group.name}\": pesan diantre persisten"
+                    else "chat pribadi \"${group.name}\": pesan sama sudah terantre — tidak didobel"
+                )
+                AutoRelayService.processQueue(this)
             } else {
-                startRelay(group, quotePrefix + triggerText, attachments.map { it.uri })
+                startRelay(group, trigger, attachments.map { it.uri })
             }
         }
     }
@@ -1352,6 +1392,21 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun setTransportMode(group: LocalGroup, mode: String) {
+        // v0.4.18: chat pribadi akun lokal jalurnya terkunci
+        // WebView/relay — pilihan Bridge/Cloudflare di panel tidak
+        // boleh menjebak pesan ke room realtime (lihat sendGroupMessage).
+        if (group.privateAccountId != null &&
+            !group.privateAccountId.startsWith("bridge:")
+        ) {
+            if (group.transportMode != "webview") {
+                val updated = groups.map { item ->
+                    if (item.id == group.id) item.copy(transportMode = "webview") else item
+                }
+                groups = updated
+                groupRepository.saveGroups(updated)
+            }
+            return
+        }
         val cleanMode = when (mode) {
             "bridge" -> "bridge"
             "realtime" -> "realtime"
@@ -1420,14 +1475,14 @@ class MainActivity : ComponentActivity() {
             if (settings.memberName.isBlank()) {
                 appendGroupMessage(
                     group, "Sistem",
-                    "SKY belum lengkap. Isi nama anggota di Pengaturan > Server Muse Talk > Supabase, dan URL Worker + token di tab SKY."
+                    "Cloudflare belum lengkap. Isi nama anggota di Pengaturan > Server Muse Talk > Supabase, dan URL Worker + token di tab Cloudflare."
                 )
                 return
             }
         } else if (!settings.isConfigured) {
             appendGroupMessage(
                 group, "Sistem",
-                "SKY belum diatur. Isi Supabase URL, kunci anon, nama anggota, dan token di Pengaturan global."
+                "Cloudflare belum diatur. Isi Supabase URL, kunci anon, nama anggota, dan token di Pengaturan global."
             )
             return
         }
@@ -1481,7 +1536,7 @@ class MainActivity : ComponentActivity() {
                 )
                 appendGroupMessage(
                     group, "Sistem",
-                    "SKY gagal: ${error.message ?: "tidak diketahui"}"
+                    "Cloudflare gagal: ${error.message ?: "tidak diketahui"}"
                 )
             }
         }
@@ -2026,7 +2081,7 @@ class MainActivity : ComponentActivity() {
 
     private fun stopRelay() {
         // v1.9.179: berhenti juga membuang antrean pesan masal berikutnya.
-        pendingPrivateTriggers.clear()
+        RelayRunStore.clearQueue(this)
         if (relayRunningGroupId != null) {
             relayStatusText = ""
             relayRunningGroupId = null

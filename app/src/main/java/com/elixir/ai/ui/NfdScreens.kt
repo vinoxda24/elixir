@@ -1215,7 +1215,7 @@ private fun PengaturanPage(
                     fontSize = 15.2.sp, color = p.ink,
                 )
                 Text(
-                    text = "$serverStatus · ${if (serverType == "Cloudflare") "SKY" else serverType}",
+                    text = "$serverStatus · $serverType",
                     fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -1236,7 +1236,7 @@ private fun PengaturanPage(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = if (type == "Cloudflare") "SKY" else type,
+                                text = type,
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                                 fontSize = 11.52.sp,
                                 color = if (on) p.ink else p.ink,
@@ -1339,9 +1339,9 @@ private fun PengaturanPage(
                                             else mapOf("Authorization" to "Bearer " + cToken.trim()),
                                         )
                                         require(code != 401 && code != 403) {
-                                            "SKY menolak token ($code)"
+                                            "Cloudflare menolak token ($code)"
                                         }
-                                        "Terhubung · SKY"
+                                        "Terhubung · Cloudflare"
                                     }
                                     "Solare" -> {
                                         require(soUrl.isNotBlank()) { "Isi URL Server Solare" }
@@ -2801,7 +2801,7 @@ private fun GroupCard(
                             relayRunning -> "Rotasi jalan"
                             autoRunning -> "Otomatis jalan"
                             group.transportMode == "bridge" -> "Bridge aktif"
-                            group.transportMode == "realtime" -> "SKY aktif"
+                            group.transportMode == "realtime" -> "Cloudflare aktif"
                             group.qaMode -> "Tanya Jawab"
                             group.relayEnabled -> "Rotasi siap"
                             else -> "Grup lokal"

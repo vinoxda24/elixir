@@ -52,14 +52,13 @@ import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.automirrored.rounded.Reply
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.Slider
@@ -1158,10 +1157,18 @@ fun NfdGroupChat(
         // header (sejajar avatar grup); ketuk lagi untuk tutup.
         // Isi kontrol sama persis, hanya tersusun lebih rapat.
         if (controlsOpen) {
+        // v0.4.18 (Bos 15:51): panel kontrol wajib punya permukaan
+        // glass rata seperti panel lain — dulu Column polos tanpa
+        // latar, teks kontrol melayang bercampur pesan di
+        // belakangnya. nfdGlass = blur lembut + tint kaca ikut
+        // Glass Lab/material, border tipis (sama bar pesan dipin).
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .nfdGlass(RoundedCornerShape(16.dp), p.glass)
+                .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             // Toggle Tanya Jawab — pindah dari header ke panel
@@ -1177,14 +1184,21 @@ fun NfdGroupChat(
                     onCheckedChange = onToggleQa,
                 )
             }
-            Text("Jalur kirim", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                listOf("WebView" to "webview", "Bridge" to "bridge", "SKY" to "realtime").forEach { (label, mode) ->
-                    NfdChip(
-                        text = label,
-                        on = group.transportMode == mode,
-                        onClick = { onSetTransportMode(mode) },
-                    )
+            // v0.4.18 (Bos 15:53): chat pribadi akun lokal tidak
+            // menampilkan pilihan Jalur kirim — jalurnya terkunci
+            // relay WebView ke chat utama akun itu; Bridge/
+            // Cloudflare di sini hanya menjebak pesan ke room
+            // realtime yang tidak pernah sampai.
+            if (group.privateAccountId == null) {
+                Text("Jalur kirim", fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = p.ink)
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf("WebView" to "webview", "Bridge" to "bridge", "Cloudflare" to "realtime").forEach { (label, mode) ->
+                        NfdChip(
+                            text = label,
+                            on = group.transportMode == mode,
+                            onClick = { onSetTransportMode(mode) },
+                        )
+                    }
                 }
             }
             Row(
@@ -2902,6 +2916,38 @@ fun RenameAccountDialog(
     }
 }
 
+/** v0.4.18 (Bos: "Semua penanda pilihan bikin bulat yg ada di app",
+ *  "Jangan kotak"): penanda pilihan lingkaran — terpilih lingkaran
+ *  terisi + centang gelap di dalamnya, tidak terpilih lingkaran
+ *  kosong. Mengganti Checkbox kotak di semua dialog (Buat grup,
+ *  Edit anggota, Broadcast); centang putih di kotak putih lama
+ *  membuat status terpilih kelihatan kosong. */
+@Composable
+private fun RoundSelectMark(checked: Boolean) {
+    val p = NfdColors
+    Box(
+        modifier = Modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(if (checked) p.gold else Color.Transparent)
+            .border(
+                1.5.dp,
+                if (checked) p.gold else p.inkSoft,
+                CircleShape
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = Color.Black,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+    }
+}
+
 @Composable
 fun CreateGroupDialog(
     accounts: List<MuseAccount>,
@@ -2941,17 +2987,8 @@ fun CreateGroupDialog(
                             }
                             .padding(vertical = 4.dp),
                     ) {
-                        Checkbox(
-                            checked = checked,
-                            onCheckedChange = {
-                                if (it) selected.add(account.id) else selected.remove(account.id)
-                            },
-                            colors = CheckboxDefaults.colors(
-                                checkedColor = p.gold,
-                                uncheckedColor = p.inkSoft,
-                                checkmarkColor = Color.White,
-                            ),
-                        )
+                        RoundSelectMark(checked = checked)
+                        Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = account.label,
                             fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink,
@@ -3006,17 +3043,8 @@ fun EditMembersDialog(
                             }
                             .padding(vertical = 4.dp),
                     ) {
-                        Checkbox(
-                            checked = checked,
-                            onCheckedChange = {
-                                if (it) selected.add(account.id) else selected.remove(account.id)
-                            },
-                            colors = CheckboxDefaults.colors(
-                                checkedColor = p.gold,
-                                uncheckedColor = p.inkSoft,
-                                checkmarkColor = Color.White,
-                            ),
-                        )
+                        RoundSelectMark(checked = checked)
+                        Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = account.label,
                             fontFamily = NeueEinstellung, fontSize = 15.sp, color = p.ink,
@@ -3103,21 +3131,8 @@ fun BroadcastDialog(
                                     }
                                     .padding(vertical = 2.dp),
                             ) {
-                                Checkbox(
-                                    checked = checked,
-                                    onCheckedChange = { value ->
-                                        if (isAll) {
-                                            selected.clear()
-                                            if (value) selected.addAll(accounts.map { it.id })
-                                        } else if (value) selected.add(account!!.id)
-                                        else selected.remove(account!!.id)
-                                    },
-                                    colors = CheckboxDefaults.colors(
-                                        checkedColor = p.gold,
-                                        uncheckedColor = p.inkSoft,
-                                        checkmarkColor = Color.White,
-                                    ),
-                                )
+                                RoundSelectMark(checked = checked)
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = if (isAll) "Semua akun" else account!!.label,
                                     fontFamily = NeueEinstellung,

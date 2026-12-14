@@ -58,7 +58,7 @@ object CloudflareRelayClient {
         attachment: JSONObject? = null,
         room: String = MuseRealtimeClient.ROOM
     ): Long = withContext(Dispatchers.IO) {
-        require(cf.isConfigured) { "URL Worker SKY belum diisi" }
+        require(cf.isConfigured) { "URL Worker Cloudflare belum diisi" }
         require(memberName.isNotBlank()) { "Nama anggota belum diisi" }
         val payload = JSONObject()
             .put("room", room)
@@ -136,7 +136,7 @@ object CloudflareRelayClient {
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
-            check(code in 200..299) { "SKY HTTP $code ${body.take(160)}" }
+            check(code in 200..299) { "Cloudflare HTTP $code ${body.take(160)}" }
             return body
         } finally {
             connection.disconnect()

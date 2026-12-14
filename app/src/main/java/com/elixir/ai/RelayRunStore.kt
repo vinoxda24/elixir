@@ -53,12 +53,22 @@ data class RelayRun(
     }
 }
 
-/** Penyimpanan satu lari aktif (SharedPreferences, JSON via org.json). */
+/** Penyimpanan satu lari aktif + antrean lari berikutnya
+ *  (SharedPreferences, JSON via org.json).
+ *
+ *  v0.4.18 (Bos: "brocast Blm bener"): antrean Broadcast/chat pribadi
+ *  dulu hanya di RAM MainActivity (pendingPrivateTriggers) dan
+ *  dilanjutkan receiver Activity saat lari selesai. Begitu Activity
+ *  mati/digeser atau siaran selesai terlewat, antrean hilang diam-diam:
+ *  pesan tampil lokal tapi tidak pernah terkirim ke akun tujuan.
+ *  Sekarang antrean persisten di sini dan AutoRelayService sendiri
+ *  yang melanjutkan ke lari berikutnya sampai habis. */
 object RelayRunStore {
     private const val PREFS_NAME = "muse_multi_relay_run"
     private const val KEY_RUN = "run_json"
+    private const val KEY_QUEUE = "queue_json"
 
-    fun save(context: Context, run: RelayRun) {
+    private fun runToJson(run: RelayRun): JSONObject {
         val obj = JSONObject()
             .put("groupId", run.groupId)
             .put("groupName", run.groupName)
@@ -82,17 +92,16 @@ object RelayRunStore {
         val seen = JSONObject()
         run.seenCount.forEach { (id, count) -> seen.put(id, count) }
         obj.put("seenCount", seen)
-        context.applicationContext
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().putString(KEY_RUN, obj.toString()).apply()
+        return obj
     }
 
-    fun load(context: Context): RelayRun? {
-        val raw = context.applicationContext
+    fun save(context: Context, run: RelayRun) {
+        context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_RUN, null) ?: return null
-        return runCatching {
-            val obj = JSONObject(raw)
+            .edit().putString(KEY_RUN, runToJson(run).toString()).apply()
+    }
+
+    private fun runFromJson(obj: JSONObject): RelayRun {
             val transcript = buildList {
                 val arr = obj.optJSONArray("transcript") ?: JSONArray()
                 for (i in 0 until arr.length()) {
@@ -108,7 +117,7 @@ object RelayRunStore {
                     put(key, seen.optInt(key, 0))
                 }
             }
-            RelayRun(
+            return RelayRun(
                 groupId = obj.getString("groupId"),
                 groupName = obj.optString("groupName", "Grup"),
                 mode = obj.optString("mode", RelayRun.MODE_RELAY),
@@ -139,7 +148,72 @@ object RelayRunStore {
                 startMessageSent = obj.optBoolean("startMessageSent", false),
                 startedAt = obj.optLong("startedAt", 0L)
             )
-        }.getOrNull()
+    }
+
+    fun load(context: Context): RelayRun? {
+        val raw = context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_RUN, null) ?: return null
+        return runCatching { runFromJson(JSONObject(raw)) }.getOrNull()
+    }
+
+    /** Antrean lari berikutnya (Broadcast ke banyak akun berurutan). */
+    fun loadQueue(context: Context): List<RelayRun> {
+        val raw = context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_QUEUE, null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    runCatching { runFromJson(arr.getJSONObject(i)) }
+                        .getOrNull()?.let { add(it) }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun saveQueue(context: Context, queue: List<RelayRun>) {
+        val arr = JSONArray()
+        queue.forEach { arr.put(runToJson(it)) }
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(KEY_QUEUE, arr.toString()).apply()
+    }
+
+    /** Masukkan lari ke antrean. Teks+grup yang sama yang sudah
+     *  berjalan/terantre tidak didobel (Broadcast ulang saat antrean
+     *  belum jalan tidak menggandakan kiriman). True bila masuk. */
+    @Synchronized
+    fun enqueue(context: Context, run: RelayRun): Boolean {
+        if (isQueuedOrRunning(context, run.groupId, run.triggerText)) return false
+        saveQueue(context, loadQueue(context) + run)
+        return true
+    }
+
+    fun isQueuedOrRunning(context: Context, groupId: String, triggerText: String): Boolean {
+        val active = load(context)
+        if (active != null && active.groupId == groupId &&
+            active.triggerText == triggerText
+        ) return true
+        return loadQueue(context).any {
+            it.groupId == groupId && it.triggerText == triggerText
+        }
+    }
+
+    /** Ambil lari antrean terdepan (dan hapus dari antrean). */
+    @Synchronized
+    fun dequeueNext(context: Context): RelayRun? {
+        val queue = loadQueue(context)
+        if (queue.isEmpty()) return null
+        saveQueue(context, queue.drop(1))
+        return queue.first()
+    }
+
+    fun clearQueue(context: Context) {
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().remove(KEY_QUEUE).apply()
     }
 
     fun clear(context: Context) {
