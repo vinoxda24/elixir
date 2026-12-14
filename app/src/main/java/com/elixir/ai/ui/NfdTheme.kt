@@ -44,15 +44,11 @@ import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -637,31 +633,15 @@ object CustomWallpaper {
  * regenerasi tiap pixel; generasi di IO, bitmap lama tetap
  * tampil sampai yang baru siap (tidak kedip/hilang).
  */
-/**
- * v0.4.16 (Bos: "Ada navy / Tipis"): garis pola navy/biru dari
- * gambar latar masih tembus tipis. Bitmap latar dinetralkan
- * grayscale saat dibuat — pola + kecerahan/kontras tetap,
- * hue-nya hilang. Hanya bitmap latar; aksen Dynamic elemen
- * UI lain tidak disentuh.
- */
-private fun neutralBitmap(src: Bitmap): Bitmap {
-    val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
-    val paint = Paint().apply {
-        colorFilter = ColorMatrixColorFilter(
-            ColorMatrix().apply { setSaturation(0f) },
-        )
-    }
-    Canvas(out).drawBitmap(src, 0f, 0f, paint)
-    return out
-}
-
 private fun downscaledBlurBitmap(src: Bitmap, glowStep: Float): Bitmap {
-    if (glowStep <= 0f) return neutralBitmap(src)
+    // v0.4.35 (Bos: masih pucat): slider 0 = bitmap asli apa adanya,
+    // tanpa grayscale/downscale yang memucatkan wallpaper.
+    if (glowStep <= 0f) return src
     // Radius lama = glow * 44dp. Pembagi sebanding radius:
     // 100% -> /16,4 (sangat blur), 50% -> /8,7, 25% -> /4,9.
     val divisor = 1f + glowStep * 44f * 0.35f
     val targetW = (src.width / divisor).toInt().coerceAtLeast(24)
-    if (targetW >= src.width) return neutralBitmap(src)
+    if (targetW >= src.width) return src
     val targetH = (src.height.toFloat() * targetW / src.width)
         .toInt().coerceAtLeast(24)
     // Turun bertahap separuh-separuh (rata-rata area, tidak
@@ -697,7 +677,7 @@ private fun downscaledBlurBitmap(src: Bitmap, glowStep: Float): Bitmap {
         val nextH = (up.height.toFloat() * nextW / up.width).toInt().coerceAtLeast(1)
         up = Bitmap.createScaledBitmap(up, nextW, nextH, true)
     }
-    return neutralBitmap(up)
+    return up
 }
 
 /** Box blur separable multi-pass di bitmap kecil (cache latar).
@@ -767,6 +747,8 @@ private fun rememberBlurredBackground(src: Bitmap?, glowAlpha: Float): Bitmap? {
     // Awal kosong, bukan bitmap sumber berwarna — tint navy
     // jangan muncul sesaat sebelum bitmap netral siap.
     var displayed by remember(src) { mutableStateOf<Bitmap?>(null) }
+    // v0.4.35: slider 0 tampilkan bitmap asli langsung, tanpa proses.
+    if (step <= 0f) return src
     // Cache per identitas bitmap sumber + langkah radius.
     val cache = remember(src) { mutableMapOf<Float, Bitmap>() }
     LaunchedEffect(src, step) {
@@ -842,11 +824,9 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                 // v0.4.18: interpolasi kualitas tinggi — upscale latar
                 // ter-blur halus, tidak berpola kotak.
                 filterQuality = FilterQuality.High,
-                modifier = Modifier
-                    .fillMaxSize()
-                    // v0.2.3: skala 1,12 — tepi gambar tidak
-                    // memudar ke hitam di tepi layar (strip atas).
-                    .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f },
+                // v0.4.35: tanpa skala 1,12 — upscale itu ikut
+                // melembutkan/memucatkan wallpaper asli.
+                modifier = Modifier.fillMaxSize(),
             )
         }
         // v0.4.34 (Bos: "Ada bg lain yah? Jadi pucat" -> "Buang"):
