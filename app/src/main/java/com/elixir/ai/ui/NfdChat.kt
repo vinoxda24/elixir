@@ -1452,7 +1452,7 @@ fun NfdGroupChat(
                                                         },
                                                         label = voter,
                                                         size = 16.dp,
-                                                        ringColor = p.edgeSoft,
+                                                        ringColor = p.ok,
                                                         modifier = Modifier.offset(x = (-5 * vi).dp),
                                                         showRing = false,
                                                     )
@@ -1462,7 +1462,7 @@ fun NfdGroupChat(
                                         Text(
                                             text = "${(fraction * 100).toInt()}%",
                                             fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp, color = p.ink,
+                                            fontSize = 12.sp, color = p.ok,
                                             textAlign = androidx.compose.ui.text.style.TextAlign.End,
                                             modifier = Modifier.width(40.dp),
                                         )
@@ -1481,7 +1481,7 @@ fun NfdGroupChat(
                                                     .fillMaxWidth(fraction)
                                                     .height(5.dp)
                                                     .clip(RoundedCornerShape(999.dp))
-                                                    .background(p.gold),
+                                                    .background(p.ok),
                                             )
                                         }
                                     }
@@ -1490,7 +1490,7 @@ fun NfdGroupChat(
                             Text(
                                 text = "Lihat hasil",
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp, color = p.gold,
+                                fontSize = 12.sp, color = p.ok,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()

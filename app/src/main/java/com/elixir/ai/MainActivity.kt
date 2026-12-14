@@ -900,7 +900,7 @@ class MainActivity : ComponentActivity() {
             // ini yang menghidupkannya; slider "Blur latar"
             // mengatur radiusnya di NfdTheme.
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            window.attributes = window.attributes.apply { blurBehindRadius = 120 }
+            window.attributes = window.attributes.apply { blurBehindRadius = 0 // v0.4.29: awal 0, slider Blur latar yang mengatur (NfdTheme); jangan bercak sebelum komposisi pertama }
         }
         if (isHome) {
             // v1.9.81: bar sistem transparan + edge-to-edge — background
