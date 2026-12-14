@@ -65,8 +65,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -1610,14 +1613,14 @@ private fun GridGlyph(cols: Int, tint: Color) {
 
 /** Dock setting grid 1/2/3 (pil kaca ikon saja). */
 @Composable
-private fun GridDock(gridCols: Int, onPick: (Int) -> Unit) {
+private fun GridDock(gridCols: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val p = NfdColors
     Row(
-        modifier = Modifier
+        modifier = modifier
             .height(38.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .background(Color.White.copy(alpha = 0.14f))
-            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+            // v0.4.55: bg dock glass yang sama persis dengan pil
+            // Tambah agen/Auto Approve di baris atas AGEN.
+            .nfdGlass(RoundedCornerShape(999.dp), p.glassStrong, minTintAlpha = 0.14f)
             .padding(3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -1676,6 +1679,19 @@ private fun AgenPage(
     var editTarget by remember { mutableStateOf<NfdAgent?>(null) }
     // Spek drawer: kepadatan grid Agen 1x1-4x4, ikon saja.
     var gridCols by remember { mutableStateOf(2) }
+    // v0.4.55: teks pil atas tanpa font-padding dan line-height
+    // dipangkas ke glyph, supaya tengah teks persis tengah pil.
+    val pillTextStyle = TextStyle(
+        fontFamily = NeueEinstellung,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 11.sp,
+        lineHeight = 11.sp,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.Both,
+        ),
+    )
 
     Column(
         modifier = Modifier
@@ -1687,8 +1703,12 @@ private fun AgenPage(
         // AGEN — Auto Approve kecil sejajar dock grid di ATAS
         // halaman, sebaris kanan atas; bukan kartu besar,
         // bukan di bawah.
+        // v0.4.55 (Bos: "Kek miring"): baris dikunci 38dp dan
+        // tiap pil align CenterVertically eksplisit, teks pil
+        // tanpa font-padding/line-height bawaan font supaya
+        // glyph persis di tengah sejajar saklar+dock.
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(38.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -1700,10 +1720,13 @@ private fun AgenPage(
             // tint glass 0.14, border sama.
             Box(
                 modifier = Modifier
+                    .align(Alignment.CenterVertically)
                     .height(38.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White.copy(alpha = 0.14f))
-                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                    // v0.4.55 (Bos: "Bg pilnya juga ngasal?"): bg
+                    // ketiga pil satu glass yang sama persis
+                    // (blur Haze + tint lantai 0.14), bukan putih
+                    // polos tanpa blur yang tembus latar beda-beda.
+                    .nfdGlass(RoundedCornerShape(999.dp), p.glassStrong, minTintAlpha = 0.14f)
                     .clickable {
                         if (showAgentForm && editTarget == null) {
                             showAgentForm = false
@@ -1717,24 +1740,23 @@ private fun AgenPage(
             ) {
                 Text(
                     text = "Tambah agen",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp, color = p.ink, maxLines = 1,
+                    style = pillTextStyle,
+                    color = p.ink, maxLines = 1,
                 )
             }
             Row(
                 modifier = Modifier
+                    .align(Alignment.CenterVertically)
                     .height(38.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White.copy(alpha = 0.14f))
-                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                    .nfdGlass(RoundedCornerShape(999.dp), p.glassStrong, minTintAlpha = 0.14f)
                     .padding(start = 10.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
                     text = "Auto Approve",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp, color = p.ink, maxLines = 1,
+                    style = pillTextStyle,
+                    color = p.ink, maxLines = 1,
                 )
                 PillSwitch(
                     checked = autoApprove,
@@ -1745,7 +1767,11 @@ private fun AgenPage(
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
-            GridDock(gridCols = gridCols, onPick = { gridCols = it })
+            GridDock(
+                gridCols = gridCols,
+                onPick = { gridCols = it },
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
         }
         shownAgents.chunked(gridCols).forEach { row ->
             Row(

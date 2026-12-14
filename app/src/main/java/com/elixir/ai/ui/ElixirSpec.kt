@@ -154,7 +154,9 @@ fun PillSwitch(
     ) {
         Box(
             modifier = Modifier
-                .offset(x = knobX.dp, y = 2.dp)
+                // v0.4.55: knob persis tengah trek (27-21=6, /2=3),
+                // tadinya y=2 jadi saklar kelihatan miring ke atas.
+                .offset(x = knobX.dp, y = 3.dp)
                 .size(21.dp)
                 .clip(CircleShape)
                 .background(
