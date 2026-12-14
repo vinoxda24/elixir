@@ -2744,7 +2744,7 @@ class MainActivity : ComponentActivity() {
 
     /** Kirim pesan ke agen lewat chat pribadinya (relay satu anggota). */
     private fun sendAgentMessage(agent: NfdAgent, text: String) {
-        val account = accounts.firstOrNull { it.label == agent.accountLabel }
+        val account = accounts.firstOrNull { com.elixir.ai.ui.canonicalMemberKey(it.label) == com.elixir.ai.ui.canonicalMemberKey(agent.accountLabel) }
         if (account == null) {
             Toast.makeText(this, "Agen ${agent.name} belum dipetakan ke akun yang ada.", Toast.LENGTH_SHORT).show()
             return
@@ -2778,7 +2778,7 @@ class MainActivity : ComponentActivity() {
 
     /** Bersihkan log chat pribadi agen (pesan lokal dihapus). */
     private fun clearAgentLog(agent: NfdAgent) {
-        val account = accounts.firstOrNull { it.label == agent.accountLabel } ?: return
+        val account = accounts.firstOrNull { com.elixir.ai.ui.canonicalMemberKey(it.label) == com.elixir.ai.ui.canonicalMemberKey(agent.accountLabel) } ?: return
         val group = groups.firstOrNull { it.privateAccountId == account.id } ?: return
         groupMessages = groupMessages.filterNot { it.groupId == group.id }
         groupRepository.saveMessages(groupMessages)

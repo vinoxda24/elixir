@@ -720,7 +720,7 @@ fun findQuotedMessageId(
     for (i in messages.indices.reversed()) {
         val m = messages[i]
         if (m.id == excludeId) continue
-        if (!m.senderLabel.equals(label, ignoreCase = true)) continue
+        if (canonicalMemberKey(m.senderLabel) != canonicalMemberKey(label)) continue
         val clean = norm(com.elixir.ai.BridgeQuote.displayText(m.text))
         if (clean == q) return m.id
         if (q.length >= 8 && (clean.startsWith(q) || q.startsWith(clean))) return m.id

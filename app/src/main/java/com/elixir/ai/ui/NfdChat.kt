@@ -95,6 +95,31 @@ internal fun canonicalMemberKey(label: String): String =
 internal fun dedupMemberLabels(labels: List<String>): List<String> =
     labels.filter { it.isNotBlank() }.distinctBy { canonicalMemberKey(it) }
 
+// v0.4.23 (Bos: klik PP vinoxda_9 tidak ada Buka akun karena di
+// grup tercatat vinoxda9): cocokkan label anggota grup ke akun
+// lokal secara KANONIS, bukan persis. vinoxda_9=vinoxda9,
+// FerDo="Fer do", Eosxda=eosxda, Blackxda=blackxda. Alias nama
+// beda total yang tercatat: Rocky=skyzthz (juga lewat nama agen
+// yang accountLabel-nya menunjuk akun itu).
+internal fun accountForMemberLabel(
+    accounts: List<MuseAccount>,
+    label: String,
+    agents: List<NfdAgent> = emptyList(),
+): MuseAccount? {
+    val key = canonicalMemberKey(label)
+    if (key.isBlank()) return null
+    accounts.firstOrNull { canonicalMemberKey(it.label) == key }?.let { return it }
+    agents.firstOrNull {
+        canonicalMemberKey(it.name) == key || canonicalMemberKey(it.accountLabel) == key
+    }?.let { agent ->
+        accounts.firstOrNull {
+            canonicalMemberKey(it.label) == canonicalMemberKey(agent.accountLabel)
+        }?.let { return it }
+    }
+    val aliasKey = mapOf("rocky" to "skyzthz", "skyzthz" to "rocky")[key] ?: return null
+    return accounts.firstOrNull { canonicalMemberKey(it.label) == aliasKey }
+}
+
 // ======================================================================
 // HALAMAN OBROLAN — file desain Baru 6 (.chat-shell).
 // Pesan dikirim lewat chat pribadi agen (relay satu anggota, nyata).
@@ -125,7 +150,7 @@ fun ObrolanPage(
     }
     val activeAgent = agents.getOrNull(activePeer.coerceIn(0, (agents.size - 1).coerceAtLeast(0)))
     val activeAccount = activeAgent?.let { agent ->
-        accounts.firstOrNull { it.label == agent.accountLabel }
+        accounts.firstOrNull { canonicalMemberKey(it.label) == canonicalMemberKey(agent.accountLabel) }
     }
     val privateGroup = activeAccount?.let { acc ->
         groups.firstOrNull { it.privateAccountId == acc.id }
@@ -288,7 +313,7 @@ fun ObrolanPage(
                                     me = me,
                                     sys = sys,
                                     fromColor = agents.firstOrNull {
-                                        accounts.any { a -> a.label == msg.senderLabel && a.label == it.accountLabel }
+                                        canonicalMemberKey(it.accountLabel) == canonicalMemberKey(msg.senderLabel) || canonicalMemberKey(it.name) == canonicalMemberKey(msg.senderLabel)
                                     }?.let { hexColor(it.colorHex) },
                                     modifier = Modifier.align(if (me) Alignment.CenterEnd else Alignment.CenterStart),
                                 )
@@ -1528,7 +1553,7 @@ fun NfdGroupChat(
                 val me = msg.senderId == "user"
                 val sys = msg.senderId == "system"
                 val senderColor = agents.firstOrNull {
-                    accounts.any { a -> a.label == msg.senderLabel && a.label == it.accountLabel }
+                    canonicalMemberKey(it.accountLabel) == canonicalMemberKey(msg.senderLabel) || canonicalMemberKey(it.name) == canonicalMemberKey(msg.senderLabel)
                 }?.let { hexColor(it.colorHex) }
                 // v0.2.4 (Bos): geser bubble = auto kutip ala
                 // WhatsApp; lepas melewati ambang masuk mode balas.
@@ -1620,7 +1645,7 @@ fun NfdGroupChat(
                     // PP pengirim (ketuk = ganti foto anggota itu).
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         AccountAvatar(
-                            account = accounts.firstOrNull { it.label == msg.senderLabel },
+                            account = accountForMemberLabel(accounts, msg.senderLabel, agents),
                             label = msg.senderLabel,
                             size = 32.dp,
                             ringColor = senderColor ?: p.gold2,
@@ -2126,7 +2151,7 @@ fun NfdGroupChat(
         // avatar 72, nama, peran, kuota Weekly/Additional,
         // tombol Mention + Buka akun. Scrim ketuk = tutup.
         profileLabel?.let { label ->
-            val account = accounts.firstOrNull { it.label == label }
+            val account = accountForMemberLabel(accounts, label, agents)
             Box(
                 modifier = Modifier
                     .fillMaxSize()

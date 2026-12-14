@@ -1706,13 +1706,13 @@ private fun AgenPage(
                 row.forEach { agent ->
                     AgentCard(
                         agent = agent,
-                        mappedAccount = accounts.firstOrNull { it.label == agent.accountLabel },
+                        mappedAccount = accounts.firstOrNull { canonicalMemberKey(it.label) == canonicalMemberKey(agent.accountLabel) },
                         onToggle = {
                             onAgentsChanged(agents.map { if (it.id == agent.id) it.copy(on = !it.on) else it })
                         },
                         onLongPress = { menuAgent = agent },
                         onAvatarClick = {
-                            accounts.firstOrNull { it.label == agent.accountLabel }?.let { onChangeAccountPhoto(it) }
+                            accounts.firstOrNull { canonicalMemberKey(it.label) == canonicalMemberKey(agent.accountLabel) }?.let { onChangeAccountPhoto(it) }
                         },
                         gridCols = gridCols,
                         modifier = Modifier.weight(1f),
