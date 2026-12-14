@@ -91,16 +91,11 @@ import kotlinx.coroutines.launch
 // Blackxda/blackxda, vinoxda_9/vinoxda9): kunci kanonis nama =
 // huruf+angka saja, lowercase. Spasi/underscore/kapital beda tetap
 // orang yang sama; label akun (pertama) jadi nama tampil + @mention.
+// v0.4.37: kunci kanonis satu sumber di MemberIdentity, dipakai
+// chip/gelar/foto/kartu profil/kartu akun — ubah di grup berubah
+// di akun dan sebaliknya.
 internal fun canonicalMemberKey(label: String): String =
-    when (val k = label.lowercase().filter { it.isLetterOrDigit() }) {
-        // v0.4.36 (Bos: experimid vs xpermind "Cuma namanya
-        // doang yg beda padahal"): alias nama beda total yang
-        // tercatat, sama seperti kunci vote v0.4.26. Satu orang
-        // di chip/gelar/foto/kartu profil, tidak dobel.
-        "xpermind" -> "experimid"
-        "ferrdo" -> "ferdo"
-        else -> k
-    }
+    com.elixir.ai.MemberIdentity.canonicalKey(label)
 
 internal fun dedupMemberLabels(labels: List<String>): List<String> =
     labels.filter { it.isNotBlank() }.distinctBy { canonicalMemberKey(it) }
@@ -622,6 +617,11 @@ fun NfdGroupChat(
     onScrollToMessageConsumed: () -> Unit = {},
     /** Elixir v0.2.0: kartu profil anggota — tombol Buka akun. */
     onOpenAccount: (MuseAccount) -> Unit = {},
+    // v0.4.37: kartu profil ngikutin kartu akun, ubah di grup
+    // berubah di akun (foto/nama/gelar satu data).
+    onChangeAccountPhoto: (MuseAccount) -> Unit = {},
+    onRenameMember: (MuseAccount, String) -> Unit = { _, _ -> },
+    onSetMemberTitle: (MuseAccount, String) -> Unit = { _, _ -> },
 ) {
     val p = NfdColors
     val buzzCtx = androidx.compose.ui.platform.LocalContext.current
@@ -847,10 +847,20 @@ fun NfdGroupChat(
                 .associate { it.key to (it.value as String) }
         )
     }
+    // v0.4.37: gelar dibaca ulang berkala — diubah dari akun
+    // langsung berubah di chip grup tanpa buka ulang chat.
+    LaunchedEffect(refreshTick) {
+        val fresh = titlePrefs.all.entries
+            .filter { it.value is String }
+            .associate { it.key to (it.value as String) }
+        if (fresh != titles) titles = fresh
+    }
     // Peran agen per label akun (misal "senior"/Koordinator),
-    // ditimpa gelar yang Bos tetapkan sendiri.
-    val roleByLabel = remember(agents, titles) {
+    // ditimpa titel akun, ditimpa gelar yang Bos tetapkan.
+    val roleByLabel = remember(agents, accounts, titles) {
         agents.associate { canonicalMemberKey(it.accountLabel) to it.role } +
+            accounts.filter { it.title.isNotBlank() }
+                .associate { canonicalMemberKey(it.label) to it.title } +
             titles.mapKeys { canonicalMemberKey(it.key) }
     }
     // Label Bos sendiri: pesannya tersimpan sebagai "Kamu" — tampil
@@ -2184,6 +2194,13 @@ fun NfdGroupChat(
                             size = 52.dp,
                             ringColor = p.btn,
                             showRing = false,
+                            // v0.4.37: ketuk PP di kartu profil =
+                            // ganti foto, langsung berubah di
+                            // kartu akun (satu kunci kanonis).
+                            onClick = {
+                                if (account != null) onChangeAccountPhoto(account)
+                                else onChangeSenderPhoto(displayLabel)
+                            },
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
@@ -2199,6 +2216,25 @@ fun NfdGroupChat(
                         // Simpan, tampil di chip anggota.
                         var titleDraft by remember(label) {
                             mutableStateOf(roleByLabel[canonicalMemberKey(label)] ?: "")
+                        }
+                        var nameDraft by remember(label) {
+                            mutableStateOf(displayLabel)
+                        }
+                        if (account != null) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Text(
+                                text = "Nama",
+                                fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp, color = p.inkSoft,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            NfdField(
+                                value = nameDraft,
+                                onValueChange = { if (it.length <= 24) nameDraft = it },
+                                placeholder = "Nama akun",
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
@@ -2222,9 +2258,28 @@ fun NfdGroupChat(
                                 .background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
                                 .clickable {
                                     val gelar = titleDraft.trim()
-                                    titlePrefs.edit().putString(displayLabel, gelar).apply()
-                                    titles = titles + (displayLabel to gelar)
-                                    Toast.makeText(context, "Gelar disimpan", Toast.LENGTH_SHORT).show()
+                                    // v0.4.37: gelar kunci kanonis,
+                                    // varian lama dibuang; nama
+                                    // diganti di grup langsung
+                                    // berubah di kartu akun.
+                                    val editor = titlePrefs.edit()
+                                    titlePrefs.all.keys.filter {
+                                        canonicalMemberKey(it) == canonicalMemberKey(displayLabel)
+                                    }.forEach { editor.remove(it) }
+                                    if (gelar.isBlank()) editor.remove(canonicalMemberKey(displayLabel))
+                                    else editor.putString(canonicalMemberKey(displayLabel), gelar)
+                                    editor.apply()
+                                    titles = titles.filterKeys {
+                                        canonicalMemberKey(it) != canonicalMemberKey(displayLabel)
+                                    } + (canonicalMemberKey(displayLabel) to gelar)
+                                    if (account != null) {
+                                        onSetMemberTitle(account, gelar)
+                                        val newName = nameDraft.trim()
+                                        if (newName.isNotBlank() && newName != displayLabel) {
+                                            onRenameMember(account, newName)
+                                        }
+                                    }
+                                    Toast.makeText(context, "Disimpan", Toast.LENGTH_SHORT).show()
                                     profileLabel = null
                                 }
                                 .padding(vertical = 10.dp),

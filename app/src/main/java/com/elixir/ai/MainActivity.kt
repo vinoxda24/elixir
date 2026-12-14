@@ -640,6 +640,9 @@ class MainActivity : ComponentActivity() {
                             autoRunning = autoRunningGroupId == currentOpenGroup.id,
                             onChangeGroupPhoto = { target -> pickProfilePhoto(PhotoTarget.Group(target.id)) },
                             onChangeSenderPhoto = { name -> pickProfilePhoto(PhotoTarget.Sender(name)) },
+                            onChangeAccountPhoto = { target -> pickProfilePhoto(PhotoTarget.Account(target.id)) },
+                            onRenameMember = { target, newLabel -> renameAccount(target, newLabel) },
+                            onSetMemberTitle = { target, gelar -> setAccountTitle(target, gelar) },
                             onEditMessage = { message, text -> editGroupMessage(currentOpenGroup, message, text) },
                             onDeleteMessage = { message -> deleteGroupMessage(currentOpenGroup, message) },
                             onStopRelay = { stopRelay() },
@@ -1058,6 +1061,9 @@ class MainActivity : ComponentActivity() {
             if (it.id == account.id) it.copy(avatarUri = savedUri) else it
         }
         accountRepository.saveAccounts(accounts)
+        // v0.4.37: foto diganti dari akun langsung berubah di
+        // grup (satu kunci kanonis di ProfilePhotoStore).
+        ProfilePhotoStore.set(this, account.label, savedUri)
     }
 
     /** v1.9.173: Bos mengganti foto profil anggota Bridge dari app. */
@@ -1074,6 +1080,18 @@ class MainActivity : ComponentActivity() {
             android.net.Uri.fromFile(out).toString()
         }.getOrNull() ?: return
         ProfilePhotoStore.set(this, senderName, savedUri)
+        // v0.4.37: foto diganti dari grup langsung berubah di
+        // kartu akun orang yang sama (kanonis+alias).
+        val matched = accounts.firstOrNull {
+            MemberIdentity.samePerson(it.label, senderName) ||
+                MemberIdentity.samePerson(it.detectedName.orEmpty(), senderName)
+        }
+        if (matched != null) {
+            accounts = accounts.map {
+                if (it.id == matched.id) it.copy(avatarUri = savedUri) else it
+            }
+            accountRepository.saveAccounts(accounts)
+        }
         // Paksa recompose daftar/bubble supaya foto baru tampil.
         groupMessages = groupMessages.toList()
     }
@@ -2620,11 +2638,26 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun setAccountTitle(account: MuseAccount, title: String) {
+        val gelar = title.trim()
         val updated = accounts.map { item ->
-            if (item.id == account.id) item.copy(title = title.trim()) else item
+            if (item.id == account.id) item.copy(title = gelar) else item
         }
         accounts = updated
         accountRepository.saveAccounts(updated)
+        // v0.4.37: gelar satu data — titel akun = gelar chip
+        // grup, kunci kanonis yang sama.
+        val prefs = getSharedPreferences("elixir_titles", MODE_PRIVATE)
+        val editor = prefs.edit()
+        MemberIdentity.variantKeys(account.label)
+            .filter { it != MemberIdentity.canonicalKey(account.label) }
+            .forEach { editor.remove(it) }
+        prefs.all.keys.filter {
+            MemberIdentity.samePerson(it, account.label) &&
+                it != MemberIdentity.canonicalKey(account.label)
+        }.forEach { editor.remove(it) }
+        if (gelar.isBlank()) editor.remove(MemberIdentity.canonicalKey(account.label))
+        else editor.putString(MemberIdentity.canonicalKey(account.label), gelar)
+        editor.apply()
     }
 
     private fun renameAccount(account: MuseAccount, newLabel: String) {
@@ -2633,6 +2666,28 @@ class MainActivity : ComponentActivity() {
         }
         accounts = updated
         accountRepository.saveAccounts(updated)
+        // v0.4.37: nama diganti di akun/grup, foto + gelar +
+        // label agen orang yang sama ikut pindah — tidak ada
+        // salinan lama yang tertinggal beda.
+        ProfilePhotoStore.migrate(this, account.label, newLabel)
+        val prefs = getSharedPreferences("elixir_titles", MODE_PRIVATE)
+        val gelar = prefs.all.entries.firstOrNull {
+            it.value is String && MemberIdentity.samePerson(it.key, account.label)
+        }?.value as? String
+        if (gelar != null) {
+            val editor = prefs.edit()
+            prefs.all.keys.filter { MemberIdentity.samePerson(it, account.label) }
+                .forEach { editor.remove(it) }
+            editor.putString(MemberIdentity.canonicalKey(newLabel), gelar)
+            editor.apply()
+        }
+        if (agents.any { MemberIdentity.samePerson(it.accountLabel, account.label) }) {
+            agents = agents.map {
+                if (MemberIdentity.samePerson(it.accountLabel, account.label))
+                    it.copy(accountLabel = newLabel) else it
+            }
+            AgentStore.save(this, agents)
+        }
     }
 
     private fun resetAccountSession(account: MuseAccount) {

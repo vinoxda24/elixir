@@ -41,13 +41,27 @@ object ProfilePhotoStore {
     fun parseMarkerUrl(text: String): String? =
         markerRegex.find(text.trimStart())?.groupValues?.getOrNull(1)
 
+    // v0.4.37: foto orang disimpan kunci kanonis+alias
+    // (MemberIdentity), sama untuk grup dan akun. Kunci grup
+    // ("grup-<id>") tetap cara lama. Baca jatuh ke varian kunci
+    // lama supaya foto yang sudah tersimpan tidak hilang.
+    private fun storageKey(name: String): String =
+        if (name.startsWith("grup-")) PrivateBridge.normalize(name)
+        else MemberIdentity.canonicalKey(name)
+
+    private fun readKeys(name: String): List<String> =
+        if (name.startsWith("grup-")) listOf(PrivateBridge.normalize(name))
+        else MemberIdentity.variantKeys(name)
+
     fun get(context: Context, name: String): String? {
         val raw = context.applicationContext
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY, null) ?: return null
         return runCatching {
-            JSONObject(raw).optString(PrivateBridge.normalize(name))
-                .takeIf { it.isNotBlank() }
+            val obj = JSONObject(raw)
+            readKeys(name).firstNotNullOfOrNull { key ->
+                obj.optString(key).takeIf { it.isNotBlank() }
+            }
         }.getOrNull()
     }
 
@@ -57,7 +71,26 @@ object ProfilePhotoStore {
         val obj = runCatching {
             JSONObject(prefs.getString(KEY, null) ?: "{}")
         }.getOrDefault(JSONObject())
-        obj.put(PrivateBridge.normalize(name), uriString)
+        obj.put(storageKey(name), uriString)
+        // Varian kunci lama orang yang sama dibuang, tinggal
+        // satu salinan kanonis (grup dan akun baca yang sama).
+        readKeys(name).filter { it != storageKey(name) }
+            .forEach { obj.remove(it) }
+        prefs.edit().putString(KEY, obj.toString()).apply()
+        revision++
+    }
+
+    /** v0.4.37: nama tampil diganti — foto ikut pindah kunci. */
+    fun migrate(context: Context, oldName: String, newName: String) {
+        if (storageKey(oldName) == storageKey(newName)) return
+        val uri = get(context, oldName) ?: return
+        set(context, newName, uri)
+        val prefs = context.applicationContext
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val obj = runCatching {
+            JSONObject(prefs.getString(KEY, null) ?: "{}")
+        }.getOrDefault(JSONObject())
+        readKeys(oldName).forEach { obj.remove(it) }
         prefs.edit().putString(KEY, obj.toString()).apply()
         revision++
     }
@@ -67,7 +100,7 @@ object ProfilePhotoStore {
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_APPLIED, null) ?: return 0L
         return runCatching {
-            JSONObject(raw).optLong(PrivateBridge.normalize(name), 0L)
+            readKeys(name).maxOfOrNull { JSONObject(raw).optLong(it, 0L) } ?: 0L
         }.getOrDefault(0L)
     }
 
@@ -78,7 +111,7 @@ object ProfilePhotoStore {
         val obj = runCatching {
             JSONObject(prefs.getString(KEY_APPLIED, null) ?: "{}")
         }.getOrDefault(JSONObject())
-        obj.put(PrivateBridge.normalize(name), markerId)
+        obj.put(storageKey(name), markerId)
         prefs.edit().putString(KEY_APPLIED, obj.toString()).apply()
     }
 
@@ -158,10 +191,9 @@ object ProfilePhotoStore {
             saveAppliedMarkerId(context, senderName, markerId)
             val accountRepository = AccountRepository(context)
             val accounts = accountRepository.loadAccounts()
-            val key = PrivateBridge.normalize(senderName)
             val matched = accounts.firstOrNull {
-                PrivateBridge.normalize(it.label) == key ||
-                    PrivateBridge.normalize(it.detectedName.orEmpty()) == key
+                MemberIdentity.samePerson(it.label, senderName) ||
+                    MemberIdentity.samePerson(it.detectedName.orEmpty(), senderName)
             }
             if (matched != null) {
                 accountRepository.saveAccounts(

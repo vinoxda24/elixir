@@ -180,9 +180,12 @@ fun AccountAvatar(
     // langsung di sini (uriOverride dari parent bisa basi karena
     // parent tidak recompose saat foto berubah di latar belakang).
     val photoRevision = com.elixir.ai.ProfilePhotoStore.revision
-    val storedUri = remember(photoRevision, label, account?.detectedName, photoKey) {
+    val storedUri = remember(photoRevision, label, account?.label, account?.detectedName, photoKey) {
         photoKey?.let { com.elixir.ai.ProfilePhotoStore.get(context, it) }
             ?: com.elixir.ai.ProfilePhotoStore.get(context, label)
+            ?: account?.label?.let {
+                com.elixir.ai.ProfilePhotoStore.get(context, it)
+            }
             ?: account?.detectedName?.let {
                 com.elixir.ai.ProfilePhotoStore.get(context, it)
             }
