@@ -412,7 +412,8 @@ fun AktivitasPage(
         // v0.1.6: judul "Aktivitas tujuh hari" + subtitle-nya DIHAPUS
         // (perintah Bos, screenshot 19476_90_fd58.jpg) — grafik 7
         // hari di bawahnya TETAP ada.
-        StatsRow(accounts = accounts, agents = agents, groupMessages = groupMessages)
+        // v0.4.61 (Bos: "Seharusnya alat bantu tols di atas"):
+        // Alat bantu paling atas, di atas kartu statistik.
         // Alat bantu (spek drawer): grid 2, kartu radius 22.
         Text(
             text = "Alat bantu",
@@ -452,43 +453,57 @@ fun AktivitasPage(
                 if (row.size < 2) Spacer(modifier = Modifier.weight(1f))
             }
         }
+        StatsRow(accounts = accounts, agents = agents, groupMessages = groupMessages)
         // Grafik (file: .chart-card).
+        // v0.4.61 (Bos: "Kebalik acak acakan"): dulu Row tinggi
+        // tetap 130dp, kolom tertinggi (angka+batang 92+label)
+        // lewat dari itu jadi kepotong/geser dan label tidak
+        // pas di bawah batangnya. Sekarang tiap kolom sama
+        // tinggi: angka tetap, area batang tetap 92dp batang
+        // nempel bawah, label hari tepat di bawah batang.
+        // Urutan data kronologis 7 hari terakhir, hari ini
+        // paling kanan.
         GlassCard(shape = RoundedCornerShape(16.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(18.dp)
-                    .height(130.dp),
+                    .padding(18.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Bottom,
             ) {
-                val max = dailyActivity.maxOfOrNull { it.count }?.coerceAtLeast(1) ?: 1
-                dailyActivity.forEach { point ->
+                val points = dailyActivity.takeLast(7)
+                val max = points.maxOfOrNull { it.count }?.coerceAtLeast(1) ?: 1
+                points.forEach { point ->
                     Column(
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Bottom,
                     ) {
                         Text(
                             text = "${point.count}",
                             fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.ink,
+                            maxLines = 1,
                         )
                         Spacer(modifier = Modifier.height(7.dp))
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.85f)
-                                .height((point.count.toFloat() / max * 92).dp.coerceAtLeast(4.dp))
-                                .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 5.dp, bottomEnd = 5.dp))
-                                .background(
-                                    Brush.verticalGradient(listOf(p.gold2, p.gold))
-                                )
-                                .border(1.dp, p.edgeSoft, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 5.dp, bottomEnd = 5.dp)),
-                        )
+                            modifier = Modifier.height(92.dp).fillMaxWidth(),
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.85f)
+                                    .height((point.count.toFloat() / max * 92).dp.coerceAtLeast(4.dp))
+                                    .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 5.dp, bottomEnd = 5.dp))
+                                    .background(
+                                        Brush.verticalGradient(listOf(p.gold2, p.gold))
+                                    )
+                                    .border(1.dp, p.edgeSoft, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 5.dp, bottomEnd = 5.dp)),
+                            )
+                        }
                         Spacer(modifier = Modifier.height(7.dp))
                         Text(
                             text = point.dayLabel,
                             fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp, color = p.inkSoft,
+                            maxLines = 1,
                         )
                     }
                 }
