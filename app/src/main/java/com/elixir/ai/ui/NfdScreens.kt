@@ -1401,24 +1401,6 @@ private fun PengaturanPage(
                 )
             }
         }
-        // --- Backup & Restore ---
-        GlassCard(shape = RoundedCornerShape(ElixirSpec.CardRadius)) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp)) {
-                Text(
-                    text = "Backup & Restore",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.2.sp, color = p.ink,
-                )
-                Text(
-                    text = "Format sama dengan Elixir — backup lama bisa dipulihkan di sini.",
-                    fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                WideButton(text = "Backup", primary = true, onClick = onExportBackup)
-                Spacer(modifier = Modifier.height(8.dp))
-                WideButton(text = "Pulihkan", primary = false, onClick = onImportBackup)
-            }
-        }
         Spacer(modifier = Modifier.height(28.dp))
     }
 }
