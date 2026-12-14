@@ -424,6 +424,9 @@ fun MessageBubble(
     /** v0.4.19 (Bos: "Kasih tanda kalo pesan antre"): pesan sendiri
      *  masih antre relay — jam + "antre" menggantikan titik hijau. */
     queued: Boolean = false,
+    /** v0.4.42: petakan nama mentah kutipan ke nama tampil
+     *  akun orang yang sama (vinoxda_9 -> vinoxda9). */
+    displayName: (String) -> String = { it },
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
@@ -455,7 +458,7 @@ fun MessageBubble(
     // kotak kutipan, isi pesan tampil normal di bawahnya.
     val parsedQuote = androidx.compose.runtime.remember(text) { BridgeQuote.parse(text) }
     val displayText = parsedQuote?.text?.takeIf { it.isNotBlank() } ?: if (parsedQuote != null) "" else text
-    val quoteLabel = parsedQuote?.label ?: replyToLabel
+    val quoteLabel = (parsedQuote?.label ?: replyToLabel)?.let(displayName)
     val quoteText = parsedQuote?.quotedText ?: replyToText
     val shape = if (me) {
         RoundedCornerShape(16.dp, 16.dp, 7.dp, 16.dp)

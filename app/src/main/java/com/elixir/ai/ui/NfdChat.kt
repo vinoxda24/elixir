@@ -110,9 +110,14 @@ internal fun accountForMemberLabel(
     accounts: List<MuseAccount>,
     label: String,
     agents: List<NfdAgent> = emptyList(),
+    // v0.4.42: alias nama lama -> id akun (dicatat saat rename
+    // kontak) supaya nama pengirim lama tetap orang yang sama
+    // sesudah Bos ganti nama kontak jadi nama beda total.
+    aliases: Map<String, String> = emptyMap(),
 ): MuseAccount? {
     val key = canonicalMemberKey(label)
     if (key.isBlank()) return null
+    aliases[key]?.let { id -> accounts.firstOrNull { it.id == id }?.let { return it } }
     accounts.firstOrNull { canonicalMemberKey(it.label) == key }?.let { return it }
     agents.firstOrNull {
         canonicalMemberKey(it.name) == key || canonicalMemberKey(it.accountLabel) == key
@@ -313,7 +318,7 @@ fun ObrolanPage(
                             val sys = msg.senderId == "system"
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 MessageBubble(
-                                    from = if (sys) null else msg.senderLabel,
+                                    from = if (sys) null else accountForMemberLabel(accounts, msg.senderLabel, agents)?.label ?: msg.senderLabel,
                                     text = msg.text,
                                     me = me,
                                     sys = sys,
@@ -800,35 +805,18 @@ fun NfdGroupChat(
     // v0.1.8: label anggota grup — akun grup + pengirim yang pernah
     // berkirim di grup ini (mencakup anggota Bridge tanpa akun
     // lokal). Dipakai ulang pemilih mention DAN baris chip anggota.
-    val memberLabels = remember(group.memberIds, accounts, messages) {
-        // v0.4.20 (Bos: "Benerin ngga automatis" + "Sesuai nama" +
-        // koreksi "gw pake edit anggota tinggal lu doang"): chip
-        // mengikuti daftar anggota hasil Edit anggota PERSIS —
-        // anggota yang dihapus chip-nya hilang, pengirim room di
-        // luar daftar TIDAK dimunculkan lagi dari riwayat. Yang
-        // otomatis: nama tampil persis nama pengirim bernama sama
-        // (varian terbanyak, seri = terbaru; mis. FerDo, bukan label
-        // akun "Fer do"), dedup kanonis tetap satu orang.
-        val bestSenderByKey = messages
-            .filter { it.senderLabel.isNotBlank() && it.senderLabel != "system" && it.senderLabel != "Kamu" }
-            .groupBy { canonicalMemberKey(it.senderLabel) }
-            .mapValues { (_, msgs) ->
-                msgs.groupBy { it.senderLabel }.entries
-                    .maxWith(compareBy({ it.value.size }, { e -> e.value.maxOf { m -> m.epochMs } }))
-                    .key
-            }
+    val memberLabels = remember(group.memberIds, accounts) {
+        // v0.4.20: chip mengikuti daftar anggota hasil Edit
+        // anggota PERSIS, dedup kanonis satu orang.
+        // v0.4.42 (Bos: chip "vinoxda_9" tapi kartu profil
+        // "vinoxda9", "Belum bener yah ini"): nama tampil chip =
+        // nama akun PERSIS sama dengan kartu profil/kartu akun.
+        // Nama mentah pengirim grup (vinoxda_9, experimid,
+        // ferrdo, Rocky) tidak lagi menang atas label akun —
+        // satu orang satu nama tampil di semua tempat. Label
+        // ini juga dipakai pemilih Mention + daftar anggota.
         dedupMemberLabels(
-            accounts.filter { it.id in group.memberIds }
-                .map { acc ->
-                    val best = bestSenderByKey[canonicalMemberKey(acc.label)]
-                    // v0.4.36: alias beda total (experimid di grup,
-                    // akun xpermind) nama tampil = label akun,
-                    // sama persis dengan kartu profilnya.
-                    if (best != null &&
-                        best.lowercase().filter { it.isLetterOrDigit() } !=
-                        acc.label.lowercase().filter { it.isLetterOrDigit() }
-                    ) acc.label else best ?: acc.label
-                }
+            accounts.filter { it.id in group.memberIds }.map { it.label }
         )
     }
     // Waktu aktif terakhir per anggota (kunci kanonis, jadi varian
@@ -868,7 +856,17 @@ fun NfdGroupChat(
     val bosLabel = remember(agents) {
         agents.firstOrNull { it.name == "Elixir" }?.accountLabel ?: "Bos"
     }
-    fun displayMemberLabel(raw: String): String = if (raw == "Kamu") bosLabel else raw
+    // v0.4.42: nama mentah pengirim/kutipan (vinoxda_9,
+    // experimid, ferrdo, Rocky) ditampilkan sebagai nama akun
+    // orang yang sama (kanonis+alias), persis kartu profil.
+    val memberAliases = remember(accounts) {
+        context.getSharedPreferences("elixir_member_aliases", android.content.Context.MODE_PRIVATE)
+            .all.entries.filter { it.value is String }
+            .associate { it.key to (it.value as String) }
+    }
+    fun displayMemberLabel(raw: String): String =
+        if (raw == "Kamu") bosLabel
+        else accountForMemberLabel(accounts, raw, agents, memberAliases)?.label ?: raw
     // v0.4.20: jumlah header = jumlah daftar anggota hasil Edit
     // anggota (dedup kanonis), sama persis dengan chip yang
     // tampil. Chat pribadi tetap 1.
@@ -890,7 +888,7 @@ fun NfdGroupChat(
     fun copyMessages(toCopy: List<LocalGroupMessage>) {
         if (toCopy.isEmpty()) return
         val text = if (toCopy.size == 1) BridgeQuote.displayText(toCopy.first().text)
-        else toCopy.joinToString("\n") { "${it.senderLabel}: ${BridgeQuote.displayText(it.text)}" }
+        else toCopy.joinToString("\n") { "${displayMemberLabel(it.senderLabel)}: ${BridgeQuote.displayText(it.text)}" }
         clipboard.setText(AnnotatedString(text))
         Toast.makeText(context, "Pesan disalin", Toast.LENGTH_SHORT).show()
     }
@@ -1154,15 +1152,19 @@ fun NfdGroupChat(
         // (5 detik) ikut kunci remember supaya label waktu aktif
         // menua sendiri tanpa reopen, dan pesan baru langsung
         // menggeser chip pengirimnya ke depan.
-        val chipMembers = remember(memberLabels, lastActiveByLabel, roleByLabel, bosLabel, refreshTick) {
+        val chipMembers = remember(memberLabels, lastActiveByLabel, roleByLabel, bosLabel, memberAliases, refreshTick) {
             memberLabels
                 .map { raw ->
                     val label = displayMemberLabel(raw)
-                    val epoch = listOfNotNull(
+                    // v0.4.42: waktu aktif ikut alias nama lama
+                    // sesudah rename kontak, tidak hilang.
+                    val epoch = (listOfNotNull(
                         lastActiveByLabel[canonicalMemberKey(raw)],
                         if (canonicalMemberKey(raw) == canonicalMemberKey(bosLabel))
                             lastActiveByLabel[canonicalMemberKey("Kamu")] else null,
-                    ).maxOrNull()
+                    ) + lastActiveByLabel.entries
+                        .filter { displayMemberLabel(it.key) == label }
+                        .map { it.value }).maxOrNull()
                     Triple(label, epoch, roleByLabel[canonicalMemberKey(label)] ?: "")
                 }
                 .distinctBy { canonicalMemberKey(it.first) }
@@ -1477,10 +1479,8 @@ fun NfdGroupChat(
                                             Row {
                                                 opt.voters.distinct().take(3).forEachIndexed { vi, voter ->
                                                     AccountAvatar(
-                                                        account = accounts.firstOrNull {
-                                                            canonicalMemberKey(it.label) == canonicalMemberKey(voter)
-                                                        },
-                                                        label = voter,
+                                                        account = accountForMemberLabel(accounts, voter, agents, memberAliases),
+                                                        label = displayMemberLabel(voter),
                                                         size = 16.dp,
                                                         ringColor = p.edgeSoft,
                                                         modifier = Modifier.offset(x = (-5 * vi).dp),
@@ -1626,7 +1626,8 @@ fun NfdGroupChat(
                             )
                         }
                         MessageBubble(
-                            from = if (sys) null else msg.senderLabel,
+                            from = if (sys) null else displayMemberLabel(msg.senderLabel),
+                            displayName = { displayMemberLabel(it) },
                             text = msg.text,
                             me = me,
                             sys = sys,
@@ -1664,8 +1665,8 @@ fun NfdGroupChat(
                     // PP pengirim (ketuk = ganti foto anggota itu).
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         AccountAvatar(
-                            account = accountForMemberLabel(accounts, msg.senderLabel, agents),
-                            label = msg.senderLabel,
+                            account = accountForMemberLabel(accounts, msg.senderLabel, agents, memberAliases),
+                            label = displayMemberLabel(msg.senderLabel),
                             size = 32.dp,
                             ringColor = senderColor ?: p.gold2,
                             onClick = { profileLabel = msg.senderLabel },
@@ -1689,7 +1690,8 @@ fun NfdGroupChat(
                             )
                         }
                         MessageBubble(
-                            from = msg.senderLabel,
+                            from = displayMemberLabel(msg.senderLabel),
+                            displayName = { displayMemberLabel(it) },
                             text = msg.text,
                             me = false,
                             sys = false,
@@ -1788,7 +1790,7 @@ fun NfdGroupChat(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Membalas ${target.senderLabel}",
+                        text = "Membalas ${displayMemberLabel(target.senderLabel)}",
                         fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp, color = p.gold,
                     )
@@ -2084,7 +2086,7 @@ fun NfdGroupChat(
                                     )
                                     Column {
                                         Text(
-                                            text = message.senderLabel,
+                                            text = displayMemberLabel(message.senderLabel),
                                             fontWeight = FontWeight.Bold,
                                             color = if (lower.contains("gagal:")) p.inkSoft else taskColor,
                                         )
@@ -2105,7 +2107,7 @@ fun NfdGroupChat(
                                         onClick = {
                                             taskMenuFor = null
                                             showTaskDialog = false
-                                            onSend("@${message.senderLabel} udah nyampe mana prosesnya", null)
+                                            onSend("@${displayMemberLabel(message.senderLabel)} udah nyampe mana prosesnya", null)
                                         },
                                     )
                                     androidx.compose.material3.DropdownMenuItem(
@@ -2170,7 +2172,7 @@ fun NfdGroupChat(
         // avatar 72, nama, peran, kuota Weekly/Additional,
         // tombol Mention + Buka akun. Scrim ketuk = tutup.
         profileLabel?.let { label ->
-            val account = accountForMemberLabel(accounts, label, agents)
+            val account = accountForMemberLabel(accounts, label, agents, memberAliases)
             // v0.4.36: nama tampil label akun menang, kartu sama
             // persis dari chip anggota maupun akun.
             val displayLabel = account?.label ?: label
@@ -2289,7 +2291,7 @@ fun NfdGroupChat(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = "Simpan gelar",
+                                text = "Simpan",
                                 fontFamily = NeueEinstellung, fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp, color = p.ink,
                             )
@@ -2453,7 +2455,7 @@ fun NfdGroupChat(
                                         context, group.id, group.name, msg.id, msg.senderLabel,
                                         BridgeQuote.displayText(msg.text)))
                                     onSendMarkerText(
-                                        "📌 Pesan dipin oleh Bos: ${msg.senderLabel}: ${BridgeQuote.displayText(msg.text).take(200)}")
+                                        "📌 Pesan dipin oleh Bos: ${displayMemberLabel(msg.senderLabel)}: ${BridgeQuote.displayText(msg.text).take(200)}")
                                     pinTick++
                                     Toast.makeText(context, "Pesan dipin", Toast.LENGTH_SHORT).show()
                                     msgMenu = null
@@ -2482,7 +2484,7 @@ fun NfdGroupChat(
                                         context, group.id, group.name, msg.id, msg.senderLabel,
                                         BridgeQuote.displayText(msg.text)))
                                     onSendMarkerText(
-                                        "📌 Pesan dipin oleh Bos: ${msg.senderLabel}: ${BridgeQuote.displayText(msg.text).take(200)}")
+                                        "📌 Pesan dipin oleh Bos: ${displayMemberLabel(msg.senderLabel)}: ${BridgeQuote.displayText(msg.text).take(200)}")
                                     pinTick++
                                     Toast.makeText(context, "Pesan dipin", Toast.LENGTH_SHORT).show()
                                     msgMenu = null
@@ -2773,7 +2775,7 @@ fun NfdGroupChat(
                                 fontSize = 13.sp, color = p.ink,
                             )
                             Text(
-                                text = if (opt.voters.isNotEmpty()) opt.voters.joinToString(", ")
+                                text = if (opt.voters.isNotEmpty()) opt.voters.map { displayMemberLabel(it) }.distinct().joinToString(", ")
                                     else if (opt.votes > 0) "Pemilih tidak tercatat"
                                     else "Belum ada yang vote",
                                 fontFamily = NeueEinstellung, fontSize = 12.sp, color = p.inkSoft,

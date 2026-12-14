@@ -2666,6 +2666,19 @@ class MainActivity : ComponentActivity() {
         }
         accounts = updated
         accountRepository.saveAccounts(updated)
+        // v0.4.42 (Bos: "Kalo kontak gw ubah di situ seharusnya
+        // berubah juga"): catat alias nama lama -> id akun,
+        // supaya pesan lama/baru dari nama pengirim lama tetap
+        // tampil nama kontak baru di chip/header/kutipan/
+        // Mention/kartu akun/daftar ganti akun — satu kontak
+        // satu data, ubah di satu tempat berubah di semua.
+        val aliasPrefs = getSharedPreferences("elixir_member_aliases", MODE_PRIVATE)
+        val aliasEditor = aliasPrefs.edit()
+        aliasEditor.putString(MemberIdentity.canonicalKey(account.label), account.id)
+        account.detectedName?.takeIf { it.isNotBlank() }?.let {
+            aliasEditor.putString(MemberIdentity.canonicalKey(it), account.id)
+        }
+        aliasEditor.apply()
         // v0.4.37: nama diganti di akun/grup, foto + gelar +
         // label agen orang yang sama ikut pindah — tidak ada
         // salinan lama yang tertinggal beda.
