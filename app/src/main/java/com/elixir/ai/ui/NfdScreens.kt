@@ -2469,11 +2469,15 @@ private fun GrupPage(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (pageTitle == "Chat") {
                     GroupFilterPill(label = "Chat pribadi", count = pribadiCount, on = filter == "pribadi", onClick = { filter = "pribadi" })
                     GroupFilterPill(label = "Semua chat", count = groups.size, on = filter == "semua", onClick = { filter = "semua" })
+                    // v0.4.13 (Bos): Broadcast sebaris dan sama rata
+                    // dengan pil filter, tanpa count. Klik → dialog
+                    // pilih akun + tulis pesan.
+                    GroupFilterPill(label = "Broadcast", count = null, on = false, onClick = { showBroadcast = true })
                 } else {
                     // v0.4.7 (Bos): tombol + bikin grup, kaca ngikut
                     // material, membuka dialog Buat grup yang sama.
@@ -2505,7 +2509,10 @@ private fun GrupPage(
                         val on = cols == gridCols
                         Box(
                             modifier = Modifier
-                                .size(width = 36.dp, height = 32.dp)
+                                // v0.4.13: di Chat, kotak grid sedikit
+                                // lebih ramping supaya tiga pil + grid
+                                // muat sebaris tanpa kepotong.
+                                .size(width = if (pageTitle == "Chat") 30.dp else 36.dp, height = 32.dp)
                                 .clip(RoundedCornerShape(999.dp))
                                 .then(
                                     if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
@@ -2521,27 +2528,6 @@ private fun GrupPage(
                         }
                     }
                 }
-            }
-        }
-        // v0.4.12 (Bos, simulasi acc): pil Broadcast hanya di
-        // halaman Chat, di atas daftar chat pribadi. Klik →
-        // dialog pilih akun + tulis pesan, kirim sekali ke
-        // chat pribadi tiap akun terpilih.
-        if (pageTitle == "Chat") {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(38.dp)
-                    .nfdGlass(RoundedCornerShape(999.dp), p.glassStrong)
-                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                    .clickable { showBroadcast = true },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "Broadcast",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp, color = p.ink,
-                )
             }
         }
         if (visibleGroups.isEmpty()) {
@@ -2919,11 +2905,13 @@ private fun MemberAvatarStack(members: List<MuseAccount>, compact: Boolean = fal
     }
 }
 
-/** Pil filter daftar grup ala Muse Multi (label + jumlah). */
+/** Pil filter daftar grup ala Muse Multi (label + jumlah).
+ *  count null = pil tanpa lencana jumlah (Broadcast v0.4.13),
+ *  gaya/ukuran sama persis dengan pil filter. */
 @Composable
 private fun GroupFilterPill(
     label: String,
-    count: Int,
+    count: Int?,
     on: Boolean,
     onClick: () -> Unit,
 ) {
@@ -2938,7 +2926,7 @@ private fun GroupFilterPill(
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -2951,23 +2939,25 @@ private fun GroupFilterPill(
                 fontSize = 13.sp, color = if (on) p.ink else p.ink,
                 maxLines = 1, softWrap = false,
             )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .then(
-                        if (on) Modifier.background(p.ink.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
-                            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                        // v0.1.12: lencana jumlah (off) ikut Glass Lab.
-                        else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassStrong)
+            if (count != null) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .then(
+                            if (on) Modifier.background(p.ink.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
+                                .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                            // v0.1.12: lencana jumlah (off) ikut Glass Lab.
+                            else Modifier.nfdGlass(RoundedCornerShape(999.dp), p.glassStrong)
+                        )
+                        .padding(horizontal = 6.dp, vertical = 1.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "$count",
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp, color = if (on) p.ink else p.inkSoft,
                     )
-                    .padding(horizontal = 6.dp, vertical = 1.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "$count",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp, color = if (on) p.ink else p.inkSoft,
-                )
+                }
             }
         }
     }
