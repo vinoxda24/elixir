@@ -1718,7 +1718,12 @@ private fun AgenPage(
                 Spacer(modifier = Modifier.height(5.dp))
                 AccountDropdown(
                     accounts = accounts,
-                    selectedLabel = pickedAccount,
+                    // v0.4.44: akun terpilih jangan kosong/basi
+                    // (accounts bisa baru termuat sesudah form
+                    // tampil) — jatuh ke akun pertama.
+                    selectedLabel = pickedAccount.takeIf { sel ->
+                        accounts.any { it.label == sel }
+                    } ?: accounts.firstOrNull()?.label ?: "",
                     onSelected = { pickedAccount = it },
                 )
                 Spacer(modifier = Modifier.height(9.dp))
@@ -1747,24 +1752,49 @@ private fun AgenPage(
                         text = if (editTarget != null) "Simpan perubahan" else "Tambah agen",
                         solid = true,
                         onClick = {
-                            if (name.isBlank() || role.isBlank()) return@NfdButton
+                            // v0.4.44 (Bos: "agen juga ngga bisa
+                            // di tambah kah?"): dulu peran kosong
+                            // = tombol diam tanpa kabar, agen
+                            // tidak jadi. Sekarang nama saja
+                            // wajib, peran kosong jadi "Anggota",
+                            // akun jatuh ke akun pertama bila
+                            // pilihan kosong/basi, dan ada kabar
+                            // jelas berhasil/gagalnya.
+                            val agentName = name.trim()
+                            if (agentName.isBlank()) {
+                                Toast.makeText(context, "Isi nama agen dulu", Toast.LENGTH_SHORT).show()
+                                return@NfdButton
+                            }
+                            val accountLabel = pickedAccount.takeIf { sel ->
+                                accounts.any { it.label == sel }
+                            } ?: accounts.firstOrNull()?.label ?: ""
+                            if (accountLabel.isBlank()) {
+                                Toast.makeText(context, "Belum ada akun untuk dipetakan", Toast.LENGTH_SHORT).show()
+                                return@NfdButton
+                            }
+                            val agentRole = role.trim().ifBlank { "Anggota" }
                             val target = editTarget
                             val updated = if (target != null) {
                                 agents.map {
                                     if (it.id == target.id) it.copy(
-                                        name = name.trim(), role = role.trim(),
-                                        accountLabel = pickedAccount, colorHex = pickedColor,
+                                        name = agentName, role = agentRole,
+                                        accountLabel = accountLabel, colorHex = pickedColor,
                                     ) else it
                                 }
                             } else {
                                 agents + NfdAgent(
                                     id = AgentStore.newId(),
-                                    name = name.trim(), role = role.trim(),
-                                    accountLabel = pickedAccount,
+                                    name = agentName, role = agentRole,
+                                    accountLabel = accountLabel,
                                     colorHex = pickedColor, on = true,
                                 )
                             }
                             onAgentsChanged(updated)
+                            Toast.makeText(
+                                context,
+                                if (target != null) "Agen $agentName disimpan" else "Agen $agentName ditambah",
+                                Toast.LENGTH_SHORT,
+                            ).show()
                             name = ""; role = ""; editTarget = null
                         },
                     )
