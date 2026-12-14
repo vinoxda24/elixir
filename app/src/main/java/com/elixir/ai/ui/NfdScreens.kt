@@ -1677,6 +1677,39 @@ private fun AgenPage(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(if (gridCols == 1) 8.dp else 10.dp),
     ) {
+        // v0.4.45 (Bos: "Itu kenapa Malah di bawah njir"): tab
+        // AGEN — Auto Approve kecil sejajar dock grid di ATAS
+        // halaman, sebaris kanan atas; bukan kartu besar,
+        // bukan di bawah.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.White.copy(alpha = 0.07f))
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                    .padding(start = 12.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "Auto Approve",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp, color = p.ink, maxLines = 1,
+                )
+                PillSwitch(
+                    checked = autoApprove,
+                    onCheckedChange = {
+                        autoApprove = it
+                        com.elixir.ai.AutoApproveStore.setEnabled(context, it)
+                    },
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            GridDock(gridCols = gridCols, onPick = { gridCols = it })
+        }
         shownAgents.chunked(gridCols).forEach { row ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(
@@ -1805,37 +1838,6 @@ private fun AgenPage(
                     )
                 }
             }
-        }
-        // v0.4.41 (Bos: dock setting pindah ke bawah, beda tab):
-        // tab AGEN — Auto Approve kecil sejajar dock grid di bawah.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
-                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                    .padding(start = 12.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = "Auto Approve",
-                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp, color = p.ink, maxLines = 1,
-                )
-                PillSwitch(
-                    checked = autoApprove,
-                    onCheckedChange = {
-                        autoApprove = it
-                        com.elixir.ai.AutoApproveStore.setEnabled(context, it)
-                    },
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            GridDock(gridCols = gridCols, onPick = { gridCols = it })
         }
         // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
         Spacer(modifier = Modifier.height(28.dp))
@@ -2142,9 +2144,15 @@ private fun AkunPage(
                 // Backup & restore (format sama dengan Muse Multi)
                 // + proxy global + tambah akun (turun dari baris
                 // pertama, dulu kepotong di kanan) + sinkron kuota.
+                // v0.4.45 (Bos: "seharunya letak nya di pil
+                // singkron"): dock grid tab AKUN sebaris pil
+                // Backup/Pulihkan/Proxy/+Tambah akun/Sinkron
+                // ini, bukan di bawah halaman, bukan baris
+                // pil filter pertama.
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     NfdChip(text = "Backup", on = false, onClick = onExportBackup)
                     NfdChip(text = "Pulihkan", on = false, onClick = onImportBackup)
@@ -2159,6 +2167,7 @@ private fun AkunPage(
                         on = false,
                         onClick = { if (!syncing) onSyncQuotas() },
                     )
+                    GridDock(gridCols = gridCols, onPick = { gridCols = it })
                 }
             }
         }
@@ -2307,15 +2316,6 @@ private fun AkunPage(
                 }
                 repeat(gridCols - rowAccounts.size) { Spacer(modifier = Modifier.weight(1f)) }
             }
-        }
-        // v0.4.41 (Bos: dock setting pindah ke bawah, beda tab):
-        // tab AKUN — dock grid di bawah, tidak lagi di atas.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(modifier = Modifier.weight(1f))
-            GridDock(gridCols = gridCols, onPick = { gridCols = it })
         }
         // Ruang di bawah dock kaca melayang (v0.1.3: 150dp — dock ~76dp + gesture bar + jarak aman, supaya item terakhir bisa di-scroll sampai terlihat utuh DI ATAS dock; dock sendiri tidak diubah).
         Spacer(modifier = Modifier.height(28.dp))
