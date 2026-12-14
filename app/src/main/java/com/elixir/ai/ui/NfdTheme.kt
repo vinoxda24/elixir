@@ -47,7 +47,6 @@ import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.os.Build
 import androidx.compose.foundation.Image
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -621,6 +620,64 @@ object CustomWallpaper {
     }
 }
 
+/**
+ * v0.4.15 (Bos: "Bg blur sih suka ngilang" + log LogFox): latar
+ * dulu dua lapis full-screen Modifier.blur live (maks 44dp),
+ * satu lapis gema alpha 0 yang tidak terlihat sama sekali.
+ * Blur live sebesar itu digambar ulang/dibuang saat scroll+GC
+ * (log: GC besar, tanpa error blur) sehingga latar suka hilang.
+ * Sekarang blur latar = bitmap kecil ter-cache: resolusi
+ * diturunkan sebanding slider "Blur latar" (0% = bitmap asli
+ * tajam), lalu di-Crop full-screen (upscale bilinear = blur).
+ * Langkah slider dikuantisasi 5% supaya geser slider tidak
+ * regenerasi tiap pixel; generasi di IO, bitmap lama tetap
+ * tampil sampai yang baru siap (tidak kedip/hilang).
+ */
+private fun downscaledBlurBitmap(src: Bitmap, glowStep: Float): Bitmap {
+    if (glowStep <= 0f) return src
+    // Radius lama = glow * 44dp. Pembagi sebanding radius:
+    // 100% -> /16,4 (sangat blur), 50% -> /8,7, 25% -> /4,9.
+    val divisor = 1f + glowStep * 44f * 0.35f
+    val targetW = (src.width / divisor).toInt().coerceAtLeast(24)
+    if (targetW >= src.width) return src
+    val targetH = (src.height.toFloat() * targetW / src.width)
+        .toInt().coerceAtLeast(24)
+    // Turun bertahap separuh-separuh (rata-rata area, tidak
+    // aliasing seperti sekali lompat jauh), terakhir ke target.
+    var current = src
+    while (current.width > targetW * 2) {
+        current = Bitmap.createScaledBitmap(
+            current,
+            (current.width / 2).coerceAtLeast(targetW),
+            (current.height / 2).coerceAtLeast(targetH),
+            true,
+        )
+    }
+    return if (current.width == targetW && current.height == targetH) current
+    else Bitmap.createScaledBitmap(current, targetW, targetH, true)
+}
+
+@Composable
+private fun rememberBlurredBackground(src: Bitmap?, glowAlpha: Float): Bitmap? {
+    // Kuantisasi 5%: maks 21 tingkat, cache per bitmap+langkah.
+    val step = (glowAlpha.coerceIn(0f, 1f) * 20f).let {
+        kotlin.math.round(it) / 20f
+    }
+    var displayed by remember(src) { mutableStateOf(src) }
+    // Cache per identitas bitmap sumber + langkah radius.
+    val cache = remember(src) { mutableMapOf<Float, Bitmap>() }
+    LaunchedEffect(src, step) {
+        displayed = when {
+            src == null -> null
+            cache.containsKey(step) -> cache[step]
+            else -> withContext(Dispatchers.IO) {
+                downscaledBlurBitmap(src, step)
+            }.also { cache[step] = it }
+        }
+    }
+    return displayed
+}
+
 @Composable
 fun NfdBackground(modifier: Modifier = Modifier) {
     val p = NfdColors
@@ -643,9 +700,14 @@ fun NfdBackground(modifier: Modifier = Modifier) {
     // Bos dulu tenggelam jadi nyaris hitam, pola mati; latar
     // lebih tajam dari blur kaca kartu (29dp) supaya beda blur
     // kartu vs sekitarnya KELIHATAN mata, seperti Salt.
-    val wallpaperBlur = (lab.glowAlpha * 44f).dp // v0.3.12: 2x lipat, slider tetap 100%
+    // v0.4.15: bukan Modifier.blur live lagi — bitmap ter-blur
+    // ter-cache (lihat rememberBlurredBackground). Slider yang
+    // sama mengatur kekuatan blur yang sama.
     val custom = CustomWallpaper.bitmap
     val wallpaper = if (custom != null) null else WallpaperBitmap.bitmap
+    val backgroundBitmap = rememberBlurredBackground(
+        custom ?: wallpaper, lab.glowAlpha,
+    )
     Box(modifier = modifier.fillMaxSize()) {
         // Elixir v0.2.1 (verdict Bos: blur tidak berfungsi di semua
         // tab kecuali panel Lab Kaca): latar lama nyaris rata gelap
@@ -664,29 +726,16 @@ fun NfdBackground(modifier: Modifier = Modifier) {
         // Gambar wallpaper pilihan Bos (cara Salt): latar utama
         // penuh, ter-blur slider "Blur latar" — tekstur nyata di
         // belakang kaca semua tab. Tanpa gambar: wallpaper sistem.
-        if (custom != null) {
+        if (backgroundBitmap != null) {
             Image(
-                bitmap = custom.asImageBitmap(),
+                bitmap = backgroundBitmap.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    // v0.2.3: skala 1,08 — tepi blur gambar tidak
+                    // v0.2.3: skala 1,12 — tepi gambar tidak
                     // memudar ke hitam di tepi layar (strip atas).
-                    .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
-                    .blur(wallpaperBlur),
-            )
-        } else if (wallpaper != null) {
-            Image(
-                bitmap = wallpaper.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    // v0.2.3: skala 1,08 — tepi blur gambar tidak
-                    // memudar ke hitam di tepi layar (strip atas).
-                    .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
-                    .blur(wallpaperBlur),
+                    .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f },
             )
         }
         // Radial spek simulasi (amber/teal/biru) — kontras nyata
@@ -739,25 +788,9 @@ fun NfdBackground(modifier: Modifier = Modifier) {
                     ),
                 ),
         )
-        // Gema wallpaper di ATAS scrim bila bitmap berhasil
-        // dimuat: pola Bos tetap hidup untuk di-blur kaca.
-        val echo = custom ?: wallpaper
-        if (echo != null) {
-            Image(
-                bitmap = echo.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                // v0.3.5: gema ikut meredup saat scrim naik —
-                // dulu tetap 50% di atas scrim, background tidak
-                // pernah bisa benar-benar gelap walau mentok.
-                alpha = 0f *
-                    (1f - 0.92f * lab.scrimAlpha * lab.scrimAlpha),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
-                    .blur(wallpaperBlur),
-            )
-        }
+        // v0.4.15: lapis gema wallpaper di atas scrim DIHAPUS —
+        // alpha-nya 0f (tidak terlihat sama sekali) tapi tetap
+        // membayar blur live full-screen tiap frame.
         // Redam cahaya tepi kiri (arah drawer) biar rata.
         Box(
             modifier = Modifier

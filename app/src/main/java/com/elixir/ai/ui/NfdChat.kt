@@ -1254,21 +1254,17 @@ fun NfdGroupChat(
         }
         // Bar pesan dipin (ala Muse Multi): ketuk = lompat ke pesan
         // itu + sorot; Lepas = cabut pin.
+        // v0.4.15 (Bos): permukaan glass seperti kaca lain — dulu
+        // hazeChild tint glassSoft tipis + abaikan materialMode,
+        // tampil kotak hitam solid opak. nfdGlass = blur Haze
+        // latar + tint kaca ikut Glass Lab/material, border tipis.
         if (pinnedMsg != null) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .then(
-                        if (hazeState != null) Modifier.hazeChild(state = hazeState) {
-                            blurRadius = lab.blurDpEfektif.dp
-                            // v0.1.12: opasitas bar pin ikut "Opasitas kaca".
-                            backgroundColor = lab.scaledGlassAlpha(p.glassSoft)
-                            noiseFactor = 0f
-                        } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft))
-                    )
-                    .border(1.dp, p.gold, RoundedCornerShape(16.dp))
+                    .nfdGlass(RoundedCornerShape(16.dp), p.glass)
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(16.dp))
                     .clickable { jumpTarget = pinnedMsg.messageId }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
