@@ -1668,6 +1668,9 @@ private fun AgenPage(
     // Menu long-press kartu agen: Edit, Hapus, Tambah (satu-satunya
     // penempatan menu opsi — bukan tombol titik tiga di header).
     var menuAgent by remember { mutableStateOf<NfdAgent?>(null) }
+    // v0.4.52 (Bos): form Agen baru tidak memenuhi halaman
+    // terus — muncul saat tombol Tambah agen di atas diketuk.
+    var showAgentForm by remember { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf<NfdAgent?>(null) }
     // Spek drawer: kepadatan grid Agen 1x1-4x4, ikon saja.
     var gridCols by remember { mutableStateOf(2) }
@@ -1685,20 +1688,46 @@ private fun AgenPage(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            // v0.4.52 (Bos: "Tambah agen-- auto approve---"):
+            // tombol Tambah agen di atas, urutan pertama,
+            // lalu Auto Approve, dock grid tetap kanan.
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.White.copy(alpha = 0.07f))
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                    .clickable {
+                        if (showAgentForm && editTarget == null) {
+                            showAgentForm = false
+                        } else {
+                            name = ""; role = ""; editTarget = null
+                            showAgentForm = true
+                        }
+                    }
+                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Tambah agen",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp, color = p.ink, maxLines = 1,
+                )
+            }
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .background(Color.White.copy(alpha = 0.07f))
                     .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
-                    .padding(start = 12.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
+                    .padding(start = 10.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
                     text = "Auto Approve",
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp, color = p.ink, maxLines = 1,
+                    fontSize = 11.sp, color = p.ink, maxLines = 1,
                 )
                 PillSwitch(
                     checked = autoApprove,
@@ -1735,8 +1764,10 @@ private fun AgenPage(
                 repeat(gridCols - row.size) { Spacer(modifier = Modifier.weight(1f)) }
             }
         }
-        // Form tambah agen (file: .addpanel).
-        GlassCard(shape = RoundedCornerShape(16.dp)) {
+        // Form tambah agen (file: .addpanel) — v0.4.52 hanya
+        // tampil saat tombol Tambah agen di atas diketuk
+        // (atau Edit dari menu tekan lama).
+        if (showAgentForm) GlassCard(shape = RoundedCornerShape(16.dp)) {
             Column(modifier = Modifier.padding(16.dp)) {
                 SerifTitle("Agen ", "baru")
                 Spacer(modifier = Modifier.height(10.dp))
@@ -1830,6 +1861,7 @@ private fun AgenPage(
                                 Toast.LENGTH_SHORT,
                             ).show()
                             name = ""; role = ""; editTarget = null
+                            showAgentForm = false
                         },
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -1868,11 +1900,11 @@ private fun AgenPage(
             onEdit = {
                 name = agent.name; role = agent.role
                 pickedColor = agent.colorHex; pickedAccount = agent.accountLabel
-                editTarget = agent; menuAgent = null
+                editTarget = agent; menuAgent = null; showAgentForm = true
             },
             onDelete = { deleteTarget = agent; menuAgent = null },
             onAdd = {
-                name = ""; role = ""; editTarget = null; menuAgent = null
+                name = ""; role = ""; editTarget = null; menuAgent = null; showAgentForm = true
             },
         )
     }
