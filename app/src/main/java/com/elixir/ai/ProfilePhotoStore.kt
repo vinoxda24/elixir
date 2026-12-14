@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import com.elixir.ai.ui.MuseAccount
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -77,17 +78,69 @@ object ProfilePhotoStore {
         }.getOrNull()
     }
 
+    /**
+     * v0.4.66: akun lokal orang ini, alias nama lama dulu
+     * (elixir_member_aliases: kunci nama lama -> id akun), baru
+     * cocok label/detected. Satu resolusi untuk set/applyMarker/
+     * applyNameMarker — sebelumnya applyMarker tidak resolve
+     * alias, jadi sesudah rename (experimid -> soekarno) marker
+     * foto pengirim lama tidak pernah menyentuh akun/kunci label
+     * baru dan foto basi di kunci label menang saat tampil.
+     */
+    private fun resolveAccount(
+        context: Context,
+        name: String,
+        accounts: List<MuseAccount>
+    ): MuseAccount? {
+        val aliasId = context.getSharedPreferences(
+            "elixir_member_aliases", Context.MODE_PRIVATE
+        ).getString(MemberIdentity.canonicalKey(name), null)
+        return accounts.firstOrNull { it.id == aliasId }
+            ?: accounts.firstOrNull {
+                MemberIdentity.samePerson(it.label, name) ||
+                    MemberIdentity.samePerson(it.detectedName.orEmpty(), name)
+            }
+    }
+
     fun set(context: Context, name: String, uriString: String) {
         val prefs = context.applicationContext
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val obj = runCatching {
             JSONObject(prefs.getString(KEY, null) ?: "{}")
         }.getOrDefault(JSONObject())
-        obj.put(storageKey(name), uriString)
-        // Varian kunci lama orang yang sama dibuang, tinggal
-        // satu salinan kanonis (grup dan akun baca yang sama).
-        readKeys(name).filter { it != storageKey(name) }
-            .forEach { obj.remove(it) }
+        if (name.startsWith("grup-")) {
+            obj.put(storageKey(name), uriString)
+        } else {
+            // v0.4.66 dual-write alias-aware: URI yang sama ditulis
+            // ke SEMUA kunci orang itu — nama ini, label akun,
+            // detectedName, dan semua kunci alias ber-id akun sama.
+            // Kunci terbelah (foto baru di kunci pengirim lama,
+            // foto basi di kunci label baru yang dibaca duluan)
+            // tidak bisa terjadi lagi, dari jalur mana pun set()
+            // dipanggil (marker, foto manual Bos, migrasi rename).
+            val accounts = runCatching {
+                AccountRepository(context).loadAccounts()
+            }.getOrDefault(emptyList())
+            val matched = resolveAccount(context, name, accounts)
+            val aliasPrefs = context.getSharedPreferences(
+                "elixir_member_aliases", Context.MODE_PRIVATE)
+            val aliasId = matched?.id ?: aliasPrefs.getString(
+                MemberIdentity.canonicalKey(name), null)
+            val aliasKeys = if (aliasId != null) {
+                aliasPrefs.all.entries
+                    .filter { it.value == aliasId }
+                    .map { it.key }
+            } else {
+                emptyList()
+            }
+            val names = listOfNotNull(
+                name, matched?.label, matched?.detectedName
+            ) + aliasKeys
+            names.flatMap { readKeys(it) }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .forEach { obj.put(it, uriString) }
+        }
         prefs.edit().putString(KEY, obj.toString()).apply()
         revision++
     }
@@ -139,12 +192,17 @@ object ProfilePhotoStore {
      * Marker yang sudah pernah diterapkan (id sama/lebih lama)
      * dilewati supaya pemindaian ulang tidak menimpa foto manual Bos.
      *
-     * v1.9.206 (P10): nama file dari hash URL (bukan timestamp) —
-     * URL yang sama dipakai ulang tanpa unduh lagi; timeout
-     * dipendekkan (10/20 detik); direktori avatars dipangkas
-     * (maks 40 file, hapus yang >30 hari) supaya tidak tumbuh
-     * tanpa batas. JANGAN panggil dari dalam mutex poll — unduhan
-     * lambat menahan seluruh poll Bridge/realtime.
+     * v1.9.206 (P10): timeout dipendekkan (10/20 detik);
+     * direktori avatars dipangkas (maks 40 file, hapus yang
+     * >30 hari) supaya tidak tumbuh tanpa batas. JANGAN panggil
+     * dari dalam mutex poll — unduhan lambat menahan seluruh
+     * poll Bridge/realtime.
+     *
+     * v0.4.66 cache-busting: nama file unik per penerapan
+     * (timestamp+marker) dan marker SELALU diunduh — cara lama
+     * (nama dari hash URL, file lama dipakai ulang) membuat URL
+     * yang sama menunjuk isi lama, jadi PP yang diunggah ulang
+     * tidak pernah berubah di layar.
      */
     fun applyMarker(
         context: Context,
@@ -158,55 +216,49 @@ object ProfilePhotoStore {
         }
         val result = runCatching {
             val dir = File(context.filesDir, "avatars").apply { mkdirs() }
-            val urlHash = url.hashCode().toString(16)
+            // v0.4.66: file unik per penerapan + selalu unduh,
+            // jangan pernah pakai ulang file/URL lama (cache basi).
             val out = File(
                 dir,
-                "bridge_${PrivateBridge.normalize(senderName)}_$urlHash.img"
+                "bridge_${PrivateBridge.normalize(senderName)}_" +
+                    "${System.currentTimeMillis()}_$markerId.img"
             )
-            // URL sama sudah pernah diunduh + valid: pakai ulang file.
-            val reused = if (out.exists() && out.length() > 0L) {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeFile(out.absolutePath, bounds)
-                bounds.outWidth > 0 && bounds.outHeight > 0
-            } else {
-                false
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10_000
+                readTimeout = 20_000
+                instanceFollowRedirects = true
+                useCaches = false
+                setRequestProperty(
+                    "User-Agent",
+                    "Mozilla/5.0 (Linux; Android) Elixir"
+                )
+                setRequestProperty("Accept", "image/*")
+                setRequestProperty("Cache-Control", "no-cache")
             }
-            if (!reused) {
-                val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 10_000
-                    readTimeout = 20_000
-                    instanceFollowRedirects = true
-                    setRequestProperty(
-                        "User-Agent",
-                        "Mozilla/5.0 (Linux; Android) Elixir"
-                    )
-                    setRequestProperty("Accept", "image/*")
+            try {
+                val code = connection.responseCode
+                check(code in 200..299) { "HTTP $code" }
+                connection.inputStream.use { input ->
+                    out.outputStream().use { input.copyTo(it) }
                 }
-                try {
-                    val code = connection.responseCode
-                    check(code in 200..299) { "HTTP $code" }
-                    connection.inputStream.use { input ->
-                        out.outputStream().use { input.copyTo(it) }
-                    }
-                } finally {
-                    connection.disconnect()
-                }
-                check(out.length() > 0L) { "gambar kosong" }
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeFile(out.absolutePath, bounds)
-                check(bounds.outWidth > 0 && bounds.outHeight > 0) {
-                    "bukan gambar valid"
-                }
+            } finally {
+                connection.disconnect()
+            }
+            check(out.length() > 0L) { "gambar kosong" }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(out.absolutePath, bounds)
+            check(bounds.outWidth > 0 && bounds.outHeight > 0) {
+                "bukan gambar valid"
             }
             val uriString = Uri.fromFile(out).toString()
             set(context, senderName, uriString)
             saveAppliedMarkerId(context, senderName, markerId)
             val accountRepository = AccountRepository(context)
             val accounts = accountRepository.loadAccounts()
-            val matched = accounts.firstOrNull {
-                MemberIdentity.samePerson(it.label, senderName) ||
-                    MemberIdentity.samePerson(it.detectedName.orEmpty(), senderName)
-            }
+            // v0.4.66: resolusi akun sama persis applyNameMarker
+            // (alias nama lama dulu) supaya avatarUri akun ikut
+            // berubah sesudah rename, bukan cuma kunci pengirim.
+            val matched = resolveAccount(context, senderName, accounts)
             if (matched != null) {
                 accountRepository.saveAccounts(
                     accounts.map {
@@ -254,14 +306,7 @@ object ProfilePhotoStore {
         val accounts = accountRepository.loadAccounts()
         val aliasPrefs = context.getSharedPreferences(
             "elixir_member_aliases", Context.MODE_PRIVATE)
-        val aliasId = aliasPrefs.getString(
-            MemberIdentity.canonicalKey(senderName), null)
-        val matched = accounts.firstOrNull { it.id == aliasId }
-            ?: accounts.firstOrNull {
-                MemberIdentity.samePerson(it.label, senderName) ||
-                    MemberIdentity.samePerson(
-                        it.detectedName.orEmpty(), senderName)
-            }
+        val matched = resolveAccount(context, senderName, accounts)
         saveAppliedMarkerId(context, senderName, markerId, KEY_APPLIED_NAME)
         if (matched == null || matched.label == newName) return false
         accountRepository.saveAccounts(

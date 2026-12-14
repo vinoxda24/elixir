@@ -439,16 +439,21 @@ class BridgePollingService : Service() {
                 processRealtimeRows(rows, listOf(group), settings, emptySet(), backend)
             }
         }
-        // v0.4.65: rescan marker profil sekali. Marker
+        // v0.4.66: rescan marker profil sekali lagi (flag baru
+        // v0466_done mengganti v0465_done). Marker
         // [nama-profil:]/[foto-profil:] yang masuk saat app versi
         // lama (belum kenal marker nama) sudah terlewat cursor,
         // jadi tidak pernah diterapkan. Ambil riwayat terakhir,
         // terapkan marker-nya saja urut id, sekali saja supaya
-        // edit manual Bos sesudah ini tidak ditimpa.
+        // edit manual Bos sesudah ini tidak ditimpa. Rescan ulang
+        // ini menyembuhkan data basi v0.4.65 sekali jalan: kunci
+        // foto terbelah sesudah rename (foto baru di kunci
+        // pengirim lama, foto basi di kunci label baru) kini
+        // ditulis dual-write alias-aware ke semua kunci orang itu.
         val rescanPrefs = getSharedPreferences(
             "elixir_marker_rescan", Context.MODE_PRIVATE
         )
-        if (!rescanPrefs.getBoolean("v0465_done", false)) {
+        if (!rescanPrefs.getBoolean("v0466_done", false)) {
             var rescanApplied = false
             var rescanOk = true
             realtimeGroups.forEach { group ->
@@ -475,7 +480,7 @@ class BridgePollingService : Service() {
                 }
             }
             if (rescanOk) {
-                rescanPrefs.edit().putBoolean("v0465_done", true).apply()
+                rescanPrefs.edit().putBoolean("v0466_done", true).apply()
             }
             if (rescanApplied) {
                 sendBroadcast(
