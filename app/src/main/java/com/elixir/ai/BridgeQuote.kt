@@ -39,8 +39,27 @@ object BridgeQuote {
         if (!trimmed.regionMatches(0, PREFIX, 0, PREFIX.length, ignoreCase = true)) return null
         val pipe = trimmed.indexOf('|', PREFIX.length)
         if (pipe < 0 || pipe - PREFIX.length > MAX_LABEL + 2) return null
-        val close = trimmed.indexOf(']', pipe + 1)
-        if (close < 0 || close - pipe - 1 > MAX_QUOTED) return null
+        // Kutipan bersarang: isi yang dikutip bisa mengandung marker
+        // [kutip: ...] lain (atau [lampiran: ...]). Cari ']' penutup
+        // dengan menghitung kurung siku berpasangan, bukan ']' pertama,
+        // biar kutipan luar tidak kepotong di penutup kutipan dalam.
+        var depth = 1
+        var close = -1
+        var i = pipe + 1
+        while (i < trimmed.length && i - pipe - 1 <= MAX_QUOTED) {
+            when (trimmed[i]) {
+                '[' -> depth++
+                ']' -> {
+                    depth--
+                    if (depth == 0) {
+                        close = i
+                        break
+                    }
+                }
+            }
+            i++
+        }
+        if (close < 0) return null
         val label = trimmed.substring(PREFIX.length, pipe).trim()
         if (label.isEmpty() || label.contains(']') || label.contains('\n')) return null
         val quoted = trimmed.substring(pipe + 1, close).trim()

@@ -53,6 +53,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -2481,6 +2482,24 @@ private fun GrupPage(
     }
     val pribadiCount = groups.count { it.privateAccountId != null }
     val grupCount = groups.count { it.privateAccountId == null }
+    // v0.4.19 (Bos: "pesan baru langsung naik ke atas"): urut pin
+    // dulu, lalu pesan terakhir terbaru di atas. groupMessages
+    // state hidup, jadi kartu naik sendiri begitu pesan baru
+    // masuk/terkirim. Timestamp masa depan/aneh dijepit ke
+    // sekarang supaya tidak mengunci urutan selamanya; seri
+    // dipecah urutan masuk pesan (indeks terakhir).
+    val lastMsgKey = remember(groupMessages) {
+        val now = System.currentTimeMillis()
+        val map = HashMap<String, Pair<Long, Int>>()
+        groupMessages.forEachIndexed { idx, msg ->
+            val eff = minOf(msg.epochMs, now)
+            val cur = map[msg.groupId]
+            if (cur == null || eff > cur.first ||
+                (eff == cur.first && idx > cur.second)
+            ) map[msg.groupId] = eff to idx
+        }
+        map
+    }
     val visibleGroups = groups.filter {
         val byFilter = when (filter) {
             "pribadi" -> it.privateAccountId != null
@@ -2489,7 +2508,12 @@ private fun GrupPage(
         }
         // v0.1.8: pencarian top bar — filter grup by nama.
         byFilter && (searchQuery.isBlank() || it.name.contains(searchQuery, ignoreCase = true))
-    }.sortedWith(compareByDescending<LocalGroup> { it.pinned }.thenBy { it.name })
+    }.sortedWith(
+        compareByDescending<LocalGroup> { it.pinned }
+            .thenByDescending { lastMsgKey[it.id]?.first ?: 0L }
+            .thenByDescending { lastMsgKey[it.id]?.second ?: -1 }
+            .thenBy { it.name }
+    )
 
     Column(
         modifier = Modifier
@@ -2747,6 +2771,19 @@ private fun GroupCard(
     }
     // v0.1.1: pesan terakhir + jamnya (pratinjau ala daftar grup
     // Muse Multi: "N anggota • HH:mm" + "Nama: isi").
+    // v0.4.19 (Bos): pesan terakhir masih antre relay -> preview
+    // berawalan "antre ·", live dari state antrean.
+    val pendingRuns by com.elixir.ai.RelayRunStore.pendingRuns
+        .collectAsState()
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        com.elixir.ai.RelayRunStore.refreshPending(context)
+    }
+    val lastQueued = lastMessage != null && lastMessage.senderId == "user" &&
+        pendingRuns.any { run ->
+            run.groupId == group.id &&
+                isQueuedTrigger(run.triggerText, lastMessage.text)
+        }
+    val antrePrefix = if (lastQueued) "antre · " else ""
     val lastTime = remember(lastMessage?.epochMs) {
         if (lastMessage == null || lastMessage.epochMs <= 0L) "" else
             SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date(lastMessage.epochMs))
@@ -2789,7 +2826,7 @@ private fun GroupCard(
             Text(text = "$memberCount anggota", fontFamily = NeueEinstellung,
                 fontSize = 11.sp, color = p.inkSoft, maxLines = 1, softWrap = false,
                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-            Text(text = lastMessage?.let { "${it.senderLabel}: ${BridgeQuote.displayText(it.text)}" } ?: "Belum ada pesan",
+            Text(text = lastMessage?.let { "$antrePrefix${it.senderLabel}: ${BridgeQuote.displayText(it.text)}" } ?: "Belum ada pesan",
                 fontFamily = NeueEinstellung, fontSize = 11.5.sp, color = p.ink,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             if (gridCols < 3) {
@@ -2863,7 +2900,7 @@ private fun GroupCard(
                 }
                 Text(
                     text = "$memberCount anggota • " + (lastMessage?.let {
-                        "${it.senderLabel}: ${BridgeQuote.displayText(it.text)}"
+                        "$antrePrefix${it.senderLabel}: ${BridgeQuote.displayText(it.text)}"
                     } ?: "Belum ada pesan"),
                     fontFamily = NeueEinstellung, fontSize = 12.5.sp, color = p.inkSoft,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,

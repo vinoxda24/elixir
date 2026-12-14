@@ -3,6 +3,8 @@ package com.elixir.ai
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Keadaan satu lari rotasi / Mode Otomatis yang sedang berjalan.
@@ -68,6 +70,21 @@ object RelayRunStore {
     private const val KEY_RUN = "run_json"
     private const val KEY_QUEUE = "queue_json"
 
+    /** v0.4.19 (Bos: "Kasih tanda kalo pesan antre"): lari yang
+     *  pesannya belum terkirim — antrean + lari aktif yang giliran
+     *  pertamanya belum selesai. Observable supaya bubble/preview
+     *  berubah sendiri begitu relay jalan, tanpa keluar-masuk chat. */
+    private val _pendingRuns = MutableStateFlow<List<RelayRun>>(emptyList())
+    val pendingRuns: StateFlow<List<RelayRun>> = _pendingRuns
+
+    fun refreshPending(context: Context) {
+        val active = load(context)?.takeIf {
+            it.triggerText.isNotBlank() && it.memberIndex == 0 &&
+                it.currentRound == 1 && it.turnsUsed == 0
+        }
+        _pendingRuns.value = listOfNotNull(active) + loadQueue(context)
+    }
+
     private fun runToJson(run: RelayRun): JSONObject {
         val obj = JSONObject()
             .put("groupId", run.groupId)
@@ -99,6 +116,7 @@ object RelayRunStore {
         context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().putString(KEY_RUN, runToJson(run).toString()).apply()
+        refreshPending(context)
     }
 
     private fun runFromJson(obj: JSONObject): RelayRun {
@@ -179,6 +197,7 @@ object RelayRunStore {
         context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().putString(KEY_QUEUE, arr.toString()).apply()
+        refreshPending(context)
     }
 
     /** Masukkan lari ke antrean. Teks+grup yang sama yang sudah
@@ -214,11 +233,13 @@ object RelayRunStore {
         context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().remove(KEY_QUEUE).apply()
+        refreshPending(context)
     }
 
     fun clear(context: Context) {
         context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit().remove(KEY_RUN).apply()
+        refreshPending(context)
     }
 }

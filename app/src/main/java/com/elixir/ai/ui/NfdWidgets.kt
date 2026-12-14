@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -418,6 +419,9 @@ fun MessageBubble(
     /** v0.3.22 (Bos): anggota lagi tugas berjalan — border
      *  bubble berdenyut warna status tugasnya. Null = normal. */
     taskPulseColor: Color? = null,
+    /** v0.4.19 (Bos: "Kasih tanda kalo pesan antre"): pesan sendiri
+     *  masih antre relay — jam + "antre" menggantikan titik hijau. */
+    queued: Boolean = false,
 ) {
     val p = NfdColors
     val lab = LocalGlassLab.current
@@ -643,7 +647,27 @@ fun MessageBubble(
                     bubbleText()
                 }
             }
-            if (me) {
+            if (me && queued) {
+                Row(
+                    modifier = Modifier.align(Alignment.End).padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Schedule,
+                        contentDescription = "Antre",
+                        tint = p.inkSoft,
+                        modifier = Modifier.size(11.dp),
+                    )
+                    Text(
+                        text = "antre",
+                        fontFamily = NeueEinstellung,
+                        fontSize = 10.sp,
+                        color = p.inkSoft,
+                        maxLines = 1,
+                    )
+                }
+            } else if (me) {
                 Box(modifier = Modifier.align(Alignment.End).padding(top = 4.dp).size(7.dp).clip(CircleShape).background(Color(0xFF22C55E)).border(1.dp, p.edge, CircleShape))
             }
             if (!reaction.isNullOrBlank()) {
@@ -835,4 +859,36 @@ private fun BubbleAttachments(attachments: List<MessageAttachment>, me: Boolean)
             }
         }
     }
+}
+
+
+/** v0.4.19: cocokkan lari antre (RelayRunStore.pendingRuns) ke
+ *  bubble pesan sendiri. triggerText bisa berawalan kutipan
+ *  "[membalas ...] " dan/atau berakhiran baris "[lampiran: ...]",
+ *  jadi cocokkan isi bubble di dalam trigger. Per lari hanya
+ *  pesan sendiri TERBARU yang cocok yang ditandai (teks sama lama
+ *  tidak ikut bertanda). */
+fun queuedMessageIds(
+    pending: List<com.elixir.ai.RelayRun>,
+    messages: List<LocalGroupMessage>,
+): Set<String> {
+    if (pending.isEmpty()) return emptySet()
+    val ids = mutableSetOf<String>()
+    pending.forEach { run ->
+        val match = messages.lastOrNull { msg ->
+            msg.groupId == run.groupId && msg.senderId == "user" &&
+                isQueuedTrigger(run.triggerText, msg.text)
+        }
+        match?.let { ids += it.id }
+    }
+    return ids
+}
+
+fun isQueuedTrigger(triggerText: String, messageText: String): Boolean {
+    val trigger = triggerText.trim()
+    val text = messageText.trim()
+    if (text.isEmpty()) return trigger.contains("[lampiran:")
+    return trigger == text ||
+        trigger.endsWith(text) ||
+        trigger.contains("$text\n[lampiran:")
 }

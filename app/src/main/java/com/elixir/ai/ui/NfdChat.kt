@@ -63,6 +63,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -1386,6 +1387,16 @@ fun NfdGroupChat(
     // (method raksasa lewat batas JIT 16952 instruksi).
     @Composable
     fun androidx.compose.foundation.layout.ColumnScope.GroupMessagesListSection() {
+        // v0.4.19 (Bos): tanda antre live — state antrean relay
+        // diobservasi, bubble berubah sendiri begitu terkirim.
+        val pendingRuns by com.elixir.ai.RelayRunStore.pendingRuns
+            .collectAsState()
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            com.elixir.ai.RelayRunStore.refreshPending(context)
+        }
+        val queuedIds = remember(pendingRuns, shownMessages) {
+            queuedMessageIds(pendingRuns, shownMessages)
+        }
         Box(modifier = Modifier.weight(1f)) {
         LazyColumn(
             state = listState,
@@ -1476,6 +1487,7 @@ fun NfdGroupChat(
                             reaction = reactions[msg.id],
                             attachments = msg.effectiveAttachments(),
                             textSelectable = textSelectMsgId == msg.id,
+                            queued = msg.id in queuedIds,
                             onQuoteClick = {
                                 // v0.1.8: kutipan diklik HARUS lompat ke
                                 // pesan asal; kalau tidak ketemu, beri
