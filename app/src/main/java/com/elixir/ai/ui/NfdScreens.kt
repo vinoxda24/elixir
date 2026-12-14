@@ -65,11 +65,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -1617,10 +1614,13 @@ private fun GridDock(gridCols: Int, onPick: (Int) -> Unit, modifier: Modifier = 
     val p = NfdColors
     Row(
         modifier = modifier
-            .height(38.dp)
-            // v0.4.55: bg dock glass yang sama persis dengan pil
-            // Tambah agen/Auto Approve di baris atas AGEN.
-            .nfdGlass(RoundedCornerShape(999.dp), p.glassStrong, minTintAlpha = 0.14f)
+            .height(40.dp)
+            // v0.4.56: permukaan dock sama persis pil yang sudah
+            // ada (NfdChip/GroupFilterPill off): nfdGlass
+            // glassSoft + border edgeSoft.
+            .clip(RoundedCornerShape(999.dp))
+            .nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
+            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
             .padding(3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -1629,7 +1629,7 @@ private fun GridDock(gridCols: Int, onPick: (Int) -> Unit, modifier: Modifier = 
             val on = cols == gridCols
             Box(
                 modifier = Modifier
-                    .size(width = 36.dp, height = 32.dp)
+                    .size(width = 36.dp, height = 34.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .then(
                         if (on) Modifier.background(Color.White.copy(alpha = 0.14f)).border(1.dp, p.edge, RoundedCornerShape(999.dp))
@@ -1679,19 +1679,6 @@ private fun AgenPage(
     var editTarget by remember { mutableStateOf<NfdAgent?>(null) }
     // Spek drawer: kepadatan grid Agen 1x1-4x4, ikon saja.
     var gridCols by remember { mutableStateOf(2) }
-    // v0.4.55: teks pil atas tanpa font-padding dan line-height
-    // dipangkas ke glyph, supaya tengah teks persis tengah pil.
-    val pillTextStyle = TextStyle(
-        fontFamily = NeueEinstellung,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 11.sp,
-        lineHeight = 11.sp,
-        platformStyle = PlatformTextStyle(includeFontPadding = false),
-        lineHeightStyle = LineHeightStyle(
-            alignment = LineHeightStyle.Alignment.Center,
-            trim = LineHeightStyle.Trim.Both,
-        ),
-    )
 
     Column(
         modifier = Modifier
@@ -1703,60 +1690,49 @@ private fun AgenPage(
         // AGEN — Auto Approve kecil sejajar dock grid di ATAS
         // halaman, sebaris kanan atas; bukan kartu besar,
         // bukan di bawah.
-        // v0.4.55 (Bos: "Kek miring"): baris dikunci 38dp dan
-        // tiap pil align CenterVertically eksplisit, teks pil
-        // tanpa font-padding/line-height bawaan font supaya
-        // glyph persis di tengah sejajar saklar+dock.
+        // v0.4.56 (Bos: "Padahal lu tinngal ambil yg udah ada"):
+        // pil atas AGEN pakai komponen pil glass yang sudah ada
+        // dan sudah benar (pil AKUN/CHAT): Tambah agen = NfdChip
+        // persis, Auto Approve + dock permukaan yang sama persis
+        // dengan NfdChip/GroupFilterPill keadaan off (clip 999 +
+        // nfdGlass glassSoft + border edgeSoft, teks 13sp).
+        // Tinggi ketiganya 40dp, satu baris lurus CenterVertically.
         Row(
-            modifier = Modifier.fillMaxWidth().height(38.dp),
+            modifier = Modifier.fillMaxWidth().height(40.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             // v0.4.52 (Bos: "Tambah agen-- auto approve---"):
             // tombol Tambah agen di atas, urutan pertama,
             // lalu Auto Approve, dock grid tetap kanan.
-            // v0.4.54 (Bos: "Kenapa pilnya beda?"): pil atas
-            // AGEN disamakan persis — tinggi 38dp, sudut 999,
-            // tint glass 0.14, border sama.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterVertically)
-                    .height(38.dp)
-                    // v0.4.55 (Bos: "Bg pilnya juga ngasal?"): bg
-                    // ketiga pil satu glass yang sama persis
-                    // (blur Haze + tint lantai 0.14), bukan putih
-                    // polos tanpa blur yang tembus latar beda-beda.
-                    .nfdGlass(RoundedCornerShape(999.dp), p.glassStrong, minTintAlpha = 0.14f)
-                    .clickable {
-                        if (showAgentForm && editTarget == null) {
-                            showAgentForm = false
-                        } else {
-                            name = ""; role = ""; editTarget = null
-                            showAgentForm = true
-                        }
+            NfdChip(
+                text = "Tambah agen",
+                on = false,
+                onClick = {
+                    if (showAgentForm && editTarget == null) {
+                        showAgentForm = false
+                    } else {
+                        name = ""; role = ""; editTarget = null
+                        showAgentForm = true
                     }
-                    .padding(horizontal = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "Tambah agen",
-                    style = pillTextStyle,
-                    color = p.ink, maxLines = 1,
-                )
-            }
+                },
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
             Row(
                 modifier = Modifier
                     .align(Alignment.CenterVertically)
-                    .height(38.dp)
-                    .nfdGlass(RoundedCornerShape(999.dp), p.glassStrong, minTintAlpha = 0.14f)
-                    .padding(start = 10.dp, end = 4.dp),
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .nfdGlass(RoundedCornerShape(999.dp), p.glassSoft)
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                    .padding(start = 12.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
                     text = "Auto Approve",
-                    style = pillTextStyle,
-                    color = p.ink, maxLines = 1,
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp, color = p.ink, maxLines = 1, softWrap = false,
                 )
                 PillSwitch(
                     checked = autoApprove,
