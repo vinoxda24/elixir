@@ -439,6 +439,52 @@ class BridgePollingService : Service() {
                 processRealtimeRows(rows, listOf(group), settings, emptySet(), backend)
             }
         }
+        // v0.4.65: rescan marker profil sekali. Marker
+        // [nama-profil:]/[foto-profil:] yang masuk saat app versi
+        // lama (belum kenal marker nama) sudah terlewat cursor,
+        // jadi tidak pernah diterapkan. Ambil riwayat terakhir,
+        // terapkan marker-nya saja urut id, sekali saja supaya
+        // edit manual Bos sesudah ini tidak ditimpa.
+        val rescanPrefs = getSharedPreferences(
+            "elixir_marker_rescan", Context.MODE_PRIVATE
+        )
+        if (!rescanPrefs.getBoolean("v0465_done", false)) {
+            var rescanApplied = false
+            var rescanOk = true
+            realtimeGroups.forEach { group ->
+                val latest = runCatching { fetchLatestOf(group) }
+                    .onFailure { rescanOk = false }
+                    .getOrNull().orEmpty()
+                latest.sortedBy { it.id }.forEach { row ->
+                    val own = PrivateBridge.normalize(row.sender) ==
+                        PrivateBridge.normalize(settings.memberName)
+                    if (!own &&
+                        (ProfilePhotoStore.parseMarkerUrl(row.text) != null ||
+                            ProfilePhotoStore.parseNameMarker(row.text) != null)
+                    ) {
+                        if (ProfilePhotoStore.applyMarker(
+                                this, row.sender, row.text, 0L
+                            ) ||
+                            ProfilePhotoStore.applyNameMarker(
+                                this, row.sender, row.text, 0L
+                            )
+                        ) {
+                            rescanApplied = true
+                        }
+                    }
+                }
+            }
+            if (rescanOk) {
+                rescanPrefs.edit().putBoolean("v0465_done", true).apply()
+            }
+            if (rescanApplied) {
+                sendBroadcast(
+                    Intent(ACTION_BRIDGE_MESSAGES).apply {
+                        setPackage(packageName)
+                    }
+                )
+            }
+        }
 
         val disconnected = CompletableDeferred<String>()
         fun onRow(row: RealtimeRow) {

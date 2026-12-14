@@ -307,13 +307,23 @@ class MainActivity : ComponentActivity() {
                 val merged = loaded.map { existingById[it.id] ?: it }
                 val localOnly = messagesSnapshot.filter { it.id !in loadedIds }
                 val next = if (localOnly.isEmpty()) merged else merged + localOnly
+                // v0.4.65: label ikut dibandingkan + disalin, bukan
+                // cuma avatarUri — marker [nama-profil:] yang
+                // diterapkan service latar sebelumnya tidak pernah
+                // tampil di UI yang sedang terbuka (PP berubah,
+                // nama basi sampai restart app).
                 val nextAccounts =
-                    if (loadedAccounts.map { it.id to it.avatarUri } !=
-                        accountsSnapshot.map { it.id to it.avatarUri }
+                    if (loadedAccounts.map { Triple(it.id, it.avatarUri, it.label) } !=
+                        accountsSnapshot.map { Triple(it.id, it.avatarUri, it.label) }
                     ) {
                         accountsSnapshot.map { current ->
                             loadedAccounts.firstOrNull { it.id == current.id }
-                                ?.let { current.copy(avatarUri = it.avatarUri) } ?: current
+                                ?.let {
+                                    current.copy(
+                                        avatarUri = it.avatarUri,
+                                        label = it.label
+                                    )
+                                } ?: current
                         }
                     } else {
                         null
