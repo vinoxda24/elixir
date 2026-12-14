@@ -1652,6 +1652,30 @@ private fun AgenPage(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // v0.4.40 (Bos): Auto Approve kecil saja, sejajar baris
+            // ikon setting/grid ini — bukan kartu besar selebar layar.
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.White.copy(alpha = 0.07f))
+                    .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp))
+                    .padding(start = 12.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "Auto Approve",
+                    fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp, color = p.ink, maxLines = 1,
+                )
+                PillSwitch(
+                    checked = autoApprove,
+                    onCheckedChange = {
+                        autoApprove = it
+                        com.elixir.ai.AutoApproveStore.setEnabled(context, it)
+                    },
+                )
+            }
             Spacer(modifier = Modifier.weight(1f))
             Row(
                 modifier = Modifier
@@ -1680,21 +1704,6 @@ private fun AgenPage(
                         )
                     }
                 }
-            }
-        }
-        // v0.4.6 (Bos): Auto Approve — klik Allow otomatis di kartu
-        // approval muse.ai. Default mati, Bos yang menyalakan.
-        GlassCard(shape = RoundedCornerShape(16.dp)) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                SettingSwitchRow(
-                    label = "Auto Approve",
-                    sub = "Klik Allow otomatis di kartu approval muse.ai",
-                    checked = autoApprove,
-                    onChange = {
-                        autoApprove = it
-                        com.elixir.ai.AutoApproveStore.setEnabled(context, it)
-                    },
-                )
             }
         }
         shownAgents.chunked(gridCols).forEach { row ->
