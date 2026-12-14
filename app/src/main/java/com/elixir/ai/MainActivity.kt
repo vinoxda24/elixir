@@ -101,6 +101,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -712,6 +714,7 @@ class MainActivity : ComponentActivity() {
                                 onClearAgentLog = { agent -> clearAgentLog(agent) },
                                 onStopRelay = { stopRelay() },
                                 onBroadcastPrivate = { keys, text -> broadcastPrivate(keys, text) },
+                                onSetWebViewPower = { on -> setWebViewPower(on) },
                             ),
                         )
                     }
@@ -792,6 +795,7 @@ class MainActivity : ComponentActivity() {
         // v1.6.7: panaskan sesi anggota grup di latar supaya rotasi tidak
         // mulai dari nol tiap giliran (lihat warmGroupSessions).
         warmGroupSessions()
+        startOutboxRetry()
     }
 
     override fun onResume() {
@@ -1497,7 +1501,9 @@ class MainActivity : ComponentActivity() {
     private fun sendRealtimeMessage(
         group: LocalGroup,
         text: String,
-        attachments: List<GroupAttachment> = emptyList()
+        attachments: List<GroupAttachment> = emptyList(),
+        fromOutbox: Boolean = false,
+        onResult: ((Boolean) -> Unit)? = null
     ) {
         val settings = BridgeSettingsStore.load(this)
         // v0.3.13: backend Cloudflare dipilih di Pengaturan cukup
@@ -1505,6 +1511,7 @@ class MainActivity : ComponentActivity() {
         val cf = RealtimeBackend.cloudflare(this)
         if (cf != null) {
             if (settings.memberName.isBlank()) {
+                if (fromOutbox) { onResult?.invoke(false); return }
                 appendGroupMessage(
                     group, "Sistem",
                     "Cloudflare belum lengkap. Isi nama anggota di Pengaturan > Server Muse Talk > Supabase, dan URL Worker + token di tab Cloudflare."
@@ -1512,6 +1519,7 @@ class MainActivity : ComponentActivity() {
                 return
             }
         } else if (!settings.isConfigured) {
+            if (fromOutbox) { onResult?.invoke(false); return }
             appendGroupMessage(
                 group, "Sistem",
                 "Cloudflare belum diatur. Isi Supabase URL, kunci anon, nama anggota, dan token di Pengaturan global."
@@ -1561,15 +1569,22 @@ class MainActivity : ComponentActivity() {
                         if (cf != null) "cloudflare" else "supabase"
                 )
                 BridgePollingService.startIfNeeded(this@MainActivity)
+                onResult?.invoke(true)
             }.onFailure { error ->
                 RelayLog.add(
                     "REALTIME",
                     "gagal: ${error.message ?: error.javaClass.simpleName}"
                 )
-                appendGroupMessage(
-                    group, "Sistem",
-                    "Cloudflare gagal: ${error.message ?: "tidak diketahui"}"
-                )
+                // v0.4.67: gagal kirim diantre persisten + retry
+                // otomatis diam-diam, tanpa pesan Sistem di UI.
+                if (!fromOutbox) {
+                    OutboxStore.enqueue(
+                        this@MainActivity, "realtime", group.id, group.name,
+                        text, attachments
+                    )
+                    startOutboxRetry()
+                }
+                onResult?.invoke(false)
             }
         }
     }
@@ -1578,8 +1593,9 @@ class MainActivity : ComponentActivity() {
         group: LocalGroup,
         outgoingText: String?,
         reportError: Boolean,
-        attachments: List<GroupAttachment> = emptyList()
-    ) {
+        attachments: List<GroupAttachment> = emptyList(),
+        fromOutbox: Boolean = false
+    ): Boolean {
         val settings = BridgeSettingsStore.load(this)
         if (!settings.isConfigured) {
             if (reportError) {
@@ -1588,9 +1604,9 @@ class MainActivity : ComponentActivity() {
                     "Bridge belum diatur. Isi Supabase URL, kunci anon, nama anggota, dan token di Pengaturan global."
                 )
             }
-            return
+            return false
         }
-        BridgeSyncLock.mutex.withLock {
+        return BridgeSyncLock.mutex.withLock {
             val cursorBefore = BridgeSettingsStore.cursor(this, group.id)
             runCatching {
                 // v1.9.178: unggah semua lampiran, marker semuanya dalam
@@ -1606,7 +1622,7 @@ class MainActivity : ComponentActivity() {
                     cursor = cursorBefore,
                     outgoingText = combinedText
                 )
-            }.onSuccess { result ->
+            }.fold(onSuccess = { result ->
                 // v1.9.127: marker fitur tim diimpor ke data lokal,
                 // tidak ditampilkan sebagai chat. v1.9.139: impor di
                 // IO, bukan main thread.
@@ -1745,15 +1761,25 @@ class MainActivity : ComponentActivity() {
                 if (!outgoingText.isNullOrBlank()) {
                     RelayLog.add("BRIDGE", "pesan terkirim ke ruang Muse Talk Bridge")
                 }
-            }.onFailure { error ->
+                true
+            }, onFailure = { error ->
                 RelayLog.add("BRIDGE", "gagal: ${error.message ?: error.javaClass.simpleName}")
-                if (reportError) {
+                // v0.4.67: pesan keluar gagal diantre persisten +
+                // retry diam-diam, tanpa pesan Sistem di UI.
+                if (!outgoingText.isNullOrBlank() && !fromOutbox) {
+                    OutboxStore.enqueue(
+                        this@MainActivity, "bridge", group.id, group.name,
+                        outgoingText, attachments
+                    )
+                    startOutboxRetry()
+                } else if (reportError && outgoingText.isNullOrBlank()) {
                     appendGroupMessage(
                         group, "Sistem",
                         "Bridge gagal: ${error.message ?: "tidak diketahui"}"
                     )
                 }
-            }
+                false
+            })
         }
     }
 
@@ -2327,6 +2353,66 @@ class MainActivity : ComponentActivity() {
      *  Berjalan di latar, satu akun per satu, hanya untuk akun yang punya
      *  cookie (sudah login). Urutan: anggota grup dulu, lalu akun lain yang
      *  login — sampai batas 10 WebView hangat (MAX_WARM_WEBVIEWS). */
+    /** v0.4.67 (Bos: "Tambahin di tols"): saklar WebView di Tools.
+     *  OFF: simpan pilihan, flush cookie, pause + destroy semua
+     *  WebView (sesi tetap, RAM bebas). ON: simpan + panaskan lagi. */
+    private var outboxRetryJob: Job? = null
+
+    /** v0.4.67: retry antrean pesan gagal, diam-diam di latar,
+     *  urutan tetap — kepala antrean dicoba ulang tiap 20 dtk
+     *  sampai berhasil, baru lanjut berikutnya. Tanpa UI. */
+    private fun startOutboxRetry() {
+        if (outboxRetryJob?.isActive == true) return
+        outboxRetryJob = lifecycleScope.launch {
+            while (true) {
+                val entry = OutboxStore.peek(this@MainActivity) ?: break
+                if (groups.isEmpty()) {
+                    delay(2_000L)
+                    continue
+                }
+                val group = groups.firstOrNull { it.id == entry.groupId }
+                if (group == null) {
+                    OutboxStore.remove(this@MainActivity, entry.id)
+                    continue
+                }
+                val ok = if (entry.kind == "bridge") {
+                    syncBridgeGroup(
+                        group, entry.text, reportError = false,
+                        attachments = entry.attachments, fromOutbox = true
+                    )
+                } else {
+                    suspendCancellableCoroutine { cont ->
+                        sendRealtimeMessage(
+                            group, entry.text, entry.attachments,
+                            fromOutbox = true
+                        ) { success ->
+                            if (cont.isActive) cont.resume(success)
+                        }
+                    }
+                }
+                if (ok) {
+                    OutboxStore.remove(this@MainActivity, entry.id)
+                    RelayLog.add("OUTBOX", "pesan antre terkirim ke \"${group.name}\"")
+                } else {
+                    delay(20_000L)
+                }
+            }
+        }
+    }
+
+    private fun setWebViewPower(on: Boolean) {
+        WebViewPowerStore.setEnabled(this, on)
+        if (on) {
+            warmGroupSessions()
+        } else {
+            webViewManager.flushAllCookies()
+            webViewManager.pauseAllWebViews()
+            webViewManager.destroyAll()
+            warmAccountIds = webViewManager.warmAccountIds
+            refreshTelemetry(probeNetwork = false, checkCookies = true)
+        }
+    }
+
     private fun warmGroupSessions() {
         lifecycleScope.launch {
             // v1.9.206 (P2): pemanasan LAZY — jalan setelah frame pertama
@@ -2338,6 +2424,7 @@ class MainActivity : ComponentActivity() {
             // composer tidak lagi di-poll — giliran/wake-all mengeceknya
             // sendiri saat dibutuhkan.
             delay(1_500L)
+            if (!WebViewPowerStore.isEnabled(this@MainActivity)) return@launch
             if (relayRunningGroupId != null || autoRunningGroupId != null) return@launch
             // v1.9.206 (P3): akun dimuat async di IO — tunggu sebentar
             // (maks 5 dtk) supaya pemanasan tidak jalan dengan daftar kosong.

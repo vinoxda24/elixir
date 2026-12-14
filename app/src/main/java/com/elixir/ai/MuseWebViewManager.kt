@@ -66,6 +66,34 @@ object AutoApproveStore {
     }
 }
 
+/** v0.4.67 (Bos: "Tambahin di tols"): saklar on/off WebView di
+ *  Aktivitas & Tools. Default ON (perilaku lama). OFF = semua
+ *  WebView akun dibekuin total (flush cookie + pause + destroy,
+ *  sesi/cookie tetap tersimpan di profil) dan pemanasan latar
+ *  tidak jalan; ON = dibangunin lagi lewat pemanasan sesi.
+ *  Buka akun manual saat OFF tetap membangunkan akun itu saja. */
+object WebViewPowerStore {
+    private const val PREFS = "elixir_webview_power"
+    private const val KEY = "enabled"
+
+    fun isEnabled(context: Context): Boolean =
+        runCatching {
+            context.applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getBoolean(KEY, true)
+        }.getOrDefault(true)
+
+    fun setEnabled(context: Context, enabled: Boolean) {
+        runCatching {
+            context.applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY, enabled)
+                .apply()
+        }
+    }
+}
+
 class MuseWebViewManager {
     private val cachedWebViews = LinkedHashMap<String, WebView>(4, 0.75f, true)
     private val progressCallbacks = mutableMapOf<String, (Int) -> Unit>()

@@ -153,6 +153,7 @@ class NfdActions(
     // v0.4.12 (Bos): Broadcast halaman Chat → kirim masal ke
     // chat pribadi akun terpilih (broadcastPrivate MainActivity).
     val onBroadcastPrivate: (List<String>, String) -> Unit = { _, _ -> },
+    val onSetWebViewPower: (Boolean) -> Unit = {},
 )
 
 // ======================================================================
@@ -404,6 +405,7 @@ fun NfdHome(
                             onSyncQuotas = actions.onSyncQuotas,
                             onOpenObrolan = { onTabSelected(NfdTab.OBROLAN) },
                             onExportBackup = actions.onExportBackup,
+                            onSetWebViewPower = actions.onSetWebViewPower,
                         )
                         NfdTab.OBROLAN -> ObrolanPage(
                             agents = agents,

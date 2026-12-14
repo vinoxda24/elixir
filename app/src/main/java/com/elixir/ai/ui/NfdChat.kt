@@ -391,8 +391,13 @@ fun AktivitasPage(
     onSyncQuotas: () -> Unit = {},
     onOpenObrolan: () -> Unit = {},
     onExportBackup: () -> Unit = {},
+    onSetWebViewPower: (Boolean) -> Unit = {},
 ) {
     val p = NfdColors
+    val webViewCtx = androidx.compose.ui.platform.LocalContext.current
+    var webViewOn by remember {
+        mutableStateOf(com.elixir.ai.WebViewPowerStore.isEnabled(webViewCtx))
+    }
     // v0.1.8: pencarian top bar — filter umpan kejadian by teks/pengirim.
     val shownFeed = feedItems.filter {
         searchQuery.isBlank() ||
@@ -451,6 +456,41 @@ fun AktivitasPage(
                     }
                 }
                 if (row.size < 2) Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+        // v0.4.67 (Bos: "Tambahin di tols"): saklar on/off WebView.
+        // Off = semua WebView akun dibekuin, on = dibangunin lagi.
+        GlassCard(shape = RoundedCornerShape(16.dp)) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_dz_gauge),
+                    contentDescription = "WebView",
+                    tint = p.gold2,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "WebView",
+                        fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.88.sp, color = p.ink, maxLines = 1,
+                    )
+                    Text(
+                        text = if (webViewOn) "Semua WebView akun jalan" else "Semua WebView dibekuin",
+                        fontFamily = NeueEinstellung,
+                        fontSize = 12.sp, color = p.inkSoft, maxLines = 1,
+                    )
+                }
+                PillSwitch(
+                    checked = webViewOn,
+                    onCheckedChange = {
+                        webViewOn = it
+                        onSetWebViewPower(it)
+                    },
+                )
             }
         }
         // v0.4.62 urutan final Bos: Tools, Rincian (Sesi),
