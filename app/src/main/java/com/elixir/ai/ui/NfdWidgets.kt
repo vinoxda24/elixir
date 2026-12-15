@@ -245,17 +245,18 @@ fun QuotaBar(percent: Int, modifier: Modifier = Modifier) {
         lab.dynamicTheme -> Brush.horizontalGradient(listOf(p.ok, p.ok))
         else -> Brush.horizontalGradient(listOf(p.sage, p.gold2))
     }
+    // v0.4.78 (Bos: "Bar progesnya kecilin biar lebih enak, kek
+    // bar vote tuh enak"): tipis 4dp tanpa border, seperti vote.
     Box(
         modifier = modifier
-            .height(6.dp)
+            .height(4.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(p.track)
-            .border(1.dp, p.edgeSoft, RoundedCornerShape(999.dp)),
+            .background(p.track),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth(pct / 100f)
-                .height(6.dp)
+                .height(4.dp)
                 .clip(RoundedCornerShape(999.dp))
                 .background(fill),
         )

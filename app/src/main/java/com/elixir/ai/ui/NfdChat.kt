@@ -3748,16 +3748,15 @@ private fun ProfileQuotaRow(label: String, percent: Int?) {
         Box(
             modifier = Modifier
                 .weight(1f)
-                .height(6.dp)
+                .height(4.dp)
                 .clip(RoundedCornerShape(99.dp))
-                .background(Color.White.copy(alpha = 0.13f))
-                .border(1.dp, p.edgeSoft, RoundedCornerShape(99.dp)),
+                .background(Color.White.copy(alpha = 0.13f)),
         ) {
             if (percent != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(percent.coerceIn(0, 100) / 100f)
-                        .height(6.dp)
+                        .height(4.dp)
                         .clip(RoundedCornerShape(99.dp))
                         .background(
                             Brush.horizontalGradient(
