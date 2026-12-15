@@ -2821,6 +2821,14 @@ private fun GroupCard(
                 AccountAvatar(account = null, label = group.name, size = if (gridCols >= 3) 42.dp else 48.dp,
                     ringColor = p.gold2, photoKey = "grup-${group.id}",
                     showRing = false)
+            } else if (group.privateAccountId != null) {
+                // v0.4.73 (Bos screenshot CHAT: "Ini balikin seperti
+                // sebelumnya"): chat pribadi avatarnya PP anggota
+                // seperti dulu, logo robot hanya grup beneran.
+                val first = members.firstOrNull()
+                AccountAvatar(account = first, label = first?.label ?: group.name,
+                    size = if (gridCols >= 3) 42.dp else 48.dp,
+                    ringColor = p.gold2, showRing = false)
             } else {
                 DefaultGroupLogo(size = if (gridCols >= 3) 42.dp else 48.dp)
             }
@@ -2883,6 +2891,8 @@ private fun GroupCard(
                     photoKey = "grup-${group.id}",
                     showRing = false,
                 )
+            } else if (group.privateAccountId != null) {
+                MemberAvatarStack(members = members, compact = true)
             } else {
                 DefaultGroupLogo(size = 44.dp)
             }
