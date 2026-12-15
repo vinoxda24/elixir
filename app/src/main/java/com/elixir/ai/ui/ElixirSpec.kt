@@ -110,7 +110,7 @@ fun GlassCircleButton(
                     Modifier.hazeChild(state = hazeState) {
                         blurRadius = lab.materialBlur()!!.dp
                         backgroundColor = lab.scaledGlassAlpha(p.glass)
-                        noiseFactor = 0.08f
+                        noiseFactor = 0.03f
                         inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
                     }
                 } else Modifier.background(lab.scaledGlassAlpha(p.glass), CircleShape)

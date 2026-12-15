@@ -914,7 +914,7 @@ fun GlassCard(
             .hazeChild(state = hazeState) {
                 blurRadius = materialBlur.dp
                 backgroundColor = lab.scaledGlassAlpha(p.glass, minAlpha = 0.14f)
-                noiseFactor = 0.08f
+                noiseFactor = 0.03f
                 inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
             }
     } else {
@@ -1018,14 +1018,12 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
                 Modifier.background(p.solidSurface, shape)
             }
         } else if (hazeState != null) {
-            Modifier
-                .clip(shape)
-                .hazeChild(state = hazeState) {
-                    blurRadius = materialBlur.dp
-                    backgroundColor = lab.scaledGlassAlpha(tint, minTintAlpha)
-                    noiseFactor = 0.08f
-                    inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
-                }
+            // v0.4.82 (Bos: kotak tipis masih kelihatan di AKUN/
+            // AGEN/Pengaturan): pil/tombol/switch bersarang di
+            // dalam GlassCard tidak lagi hazeChild sendiri —
+            // blur dobel itu yang ninggalin kotak persegi terang
+            // di belakang font. Tint kaca saja, blur dari kartu.
+            Modifier.background(lab.scaledGlassAlpha(tint, minTintAlpha), shape)
         } else {
             Modifier.background(lab.scaledGlassAlpha(tint, minTintAlpha), shape)
         }

@@ -484,7 +484,7 @@ private fun ElixirDrawer(
                     Modifier.hazeChild(state = hazeState) {
                         blurRadius = lab.materialBlur()!!.dp
                         backgroundColor = p.solidBackground.copy(alpha = 0.62f)
-                        noiseFactor = 0.08f
+                        noiseFactor = 0.03f
                         inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
                     }
                 } else Modifier.background(p.solidBackground.copy(alpha = 0.72f))
@@ -943,7 +943,7 @@ private fun ElixirTopBar(
                                 Modifier.hazeChild(state = hazeState) {
                                     blurRadius = lab.blurDpEfektif.dp
                                     backgroundColor = lab.scaledGlassAlpha(p.glass)
-                                    noiseFactor = 0.08f
+                                    noiseFactor = 0.03f
                                     inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
                                 }
                             } else Modifier.background(lab.scaledGlassAlpha(p.glass), RoundedCornerShape(999.dp))

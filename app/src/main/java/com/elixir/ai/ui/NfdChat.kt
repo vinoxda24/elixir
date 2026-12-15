@@ -1250,7 +1250,7 @@ fun NfdGroupChat(
                                     blurRadius = lab.blurDpEfektif.dp
                                     // v0.1.12: opasitas chip anggota ikut "Opasitas kaca".
                                     backgroundColor = lab.scaledGlassAlpha(p.glassSoft)
-                                    noiseFactor = 0.08f
+                                    noiseFactor = 0.03f
                                     inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
                                 } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft), RoundedCornerShape(999.dp))
                             )
@@ -1851,7 +1851,7 @@ fun NfdGroupChat(
                             blurRadius = lab.blurDpEfektif.dp
                             // v0.1.12: opasitas bar balasan ikut "Opasitas kaca".
                             backgroundColor = lab.scaledGlassAlpha(p.glassSoft)
-                            noiseFactor = 0.08f
+                            noiseFactor = 0.03f
                             inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
                         } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft))
                     )
@@ -1964,7 +1964,7 @@ fun NfdGroupChat(
                                     blurRadius = lab.blurDpEfektif.dp
                                     // v0.1.12: opasitas chip lampiran ikut "Opasitas kaca".
                                     backgroundColor = lab.scaledGlassAlpha(p.glassSoft)
-                                    noiseFactor = 0.08f
+                                    noiseFactor = 0.03f
                                     inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
                                 } else Modifier.background(lab.scaledGlassAlpha(p.glassSoft), RoundedCornerShape(999.dp))
                             )
@@ -2008,7 +2008,7 @@ fun NfdGroupChat(
                         if (hazeState != null) Modifier.hazeChild(state = hazeState) {
                             blurRadius = lab.bottomBlurDpEfektif.dp
                             backgroundColor = lab.scaledGlassAlpha(p.glass)
-                            noiseFactor = 0.08f
+                            noiseFactor = 0.03f
                             inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
                         } else Modifier.background(lab.scaledGlassAlpha(p.glass), CircleShape)
                     )
