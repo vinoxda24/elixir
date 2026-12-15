@@ -525,13 +525,22 @@ private fun ElixirDrawer(
                     contentScale = ContentScale.Crop,
                 )
             } else {
-                Image(
-                    painter = painterResource(R.drawable.elixir_drawer_logo),
-                    contentDescription = "Logo Elixir",
-                    modifier = Modifier.size(38.dp).clip(CircleShape).border(1.dp, p.edgeSoft, CircleShape)
+                // v0.4.70: logo bawaan native vector, tint aksen
+                // dinamis; tekan lama tetap bisa ganti foto sendiri.
+                Box(
+                    modifier = Modifier.size(38.dp)
+                        .nfdGlass(CircleShape, p.glassStrong)
+                        .border(1.dp, p.edgeSoft, CircleShape)
                         .combinedClickable(onClick = {}, onLongClick = { pickLogo.launch("image/*") }),
-                    contentScale = ContentScale.Crop,
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_logo_robot),
+                        contentDescription = "Logo Elixir",
+                        tint = p.ok,
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
             }
             Column {
                 Text(
@@ -2813,10 +2822,7 @@ private fun GroupCard(
                     ringColor = p.gold2, photoKey = "grup-${group.id}",
                     showRing = false)
             } else {
-                val first = members.firstOrNull()
-                AccountAvatar(account = first, label = first?.label ?: group.name,
-                    size = if (gridCols >= 3) 42.dp else 48.dp,
-                    ringColor = p.gold2, showRing = false)
+                DefaultGroupLogo(size = if (gridCols >= 3) 42.dp else 48.dp)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 if (group.pinned) Icon(painterResource(R.drawable.ic_dz_thumbtack), contentDescription = "Disematkan", tint = p.gold,
@@ -2878,7 +2884,7 @@ private fun GroupCard(
                     showRing = false,
                 )
             } else {
-                MemberAvatarStack(members = members, compact = true)
+                DefaultGroupLogo(size = 44.dp)
             }
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2931,6 +2937,29 @@ private fun GroupCard(
             }
         }
       }
+    }
+}
+
+/** v0.4.70 (Bos: "Terapkan jadi logo default grup tapi native"):
+ *  grup belum ada foto = logo robot native vector, tint warna
+ *  aksen dinamis (p.ok ikut Tema Warna Dinamis), di lingkaran
+ *  kaca yang sama dengan avatar lain. */
+@Composable
+private fun DefaultGroupLogo(size: androidx.compose.ui.unit.Dp) {
+    val p = NfdColors
+    Box(
+        modifier = Modifier
+            .size(size)
+            .nfdGlass(CircleShape, p.glassStrong)
+            .border(1.dp, p.edgeSoft, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_logo_robot),
+            contentDescription = "Logo grup",
+            tint = p.ok,
+            modifier = Modifier.size(size * 0.78f),
+        )
     }
 }
 
