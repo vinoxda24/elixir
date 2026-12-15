@@ -537,7 +537,7 @@ private fun ElixirDrawer(
                     Icon(
                         painter = painterResource(R.drawable.ic_logo_robot),
                         contentDescription = "Logo Elixir",
-                        tint = p.ok,
+                        tint = logoRobotTint(),
                         modifier = Modifier.size(30.dp),
                     )
                 }
@@ -2954,6 +2954,15 @@ private fun GroupCard(
  *  grup belum ada foto = logo robot native vector, tint warna
  *  aksen dinamis (p.ok ikut Tema Warna Dinamis), di lingkaran
  *  kaca yang sama dengan avatar lain. */
+/** v0.4.74 (Bos Lab Kaca): Tema Warna Dinamis MATI = warna logo
+ *  sekarang (teal asli gambar Bos #11DFBF); HIDUP = ngikut warna
+ *  dynamic teks/ikon (aksen p.ok). */
+@Composable
+private fun logoRobotTint(): Color {
+    val lab = LocalGlassLab.current
+    return if (lab.dynamicTheme) NfdColors.ok else Color(0xFF11DFBF)
+}
+
 @Composable
 private fun DefaultGroupLogo(size: androidx.compose.ui.unit.Dp) {
     val p = NfdColors
@@ -2967,7 +2976,7 @@ private fun DefaultGroupLogo(size: androidx.compose.ui.unit.Dp) {
         Icon(
             painter = painterResource(R.drawable.ic_logo_robot),
             contentDescription = "Logo grup",
-            tint = p.ok,
+            tint = logoRobotTint(),
             modifier = Modifier.size(size * 0.78f),
         )
     }
