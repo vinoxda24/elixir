@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -419,8 +420,12 @@ fun NfdTheme(content: @Composable () -> Unit) {
         // teal tetap tertinggal saat Dynamic menyala; warn/bad
         // tetap semantik (peringatan/bahaya).
         basePalette.copy(
-            ink = dyn.onSurface,
-            inkSoft = dyn.onSurfaceVariant,
+            // v0.4.83 (Bos: "font blm ngikut dynamicnya kah?"):
+            // onSurface nyaris putih jadi dynamic font tidak
+            // kelihatan — campur aksen dynamic lebih berani,
+            // tetap terbaca.
+            ink = if (dark) lerp(Color.White, accent, 0.38f) else lerp(Color.Black, accent, 0.45f),
+            inkSoft = if (dark) lerp(Color.White, accent, 0.62f) else lerp(Color.Black, accent, 0.60f),
             edge = dyn.outlineVariant.copy(alpha = 0.35f),
             edgeSoft = dyn.outlineVariant.copy(alpha = 0.22f),
             btn = Color.White,
