@@ -90,7 +90,8 @@ fun NfdButton(
             .hazeChild(state = hazeState) {
                 blurRadius = lab.blurDpEfektif.dp
                 backgroundColor = lab.scaledGlassAlpha(p.glass)
-                noiseFactor = 0f
+                noiseFactor = 0.08f
+                inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
             }
     } else {
         Modifier.background(lab.scaledGlassAlpha(p.glass), RoundedCornerShape(999.dp))
@@ -185,7 +186,8 @@ fun NfdField(
                 if (hazeState != null) Modifier.hazeChild(state = hazeState) {
                     blurRadius = lab.blurDpEfektif.dp
                     backgroundColor = lab.scaledGlassAlpha(p.field)
-                    noiseFactor = 0f
+                    noiseFactor = 0.08f
+                    inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
                 } else Modifier.background(lab.scaledGlassAlpha(p.field), RoundedCornerShape(if (singleLine) 999.dp else 16.dp))
             )
             .border(1.dp, p.edgeSoft, RoundedCornerShape(if (singleLine) 999.dp else 16.dp))
@@ -346,7 +348,8 @@ fun SectionHead(
                                 Modifier.hazeChild(state = hazeState) {
                                     blurRadius = lab.blurDpEfektif.dp
                                     backgroundColor = lab.scaledGlassAlpha(p.glass)
-                                    noiseFactor = 0f
+                                    noiseFactor = 0.08f
+                                    inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
                                 }
                             } else Modifier.background(lab.scaledGlassAlpha(p.glass), CircleShape)
                         )

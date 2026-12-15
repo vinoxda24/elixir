@@ -258,8 +258,8 @@ data class GlassLab(
     // slider di rentang 0..4 (digeser tidak berubah apa-apa,
     // persis keluhan saga blur). Kini tiap geseran slider selalu
     // mengubah radius blur nyata: 0->4dp, 25->29dp, 40->44dp.
-    val blurDpEfektif: Float get() = blurDp + 4f
-    val bottomBlurDpEfektif: Float get() = bottomBlurDp + 4f
+    val blurDpEfektif: Float get() = minOf(blurDp + 4f, 30f) // v0.4.81 Bos: kotak tipis artefak blur radius kegedean, cap 30dp
+    val bottomBlurDpEfektif: Float get() = minOf(bottomBlurDp + 4f, 30f)
 
     /** Material Salt: radius blur permukaan kaca. Null = Warna
      *  Solid (opak, tanpa blur). Pemburaman = blur kuat supaya
@@ -271,7 +271,7 @@ data class GlassLab(
         4 -> maxOf(base * 1.25f, 34f)
         5 -> base * 0.85f
         else -> base
-    }
+    }?.coerceAtMost(32f)
 
     /** Faktor opasitas tint per Material. */
     val materialTintFactor: Float
@@ -914,7 +914,8 @@ fun GlassCard(
             .hazeChild(state = hazeState) {
                 blurRadius = materialBlur.dp
                 backgroundColor = lab.scaledGlassAlpha(p.glass, minAlpha = 0.14f)
-                noiseFactor = 0f
+                noiseFactor = 0.08f
+                inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
             }
     } else {
         // Fallback tanpa Haze: permukaan translusen + border terang.
@@ -1022,7 +1023,8 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
                 .hazeChild(state = hazeState) {
                     blurRadius = materialBlur.dp
                     backgroundColor = lab.scaledGlassAlpha(tint, minTintAlpha)
-                    noiseFactor = 0f
+                    noiseFactor = 0.08f
+                    inputScale = dev.chrisbanes.haze.HazeInputScale.Fixed(0.5f)
                 }
         } else {
             Modifier.background(lab.scaledGlassAlpha(tint, minTintAlpha), shape)
