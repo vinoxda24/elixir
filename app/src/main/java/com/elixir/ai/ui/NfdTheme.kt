@@ -925,8 +925,8 @@ fun GlassCard(
             .shadow(
                 elevation = lab.shadowDp.dp,
                 shape = shape,
-                ambientColor = Color.Black.copy(alpha = 0.45f),
-                spotColor = Color.Black.copy(alpha = 0.55f),
+                ambientColor = Color.Black.copy(alpha = 0.22f),
+                spotColor = Color.Black.copy(alpha = 0.30f),
             )
             .clip(shape)
             .then(glassModifier)
@@ -945,7 +945,7 @@ fun GlassCard(
                     1.dp,
                     Brush.linearGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.08f + lab.edgeHighlight),
+                            Color.White.copy(alpha = 0.04f + lab.edgeHighlight * 0.30f), // v0.4.79 Bos: bug kotak tipis di card panel — border jangan terang, cahaya cukup dari gradasi atas
                             p.gold.copy(alpha = 0.5625f * lab.yellowAlpha),
                             Color.White.copy(alpha = 0.03f),
                         )
