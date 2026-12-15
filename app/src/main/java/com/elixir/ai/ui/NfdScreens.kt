@@ -1070,6 +1070,7 @@ private fun PengaturanPage(
         )
     }
     var serverBusy by remember { mutableStateOf(false) }
+    var showServerPanel by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1213,6 +1214,27 @@ private fun PengaturanPage(
                     fontFamily = NeueEinstellung, fontWeight = FontWeight.SemiBold,
                     fontSize = 15.2.sp, color = p.ink,
                 )
+                Text(
+                    text = "$serverStatus · $serverType",
+                    fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                WideButton(text = "Buka Server Muse Talk", primary = false, onClick = { showServerPanel = true })
+            }
+        }
+        Spacer(modifier = Modifier.height(28.dp))
+    }
+    // v0.4.76 (Bos): Server Muse Talk seperti Glass Lab — di
+    // Pengaturan hanya kartu + tombol, klik baru muncul panelnya.
+    if (showServerPanel) {
+        GlassDialog(
+            onDismiss = { showServerPanel = false },
+            title = "Server Muse Talk",
+            widthFraction = 0.92f,
+        ) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
                 Text(
                     text = "$serverStatus · $serverType",
                     fontFamily = NeueEinstellung, fontSize = 12.48.sp, color = p.inkSoft,
@@ -1412,7 +1434,6 @@ private fun PengaturanPage(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(28.dp))
     }
 }
 
