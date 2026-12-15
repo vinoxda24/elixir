@@ -3632,6 +3632,20 @@ fun GlassLabDialog(onDismiss: () -> Unit) {
                     onChange = { GlassLabState.update(context, lab.copy(bottomBlurDp = it)) },
                 )
                 GlassLabSlider(
+                    label = "Bayangan kartu (ngambang)",
+                    valueText = "${lab.shadowDp.toInt()} dp",
+                    value = lab.shadowDp,
+                    range = 0f..36f,
+                    onChange = { GlassLabState.update(context, lab.copy(shadowDp = it)) },
+                )
+                GlassLabSlider(
+                    label = "Cahaya tepi atas",
+                    valueText = "${(lab.edgeHighlight * 100).toInt()}%",
+                    value = lab.edgeHighlight,
+                    range = 0f..0.9f,
+                    onChange = { GlassLabState.update(context, lab.copy(edgeHighlight = it)) },
+                )
+                GlassLabSlider(
                     label = "Scrim gelap",
                     valueText = "${(lab.scrimAlpha * 100).toInt()}%",
                     value = lab.scrimAlpha,

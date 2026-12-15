@@ -239,6 +239,11 @@ data class GlassLab(
      *  1 Mask, 2 Progresif. */
     val titleBarBg: Int = 0,
     val yellowAlpha: Float = 0f,
+    /** v0.4.77 (Bos: "Kenapa ngga di kasih setingan opsi ini?"):
+     *  bayangan kartu kaca 0..36 dp — makin jauh makin ngambang. */
+    val shadowDp: Float = 14f,
+    /** Cahaya tepi atas kaca 0..0.9 — pantulan di sisi atas. */
+    val edgeHighlight: Float = 0.35f,
 ) {
     companion object { val Default = GlassLab() }
 
@@ -305,6 +310,8 @@ object GlassLabStore {
             materialMode = if (parts.size >= 9) parts[8].toInt().coerceIn(0, 5).let { if (it == 0) 2 else it } else 2,
             titleBarBg = if (parts.size >= 10) parts[9].toInt().coerceIn(0, 2) else 0,
             yellowAlpha = 0f,
+            shadowDp = if (parts.size >= 12) parts[11].coerceIn(0f, 36f) else GlassLab.Default.shadowDp,
+            edgeHighlight = if (parts.size >= 13) parts[12].coerceIn(0f, 0.9f) else GlassLab.Default.edgeHighlight,
         )
     }
 
@@ -312,7 +319,7 @@ object GlassLabStore {
         context.applicationContext
             .getSharedPreferences(GLASS_LAB_PREFS, android.content.Context.MODE_PRIVATE)
             .edit()
-            .putString(GLASS_LAB_KEY, "${lab.blurDp},${lab.glassAlpha},${lab.glowAlpha},${lab.scrimAlpha},${if (lab.dynamicTheme) 1f else 0f},${lab.bottomBlurDp},${if (lab.darkMode) 1f else 0f},${if (lab.followSystem) 1f else 0f},${lab.materialMode},${lab.titleBarBg},${lab.yellowAlpha}")
+            .putString(GLASS_LAB_KEY, "${lab.blurDp},${lab.glassAlpha},${lab.glowAlpha},${lab.scrimAlpha},${if (lab.dynamicTheme) 1f else 0f},${lab.bottomBlurDp},${if (lab.darkMode) 1f else 0f},${if (lab.followSystem) 1f else 0f},${lab.materialMode},${lab.titleBarBg},${lab.yellowAlpha},${lab.shadowDp},${lab.edgeHighlight}")
             .apply()
     }
 }
@@ -916,17 +923,17 @@ fun GlassCard(
     Box(
         modifier = modifier
             .shadow(
-                elevation = 8.dp,
+                elevation = lab.shadowDp.dp,
                 shape = shape,
-                ambientColor = p.gold.copy(alpha = 0.0875f * lab.yellowAlpha),
-                spotColor = p.gold.copy(alpha = 0.10f * lab.yellowAlpha),
+                ambientColor = Color.Black.copy(alpha = 0.45f),
+                spotColor = Color.Black.copy(alpha = 0.55f),
             )
             .clip(shape)
             .then(glassModifier)
             .background(
                 Brush.linearGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.03f),
+                        Color.White.copy(alpha = lab.edgeHighlight * 0.35f),
                         Color.Transparent,
                         p.gold.copy(alpha = 0.031f * lab.yellowAlpha),
                     )
@@ -938,7 +945,7 @@ fun GlassCard(
                     1.dp,
                     Brush.linearGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.15f),
+                            Color.White.copy(alpha = 0.08f + lab.edgeHighlight),
                             p.gold.copy(alpha = 0.5625f * lab.yellowAlpha),
                             Color.White.copy(alpha = 0.03f),
                         )
