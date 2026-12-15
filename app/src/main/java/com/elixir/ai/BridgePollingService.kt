@@ -439,48 +439,50 @@ class BridgePollingService : Service() {
                 processRealtimeRows(rows, listOf(group), settings, emptySet(), backend)
             }
         }
-        // v0.4.66: rescan marker profil sekali lagi (flag baru
-        // v0466_done mengganti v0465_done). Marker
-        // [nama-profil:]/[foto-profil:] yang masuk saat app versi
-        // lama (belum kenal marker nama) sudah terlewat cursor,
-        // jadi tidak pernah diterapkan. Ambil riwayat terakhir,
-        // terapkan marker-nya saja urut id, sekali saja supaya
-        // edit manual Bos sesudah ini tidak ditimpa. Rescan ulang
-        // ini menyembuhkan data basi v0.4.65 sekali jalan: kunci
-        // foto terbelah sesudah rename (foto baru di kunci
-        // pengirim lama, foto basi di kunci label baru) kini
-        // ditulis dual-write alias-aware ke semua kunci orang itu.
+        // v0.4.68: rescan marker profil (flag v0468_done). Cara
+        // lama (semua marker di riwayat terakhir, markerId 0)
+        // mengunduh ulang marker yang sama tiap siklus selama
+        // satu fetch gagal dan flag tidak pernah terpasang —
+        // yang 404 menyampah log Aktivitas tiap menit (laporan
+        // Bos 2026-12-15). Sekarang hanya marker TERAKHIR per
+        // pengirim (foto dan nama terpisah), dan dedup per URL
+        // di ProfilePhotoStore membuat pengulangan diam.
         val rescanPrefs = getSharedPreferences(
             "elixir_marker_rescan", Context.MODE_PRIVATE
         )
-        if (!rescanPrefs.getBoolean("v0466_done", false)) {
+        if (!rescanPrefs.getBoolean("v0468_done", false)) {
             var rescanApplied = false
             var rescanOk = true
             realtimeGroups.forEach { group ->
                 val latest = runCatching { fetchLatestOf(group) }
                     .onFailure { rescanOk = false }
                     .getOrNull().orEmpty()
-                latest.sortedBy { it.id }.forEach { row ->
-                    val own = PrivateBridge.normalize(row.sender) ==
+                val markerRows = latest.filter { row ->
+                    PrivateBridge.normalize(row.sender) !=
                         PrivateBridge.normalize(settings.memberName)
-                    if (!own &&
-                        (ProfilePhotoStore.parseMarkerUrl(row.text) != null ||
-                            ProfilePhotoStore.parseNameMarker(row.text) != null)
+                }
+                val lastFoto = markerRows
+                    .filter { ProfilePhotoStore.parseMarkerUrl(it.text) != null }
+                    .groupBy { PrivateBridge.normalize(it.sender) }
+                    .values.mapNotNull { rows -> rows.maxByOrNull { it.id } }
+                val lastNama = markerRows
+                    .filter { ProfilePhotoStore.parseNameMarker(it.text) != null }
+                    .groupBy { PrivateBridge.normalize(it.sender) }
+                    .values.mapNotNull { rows -> rows.maxByOrNull { it.id } }
+                (lastFoto + lastNama).sortedBy { it.id }.forEach { row ->
+                    if (ProfilePhotoStore.applyMarker(
+                            this, row.sender, row.text, 0L
+                        ) ||
+                        ProfilePhotoStore.applyNameMarker(
+                            this, row.sender, row.text, 0L
+                        )
                     ) {
-                        if (ProfilePhotoStore.applyMarker(
-                                this, row.sender, row.text, 0L
-                            ) ||
-                            ProfilePhotoStore.applyNameMarker(
-                                this, row.sender, row.text, 0L
-                            )
-                        ) {
-                            rescanApplied = true
-                        }
+                        rescanApplied = true
                     }
                 }
             }
             if (rescanOk) {
-                rescanPrefs.edit().putBoolean("v0466_done", true).apply()
+                rescanPrefs.edit().putBoolean("v0468_done", true).apply()
             }
             if (rescanApplied) {
                 sendBroadcast(

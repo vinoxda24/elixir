@@ -31,6 +31,16 @@ object ProfilePhotoStore {
     private const val KEY = "photos_json"
     private const val KEY_APPLIED = "applied_marker_ids_json"
     private const val KEY_APPLIED_NAME = "applied_name_marker_ids_json"
+    // v0.4.68: dedup unduhan marker per URL (hash), bukan per id —
+    // jalur realtime/rescan memanggil applyMarker markerId 0, jadi
+    // cek id tidak pernah jalan dan marker yang sama diunduh ulang
+    // tiap siklus; yang gagal 404 dicoba terus dan menyampah log
+    // Aktivitas (laporan Bos 2026-12-15). URL yang sudah berhasil
+    // diterapkan dilewati; URL gagal permanen (HTTP 4xx) tidak
+    // dicoba lagi sampai URL-nya berubah, gagal jaringan dicoba
+    // lagi sesudah 6 jam.
+    private const val KEY_APPLIED_URL = "applied_marker_url_json"
+    private const val KEY_FAILED_URL = "failed_marker_url_json"
 
     var revision by mutableIntStateOf(0)
         private set
@@ -180,6 +190,25 @@ object ProfilePhotoStore {
         prefs.edit().putString(key, obj.toString()).apply()
     }
 
+    private fun urlHash(url: String): String =
+        java.security.MessageDigest.getInstance("SHA-256")
+            .digest(url.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+            .take(16)
+
+    private fun readMarkerJson(context: Context, key: String): JSONObject {
+        val raw = context.applicationContext
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(key, null) ?: return JSONObject()
+        return runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
+    }
+
+    private fun writeMarkerJson(context: Context, key: String, obj: JSONObject) {
+        context.applicationContext
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(key, obj.toString()).apply()
+    }
+
     /**
      * Terapkan marker foto profil dari pesan Bridge: unduh gambar,
      * simpan lokal, pasang ke nama pengirim + akun lokal bila cocok.
@@ -214,6 +243,27 @@ object ProfilePhotoStore {
         if (markerId > 0L && markerId <= appliedMarkerId(context, senderName)) {
             return false
         }
+        // v0.4.68: dedup per URL — sudah diterapkan / gagal
+        // permanen / baru gagal jaringan: lewati diam-diam.
+        val hash = urlHash(url)
+        val senderKey = storageKey(senderName)
+        if (readMarkerJson(context, KEY_APPLIED_URL)
+                .optString(senderKey) == hash
+        ) {
+            return false
+        }
+        val failedParts = readMarkerJson(context, KEY_FAILED_URL)
+            .optString(senderKey).split(":")
+        if (failedParts.size == 3 && failedParts[0] == hash) {
+            val failedCode = failedParts[1].toIntOrNull() ?: 0
+            val failedAt = failedParts[2].toLongOrNull() ?: 0L
+            if (failedCode in 400..499 ||
+                System.currentTimeMillis() - failedAt < 6 * 60 * 60 * 1000L
+            ) {
+                return false
+            }
+        }
+        var httpCode = 0
         val result = runCatching {
             val dir = File(context.filesDir, "avatars").apply { mkdirs() }
             // v0.4.66: file unik per penerapan + selalu unduh,
@@ -237,6 +287,7 @@ object ProfilePhotoStore {
             }
             try {
                 val code = connection.responseCode
+                httpCode = code
                 check(code in 200..299) { "HTTP $code" }
                 connection.inputStream.use { input ->
                     out.outputStream().use { input.copyTo(it) }
@@ -269,7 +320,23 @@ object ProfilePhotoStore {
             pruneAvatars(dir)
             RelayLog.add("FOTO", "foto profil $senderName diganti dari marker Bridge")
         }
+        if (result.isSuccess) {
+            val appliedObj = readMarkerJson(context, KEY_APPLIED_URL)
+            appliedObj.put(senderKey, hash)
+            writeMarkerJson(context, KEY_APPLIED_URL, appliedObj)
+            val failedObj = readMarkerJson(context, KEY_FAILED_URL)
+            if (failedObj.has(senderKey)) {
+                failedObj.remove(senderKey)
+                writeMarkerJson(context, KEY_FAILED_URL, failedObj)
+            }
+        }
         result.onFailure { error ->
+            val failedObj = readMarkerJson(context, KEY_FAILED_URL)
+            failedObj.put(
+                senderKey,
+                "$hash:$httpCode:${System.currentTimeMillis()}"
+            )
+            writeMarkerJson(context, KEY_FAILED_URL, failedObj)
             RelayLog.add(
                 "FOTO",
                 "gagal unduh foto profil $senderName: " +
