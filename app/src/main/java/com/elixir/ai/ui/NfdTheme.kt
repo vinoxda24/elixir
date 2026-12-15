@@ -930,6 +930,10 @@ fun GlassCard(
             )
             .clip(shape)
             .then(glassModifier)
+            // v0.4.80 (Bos screenshot Pengaturan: "Bg kotak di
+            // blakang font"): area blur Haze persegi bocor keluar
+            // bentuk kartu/tombol — clip ulang SESUDAH haze.
+            .clip(shape)
             .background(
                 Brush.linearGradient(
                     listOf(
@@ -1023,7 +1027,7 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
         } else {
             Modifier.background(lab.scaledGlassAlpha(tint, minTintAlpha), shape)
         }
-    ).background(
+    ).clip(shape).background(
         Brush.linearGradient(
             listOf(
                 Color.White.copy(alpha = 0.03f),
@@ -1036,9 +1040,9 @@ fun Modifier.nfdGlass(shape: Shape, tint: Color, minTintAlpha: Float = 0f): Modi
         1.dp,
         Brush.linearGradient(
             listOf(
-                Color.White.copy(alpha = 0.15f),
+                Color.White.copy(alpha = 0.04f + lab.edgeHighlight * 0.30f),
                 p.gold.copy(alpha = 0.50f * lab.yellowAlpha),
-                Color.White.copy(alpha = 0.15f),
+                Color.White.copy(alpha = 0.03f),
             )
         ),
         shape,
