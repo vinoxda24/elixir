@@ -233,10 +233,16 @@ fun NfdField(
 @Composable
 fun QuotaBar(percent: Int, modifier: Modifier = Modifier) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
     val pct = percent.coerceIn(0, 100)
+    // v0.4.75 (Bos: "proges juga ngikut dynamic"): Tema Warna
+    // Dinamis hidup = isi progress warna dynamic teks/ikon
+    // (aksen p.ok); mati = warna sekarang. Peringatan/bahaya
+    // tetap semantik.
     val fill = when {
         pct >= 85 -> Brush.horizontalGradient(listOf(p.bad, p.rose))
         pct >= 70 -> Brush.horizontalGradient(listOf(p.warn, p.gold2))
+        lab.dynamicTheme -> Brush.horizontalGradient(listOf(p.ok, p.ok))
         else -> Brush.horizontalGradient(listOf(p.sage, p.gold2))
     }
     Box(

@@ -1581,7 +1581,7 @@ fun NfdGroupChat(
                                                     .fillMaxWidth(fraction)
                                                     .height(5.dp)
                                                     .clip(RoundedCornerShape(999.dp))
-                                                    .background(p.gold),
+                                                    .background(if (lab.dynamicTheme) p.ok else p.gold),
                                             )
                                         }
                                     }
@@ -3720,6 +3720,7 @@ private fun GlassLabSlider(
 @Composable
 private fun ProfileQuotaRow(label: String, percent: Int?) {
     val p = NfdColors
+    val lab = LocalGlassLab.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -3746,7 +3747,8 @@ private fun ProfileQuotaRow(label: String, percent: Int?) {
                         .clip(RoundedCornerShape(99.dp))
                         .background(
                             Brush.horizontalGradient(
-                                listOf(p.gold, p.gold2)
+                                if (lab.dynamicTheme) listOf(p.ok, p.ok)
+                                else listOf(p.gold, p.gold2)
                             )
                         ),
                 )

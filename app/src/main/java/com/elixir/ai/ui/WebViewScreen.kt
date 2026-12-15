@@ -103,6 +103,7 @@ fun WebViewWorkspaceScreen(
 ) {
     val context = LocalContext.current
     val p = NfdColors
+    val lab = LocalGlassLab.current
 
     var loadProgress by remember(activeAccount.id) { mutableIntStateOf(0) }
     var currentWebView by remember(activeAccount.id) { mutableStateOf<WebView?>(null) }
@@ -487,7 +488,7 @@ fun WebViewWorkspaceScreen(
                         .fillMaxWidth()
                         .height(2.dp)
                         .align(Alignment.TopCenter),
-                    color = p.sage,
+                    color = if (lab.dynamicTheme) p.ok else p.sage,
                     trackColor = p.bgEnd
                 )
             }
